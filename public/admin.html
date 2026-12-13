@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>หลังบ้านผู้ดูแล — BlipPlay</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100dvh; background: var(--bg-page); color: var(--text-1);
+      font-family: var(--font-sans); -webkit-font-smoothing: antialiased;
+    }
+    .shell { display: grid; grid-template-columns: 232px 1fr; min-height: 100dvh; }
+    .side {
+      background: var(--bg-bar); border-right: 1px solid var(--line);
+      padding: 20px 14px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; padding: 6px 8px 16px; }
+    .brand-title { font-size: 18px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.1; }
+    .brand-sub { font-size: 12px; color: var(--text-3); margin-top: 2px; }
+    .brand-red { color: var(--brand-red); }
+    .nav-section { font-size: 11px; color: var(--text-3); font-weight: 600; padding: 12px 12px 4px; }
+    .nav-btn {
+      height: 44px; padding: 0 12px; border-radius: 11px; border: 0; background: transparent;
+      color: var(--text-2); font: inherit; font-size: 14px; font-weight: 500;
+      display: flex; align-items: center; justify-content: space-between; cursor: pointer; text-align: left; text-decoration: none;
+    }
+    .nav-btn:hover { background: var(--bg-surface); color: var(--text-1); }
+    .nav-btn.active { background: var(--accent-soft); color: var(--accent-text); font-weight: 600; }
+    .nav-badge { padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--brand-red); color: #FFF; }
+    .side-foot { margin-top: auto; padding-top: 14px; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 6px; }
+
+    .main { padding: 24px 28px; display: flex; flex-direction: column; gap: 20px; min-width: 0; }
+    .main-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .main-head h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -0.02em; }
+    .actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      height: 40px; padding: 0 16px; border-radius: 11px; border: 1px solid var(--line-strong);
+      background: var(--bg-raised); color: var(--text-1); font: inherit; font-size: 13px; font-weight: 600;
+      cursor: pointer; display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+    }
+    .btn:hover { background: var(--bg-hover); }
+    .btn-sm { height: 32px; padding: 0 12px; font-size: 12px; border-radius: 8px; }
+    .btn-primary { background: var(--accent-grad); border-color: transparent; color: #FFF; box-shadow: var(--shadow-1); }
+    .btn-primary:hover { filter: brightness(1.07); }
+
+    .kpi-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+    .kpi {
+      background: var(--bg-surface); border: 1px solid var(--line); border-radius: 16px;
+      padding: 16px; display: flex; flex-direction: column; gap: 6px; box-shadow: var(--shadow-1);
+    }
+    .kpi-label { font-size: 12px; color: var(--text-2); font-weight: 600; }
+    .kpi-val { font-size: 26px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+    .kpi-sub { font-size: 12px; color: var(--text-3); }
+
+    .grid-2 { display: grid; grid-template-columns: 1.45fr 1fr; gap: 16px; }
+    .tickets-grid { display: grid; grid-template-columns: 1fr 360px; gap: 16px; align-items: start; }
+    .panel {
+      background: var(--bg-surface); border: 1px solid var(--line); border-radius: 16px;
+      padding: 18px; display: flex; flex-direction: column; gap: 14px; box-shadow: var(--shadow-1);
+    }
+    .panel-hdr { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+    .panel h2 { margin: 0; font-size: 16px; font-weight: 700; }
+
+    .meter-row { display: grid; grid-template-columns: 110px 1fr 56px; align-items: center; gap: 12px; font-size: 13px; }
+    .meter-track { height: 10px; border-radius: 999px; background: var(--bg-raised); overflow: hidden; }
+    .meter-fill { height: 100%; border-radius: 999px; background: var(--accent-grad); }
+
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip {
+      height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line-strong);
+      background: var(--bg-raised); color: var(--text-2); font: inherit; font-size: 13px; font-weight: 500; cursor: pointer;
+    }
+    .chip.active { background: var(--text-1); color: var(--bg-page); border-color: transparent; font-weight: 700; }
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 11px 10px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+    th { color: var(--text-3); font-weight: 600; font-size: 12px; }
+    tr.clickable { cursor: pointer; }
+    tr.clickable:hover td { background: rgba(255,255,255,0.03); }
+    tr.selected td { background: var(--accent-soft); }
+
+    .pill {
+      display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      border: 1px solid var(--line-strong); background: var(--bg-raised); white-space: nowrap;
+    }
+    .pill.open, .pill.fail, .pill.client_error, .pill.api_error { background: rgba(239,68,68,0.16); color: #FCA5A5; border-color: rgba(239,68,68,0.35); }
+    .pill.in_progress, .pill.proxy { background: rgba(245,158,11,0.16); color: #FCD34D; border-color: rgba(245,158,11,0.35); }
+    .pill.resolved, .pill.ok, .pill.usage, .pill.founding { background: rgba(34,197,94,0.14); color: #86EFAC; border-color: rgba(34,197,94,0.35); }
+    .pill.closed, .pill.unchecked { color: var(--text-3); }
+
+    .kv-row { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; padding: 5px 0; }
+    .kv-k { color: var(--text-3); }
+    .status-seg { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+    .status-seg button {
+      height: 36px; border-radius: 9px; border: 1px solid var(--line-strong); background: var(--bg-raised);
+      color: var(--text-2); font: inherit; font-size: 12px; font-weight: 600; cursor: pointer;
+    }
+    .status-seg button.active { background: var(--text-1); color: var(--bg-page); border-color: transparent; }
+
+    textarea, input[type="password"] {
+      width: 100%; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong);
+      background: var(--bg-page); color: var(--text-1); font: inherit; font-size: 13px;
+    }
+    .mono { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; font-size: 12px; }
+    .muted { color: var(--text-3); font-size: 12px; }
+    .hidden { display: none !important; }
+    .auth-box {
+      max-width: 420px; width: 100%; margin: 64px auto; background: var(--bg-surface); border: 1px solid var(--line);
+      border-radius: 20px; padding: 26px; display: flex; flex-direction: column; gap: 14px; box-shadow: var(--shadow-2);
+    }
+    @media (max-width: 1180px) { .kpi-grid { grid-template-columns: repeat(3, 1fr); } .grid-2, .tickets-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 820px) {
+      .shell { grid-template-columns: 1fr; }
+      .side { border-right: 0; border-bottom: 1px solid var(--line); flex-direction: row; align-items: center; overflow-x: auto; padding: 12px; }
+      .side-foot { margin-top: 0; margin-left: auto; padding-top: 0; border-top: 0; flex-direction: row; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <aside class="side">
+      <a class="brand" href="/">
+        <svg width="30" height="30" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <path fill="#E52222" fill-rule="evenodd" clip-rule="evenodd" d="M11 8C11 6.895 11.895 6 13 6H17.5C18.605 6 19.5 6.895 19.5 8V18.4C21.2 16.9 23.5 16 26.2 16C33 16 38 21.1 38 28.5C38 35.9 33 41 26.2 41C18.5 41 11 35.5 11 26.5V8ZM25.4 23.2C22.2 23.2 19.8 25.4 19.8 28.5C19.8 31.6 22.2 33.8 25.4 33.8C28.5 33.8 30.8 31.6 30.8 28.5C30.8 25.4 28.5 23.2 25.4 23.2Z"/>
+          <circle cx="35.5" cy="10.5" r="4.8" fill="#FFFFFF"/>
+        </svg>
+        <div>
+          <div class="brand-title"><span class="brand-red">Blip</span>Play</div>
+          <div class="brand-sub">หลังบ้าน</div>
+        </div>
+      </a>
+
+      <button class="nav-btn active" type="button" data-pane="overview"><span>ภาพรวม</span></button>
+      <button class="nav-btn" type="button" data-pane="tickets"><span>ปัญหาที่แจ้ง</span><span id="nav-open-badge" class="nav-badge hidden">0</span></button>
+      <button class="nav-btn" type="button" data-pane="channels"><span>ช่องทีวี</span></button>
+      <button class="nav-btn" type="button" data-pane="members"><span>สมาชิกและแผน</span></button>
+      <div class="nav-section">ระบบ</div>
+      <button class="nav-btn" type="button" data-pane="events"><span>เหตุการณ์ระบบ (Logs)</span></button>
+
+      <div class="side-foot">
+        <a class="nav-btn" href="/"><span>← กลับหน้าจอรถ</span></a>
+        <button id="btn-admin-logout" class="nav-btn hidden" type="button"><span>ออกจากระบบ</span></button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="main-head">
+        <div>
+          <h1 id="pane-title">ภาพรวม</h1>
+          <div id="last-updated" class="muted">กำลังเชื่อมต่อเซิร์ฟเวอร์...</div>
+        </div>
+        <div class="actions">
+          <button id="btn-refresh" class="btn" type="button">รีเฟรชข้อมูล</button>
+          <button id="btn-jump-tickets" class="btn btn-primary" type="button">ดูปัญหาใหม่</button>
+        </div>
+      </header>
+
+      <section id="auth-gate" class="auth-box hidden">
+        <h2 style="margin:0;">เข้าสู่หลังบ้านผู้ดูแลระบบ</h2>
+        <p class="muted" style="margin:0;line-height:1.5;">กรอกรหัส <code>ADMIN_TOKEN</code> ที่ตั้งไว้ในตัวแปรสภาพแวดล้อม (.env)</p>
+        <input id="input-token" type="password" placeholder="ADMIN_TOKEN" />
+        <div id="auth-err" class="muted" style="color:#FCA5A5;"></div>
+        <button id="btn-unlock" class="btn btn-primary" type="button">ปลดล็อกแดชบอร์ด</button>
+      </section>
+
+      <main id="dashboard" class="hidden" style="display:flex;flex-direction:column;gap:18px;">
+        <!-- PANE 1: OVERVIEW (admin-02-overview.png) -->
+        <div id="pane-overview" style="display:flex;flex-direction:column;gap:18px;">
+          <section class="kpi-grid">
+            <div class="kpi"><div class="kpi-label">รถที่ใช้งานวันนี้</div><div class="kpi-val" id="kpi-dau">0</div><div class="kpi-sub">อุปกรณ์ที่ใช้งานจริง</div></div>
+            <div class="kpi"><div class="kpi-label">ค้นหาที่ใช้วันนี้</div><div class="kpi-val" id="kpi-searches">0</div><div class="kpi-sub">ครั้งที่ใช้โควตา</div></div>
+            <div class="kpi"><div class="kpi-label">ซิงก์อยู่ (Sessions)</div><div class="kpi-val" id="kpi-sessions">0</div><div class="kpi-sub" id="kpi-accounts">0 บัญชี</div></div>
+            <div class="kpi"><div class="kpi-label">Pro ตลอดชีพ</div><div class="kpi-val" id="kpi-founding-sold">0</div><div class="kpi-sub" id="kpi-founding">คงเหลือ 100 สิทธิ์</div></div>
+            <div class="kpi"><div class="kpi-label">ปัญหาที่ยังเปิด</div><div class="kpi-val" id="kpi-open-tickets">0</div><div class="kpi-sub" id="kpi-total-tickets">ทั้งหมด 0 เรื่อง</div></div>
+            <div class="kpi"><div class="kpi-label">Error (24 ชม.)</div><div class="kpi-val" id="kpi-errors">0</div><div class="kpi-sub">Client + API errors</div></div>
+          </section>
+
+          <section class="grid-2">
+            <div class="panel">
+              <div class="panel-hdr"><h2>รถที่ใช้งานต่อวัน · 7 วันล่าสุด</h2><span class="muted">จำนวนอุปกรณ์ไม่ซ้ำ</span></div>
+              <svg id="dau-chart" viewBox="0 0 600 180" style="width:100%;height:180px;display:block;"></svg>
+            </div>
+            <div class="panel">
+              <div class="panel-hdr"><h2>ใช้งานแยกตามแอป</h2><span class="muted">24 ชม. ล่าสุด</span></div>
+              <div id="app-usage-list" class="muted">ยังไม่มีข้อมูลการใช้งาน</div>
+            </div>
+          </section>
+
+          <section class="grid-2">
+            <div class="panel">
+              <div class="panel-hdr"><h2>Error ที่เจอบ่อยใน 24 ชม.</h2><span class="muted">จัดกลุ่มตามรหัส</span></div>
+              <div id="top-errors-list" class="muted">ยังไม่มีข้อผิดพลาดในช่วง 24 ชั่วโมงล่าสุด</div>
+            </div>
+            <div class="panel">
+              <div class="panel-hdr"><h2>เฝ้าต้นทุนและพื้นที่</h2><span class="muted">ให้อยู่ในของฟรี</span></div>
+              <div>
+                <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;">
+                  <span>โควตา YouTube API วันนี้</span><strong id="cost-yt-val">0 / 10,000</strong>
+                </div>
+                <div class="meter-track"><div id="cost-yt-bar" class="meter-fill" style="width:2%"></div></div>
+                <div class="muted" style="margin-top:4px;">100 หน่วย/การค้นหา · รีเซ็ตเที่ยงคืน</div>
+              </div>
+              <div style="margin-top:6px;">
+                <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;">
+                  <span>พื้นที่ Backblaze B2 / ข้อมูล</span><strong id="cost-b2-val">Local JSON</strong>
+                </div>
+                <div class="meter-track"><div id="cost-b2-bar" class="meter-fill" style="width:6%"></div></div>
+                <div class="muted" id="cost-b2-sub" style="margin-top:4px;">ฟรี 10 GB · ตั้งค่า B2_* ใน .env เพื่อซิงก์คลาวด์</div>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- PANE 2: TICKETS MASTER-DETAIL (admin-03-tickets.png) -->
+        <div id="pane-tickets" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+          <div class="chips" id="ticket-filter-chips">
+            <button class="chip active" type="button" data-status="">ทั้งหมด</button>
+            <button class="chip" type="button" data-status="open">ใหม่</button>
+            <button class="chip" type="button" data-status="in_progress">กำลังดู</button>
+            <button class="chip" type="button" data-status="resolved">แก้แล้ว</button>
+            <button class="chip" type="button" data-status="closed">ปิด</button>
+          </div>
+          <div class="tickets-grid">
+            <section class="panel" style="padding:12px;">
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr><th>เลขที่</th><th>ประเภท</th><th>รายละเอียด</th><th>สถานะ</th><th>เวลา</th></tr>
+                  </thead>
+                  <tbody id="tickets-body"></tbody>
+                </table>
+              </div>
+            </section>
+            <aside class="panel" id="ticket-detail">
+              <div class="panel-hdr">
+                <h2 id="td-code">เลือกรายการทางซ้าย</h2>
+                <span id="td-status-pill" class="pill hidden">-</span>
+              </div>
+              <div id="td-empty" class="muted">คลิกแถวปัญหาที่แจ้งเข้ามาเพื่อดูรายละเอียดและเปลี่ยนสถานะ</div>
+              <div id="td-body" class="hidden" style="display:flex;flex-direction:column;gap:12px;">
+                <div>
+                  <div class="kv-row"><span class="kv-k">ประเภท</span><span id="td-cat">-</span></div>
+                  <div class="kv-row"><span class="kv-k">หน้า/อุปกรณ์</span><span id="td-sec">-</span></div>
+                  <div class="kv-row"><span class="kv-k">ติดต่อกลับ</span><span id="td-contact">-</span></div>
+                  <div class="kv-row"><span class="kv-k">X-Request-Id</span><span id="td-req" class="mono">-</span></div>
+                </div>
+                <div style="padding:10px 12px;border-radius:10px;background:var(--bg-page);border:1px solid var(--line);font-size:13px;" id="td-msg">-</div>
+                <div>
+                  <div class="muted" style="margin-bottom:6px;">เปลี่ยนสถานะ</div>
+                  <div class="status-seg" id="td-status-seg">
+                    <button type="button" data-st="open">ใหม่</button>
+                    <button type="button" data-st="in_progress">กำลังดู</button>
+                    <button type="button" data-st="resolved">แก้แล้ว</button>
+                    <button type="button" data-st="closed">ปิด</button>
+                  </div>
+                </div>
+                <div>
+                  <div class="muted" style="margin-bottom:6px;">ตอบกลับ / บันทึกทีมงาน</div>
+                  <textarea id="td-reply" rows="3" placeholder="เช่น ขอบคุณที่แจ้ง เราอัปเดตลิงก์ช่องนี้แล้ว"></textarea>
+                </div>
+                <button id="btn-save-ticket" class="btn btn-primary" type="button">บันทึกสถานะ</button>
+              </div>
+            </aside>
+          </div>
+        </div>
+
+        <!-- PANE 3: TV CHANNELS HEALTH (admin-04-channels.png) -->
+        <section id="pane-channels" class="panel hidden">
+          <div class="panel-hdr">
+            <div>
+              <h2>ช่องทีวีฟรีไทย</h2>
+              <div id="ch-summary" class="muted" style="margin-top:4px;">กดตรวจสถานะเพื่อเช็กสัญญาณสตรีมจริง</div>
+            </div>
+            <button id="btn-check-all-ch" class="btn btn-primary" type="button">ตรวจสัญญาณทุกช่อง</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>เลข</th><th>ช่อง</th><th>สถานะสตรีม</th><th>ตรวจล่าสุด</th><th>รถแจ้งเสีย (7 วัน)</th><th></th></tr>
+              </thead>
+              <tbody id="channels-body"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- PANE 4: MEMBERS & PLANS (admin-05-members.png) -->
+        <div id="pane-members" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
+          <section class="kpi-grid">
+            <div class="kpi"><div class="kpi-label">ทั้งหมด</div><div class="kpi-val" id="m-total">0</div></div>
+            <div class="kpi"><div class="kpi-label">Free</div><div class="kpi-val" id="m-free">0</div></div>
+            <div class="kpi"><div class="kpi-label">Lite · 69 บาท</div><div class="kpi-val" id="m-lite">0</div></div>
+            <div class="kpi"><div class="kpi-label">Pro · 129 บาท</div><div class="kpi-val" id="m-pro">0</div></div>
+            <div class="kpi"><div class="kpi-label">Max · 189 บาท</div><div class="kpi-val" id="m-max">0</div></div>
+            <div class="kpi"><div class="kpi-label">Pro ตลอดชีพ</div><div class="kpi-val" id="m-founding">0</div></div>
+          </section>
+          <section class="panel">
+            <div class="panel-hdr">
+              <span class="muted">อีเมลถูกปิดบังเสมอตามหลัก Personal Data Protection Act (PDPA)</span>
+              <button id="btn-export-members-csv" class="btn btn-primary btn-sm" type="button">ส่งออก CSV (อีเมลปิดบัง)</button>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>บัญชี</th><th>อีเมล</th><th>แผน</th><th>รถที่จับคู่</th><th>ค้นหาวันนี้</th><th>อัปเดตล่าสุด</th></tr>
+                </thead>
+                <tbody id="members-body"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <!-- PANE 5: TELEMETRY EVENTS -->
+        <section id="pane-events" class="panel hidden">
+          <div class="panel-hdr"><h2>เหตุการณ์ระบบล่าสุด (25 รายการ)</h2></div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>ประเภท</th><th>Event</th><th>หน้าแอป</th><th>รายละเอียด</th><th>เวลา</th></tr></thead>
+              <tbody id="events-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const TOKEN_KEY = 'blipplay_admin_token';
+    const STATUS_TH = { open: 'ใหม่', in_progress: 'กำลังดู', resolved: 'แก้แล้ว', closed: 'ปิด' };
+    const CH_STATUS_TH = { ok: '✓ เล่นได้', proxy: 'ต้องผ่าน proxy', fail: '⚠ ล้มเหลว', unchecked: 'ยังไม่ตรวจ' };
+
+    let currentPane = 'overview';
+    let currentStatusFilter = '';
+    let cachedTickets = [];
+    let selectedTicketId = null;
+    let selectedStatusDraft = 'open';
+    let cachedMembers = [];
+
+    function getHeaders() {
+      const token = sessionStorage.getItem(TOKEN_KEY) || '';
+      return token ? { 'X-Admin-Token': token } : {};
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return '—';
+      try { return new Date(iso).toLocaleString('th-TH', { hour12: false }); } catch { return iso; }
+    }
+
+    function escapeHtml(s) {
+      return String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function switchPane(pane) {
+      currentPane = pane;
+      const titles = {
+        overview: 'ภาพรวม',
+        tickets: 'ปัญหาที่แจ้งเข้ามา',
+        channels: 'ช่องทีวี',
+        members: 'สมาชิกและแผน',
+        events: 'เหตุการณ์ระบบ (Logs)'
+      };
+      $('pane-title').textContent = titles[pane] || 'ภาพรวม';
+      for (const b of document.querySelectorAll('.nav-btn[data-pane]')) {
+        b.classList.toggle('active', b.dataset.pane === pane);
+      }
+      for (const id of ['pane-overview', 'pane-tickets', 'pane-channels', 'pane-members', 'pane-events']) {
+        $(id).classList.toggle('hidden', id !== `pane-${pane}`);
+      }
+      if (pane === 'channels') loadChannels();
+      if (pane === 'members') loadMembers();
+    }
+
+    for (const b of document.querySelectorAll('.nav-btn[data-pane]')) {
+      b.addEventListener('click', () => switchPane(b.dataset.pane));
+    }
+    $('btn-jump-tickets').addEventListener('click', () => switchPane('tickets'));
+
+    for (const c of document.querySelectorAll('#ticket-filter-chips .chip')) {
+      c.addEventListener('click', () => {
+        currentStatusFilter = c.dataset.status || '';
+        for (const x of document.querySelectorAll('#ticket-filter-chips .chip')) x.classList.toggle('active', x === c);
+        loadAll();
+      });
+    }
+
+    function renderDauChart(points) {
+      const svg = $('dau-chart');
+      if (!svg) return;
+      const data = Array.isArray(points) && points.length ? points : [{ date: '', count: 0 }];
+      const max = Math.max(...data.map((d) => d.count), 5);
+      const w = 600, h = 180, padL = 36, padR = 24, padT = 22, padB = 28;
+      const stepX = data.length > 1 ? (w - padL - padR) / (data.length - 1) : 0;
+      const coords = data.map((d, i) => ({
+        x: padL + i * stepX,
+        y: padT + (1 - d.count / max) * (h - padT - padB),
+        ...d
+      }));
+      const linePath = coords.map((c, i) => `${i === 0 ? 'M' : 'L'}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(' ');
+      const gridLines = [0, 0.5, 1].map((r) => {
+        const y = padT + (1 - r) * (h - padT - padB);
+        const val = Math.round(r * max);
+        return `<line x1="${padL}" y1="${y}" x2="${w - padR}" y2="${y}" stroke="rgba(255,255,255,0.08)" />
+                <text x="${padL - 8}" y="${y + 4}" fill="#858994" font-size="11" text-anchor="end">${val}</text>`;
+      }).join('');
+      const dots = coords.map((c) => `
+        <circle cx="${c.x}" cy="${c.y}" r="4.5" fill="#E52222" stroke="#17191E" stroke-width="2" />
+        <text x="${c.x}" y="${h - 8}" fill="#858994" font-size="11" text-anchor="middle">${escapeHtml((c.date || '').slice(5))}</text>
+      `).join('');
+      const last = coords[coords.length - 1];
+      svg.innerHTML = `${gridLines}
+        <path d="${linePath}" fill="none" stroke="#E52222" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" />
+        ${dots}
+        <text x="${last.x}" y="${Math.max(14, last.y - 10)}" fill="#F2F3F5" font-size="12" font-weight="700" text-anchor="middle">${last.count}</text>`;
+    }
+
+    function selectTicket(id) {
+      selectedTicketId = id;
+      const t = cachedTickets.find((x) => x.id === id);
+      if (!t) return;
+      selectedStatusDraft = t.status || 'open';
+      $('td-empty').classList.add('hidden');
+      $('td-body').classList.remove('hidden');
+      $('td-code').textContent = t.ticketCode;
+      $('td-status-pill').textContent = STATUS_TH[t.status] || t.status;
+      $('td-status-pill').className = `pill ${t.status}`;
+      $('td-cat').textContent = t.category;
+      $('td-sec').textContent = t.diagnostics?.appSection || '—';
+      $('td-contact').textContent = t.contact || '—';
+      $('td-req').textContent = t.requestId || '—';
+      $('td-msg').textContent = t.message || '(ไม่มีรายละเอียดเพิ่มเติม)';
+      $('td-reply').value = t.adminReply || '';
+      for (const b of document.querySelectorAll('#td-status-seg button')) {
+        b.classList.toggle('active', b.dataset.st === selectedStatusDraft);
+      }
+      for (const tr of document.querySelectorAll('#tickets-body tr')) {
+        tr.classList.toggle('selected', tr.dataset.id === id);
+      }
+    }
+
+    for (const b of document.querySelectorAll('#td-status-seg button')) {
+      b.addEventListener('click', () => {
+        selectedStatusDraft = b.dataset.st;
+        for (const x of document.querySelectorAll('#td-status-seg button')) x.classList.toggle('active', x === b);
+      });
+    }
+
+    $('btn-save-ticket').addEventListener('click', async () => {
+      if (!selectedTicketId) return;
+      await fetch('/api/admin/tickets', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', ...getHeaders() },
+        body: JSON.stringify({ id: selectedTicketId, status: selectedStatusDraft, adminReply: $('td-reply').value.trim() })
+      });
+      await loadAll();
+    });
+
+    async function loadChannels(checkId = null) {
+      const opts = checkId !== null
+        ? { method: 'POST', headers: { 'Content-Type': 'application/json', ...getHeaders() }, body: JSON.stringify(checkId === 'all' ? {} : { id: checkId }) }
+        : { headers: getHeaders() };
+      const res = await fetch('/api/admin/channels', opts);
+      if (!res.ok) return;
+      const data = await res.json();
+      const list = Array.isArray(data.channels) ? data.channels : [];
+      const okN = list.filter((c) => c.status === 'ok').length;
+      const proxyN = list.filter((c) => c.status === 'proxy').length;
+      const failN = list.filter((c) => c.status === 'fail').length;
+      $('ch-summary').textContent = `ช่องทีวีฟรี ${list.length} ช่อง · เล่นได้ ${okN} · ต้องผ่าน proxy ${proxyN} · ล้มเหลว ${failN}`;
+      $('channels-body').innerHTML = list.map((c) => `<tr>
+        <td class="mono">${escapeHtml(c.num)}</td>
+        <td><strong>${escapeHtml(c.name)}</strong></td>
+        <td><span class="pill ${escapeHtml(c.status)}">${CH_STATUS_TH[c.status] || c.status}</span></td>
+        <td class="muted">${c.checkedAt ? escapeHtml(new Date(c.checkedAt).toLocaleTimeString('th-TH', { hour12: false })) : 'ยังไม่ตรวจ'}</td>
+        <td class="mono">${c.reports7d}</td>
+        <td><button class="btn btn-sm" type="button" data-check-ch="${escapeHtml(c.id)}">ตรวจตอนนี้</button></td>
+      </tr>`).join('');
+      for (const btn of document.querySelectorAll('[data-check-ch]')) {
+        btn.addEventListener('click', () => {
+          btn.textContent = 'กำลังตรวจ...';
+          btn.disabled = true;
+          loadChannels(btn.dataset.checkCh);
+        });
+      }
+    }
+
+    $('btn-check-all-ch').addEventListener('click', async () => {
+      $('btn-check-all-ch').disabled = true;
+      $('btn-check-all-ch').textContent = 'กำลังตรวจทุกช่อง...';
+      await loadChannels('all');
+      $('btn-check-all-ch').disabled = false;
+      $('btn-check-all-ch').textContent = 'ตรวจสัญญาณทุกช่อง';
+    });
+
+    async function loadMembers() {
+      const res = await fetch('/api/admin/members', { headers: getHeaders() });
+      if (!res.ok) return;
+      const data = await res.json();
+      const c = data.counts || {};
+      $('m-total').textContent = c.total ?? 0;
+      $('m-free').textContent = c.free ?? 0;
+      $('m-lite').textContent = c.lite ?? 0;
+      $('m-pro').textContent = c.pro ?? 0;
+      $('m-max').textContent = c.max ?? 0;
+      $('m-founding').textContent = c.founding ?? 0;
+      cachedMembers = Array.isArray(data.members) ? data.members : [];
+      const tbody = $('members-body');
+      if (!cachedMembers.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="muted">ยังไม่มีสมาชิกที่ซิงก์บัญชี</td></tr>';
+        return;
+      }
+      tbody.innerHTML = cachedMembers.map((m) => `<tr>
+        <td class="mono">${escapeHtml(m.id)}</td>
+        <td>${escapeHtml(m.maskedEmail)}</td>
+        <td><span class="pill ${escapeHtml(m.plan)}">${escapeHtml(m.plan)}</span></td>
+        <td class="mono">${m.pairedDevices}</td>
+        <td class="mono">${m.searchesToday}</td>
+        <td class="muted">${escapeHtml(fmtTime(m.updatedAt))}</td>
+      </tr>`).join('');
+    }
+
+    $('btn-export-members-csv').addEventListener('click', () => {
+      const header = 'id,masked_email,plan,paired_devices,searches_today,updated_at';
+      const rows = cachedMembers.map((m) => [m.id, m.maskedEmail, m.plan, m.pairedDevices, m.searchesToday, m.updatedAt || ''].join(','));
+      const blob = new Blob([[header, ...rows].join('\n')], { type: 'text/csv;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `blipplay-members-${new Date().toISOString().slice(0, 10)}.csv`;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    async function loadAll() {
+      const headers = getHeaders();
+      const [ovRes, tkRes] = await Promise.all([
+        fetch('/api/admin/overview', { headers }),
+        fetch('/api/admin/tickets' + (currentStatusFilter ? `?status=${encodeURIComponent(currentStatusFilter)}` : ''), { headers })
+      ]);
+
+      if (ovRes.status === 401 || tkRes.status === 401) {
+        $('auth-gate').classList.remove('hidden');
+        $('dashboard').classList.add('hidden');
+        return false;
+      }
+
+      $('auth-gate').classList.add('hidden');
+      $('dashboard').classList.remove('hidden');
+      $('btn-admin-logout').classList.toggle('hidden', !sessionStorage.getItem(TOKEN_KEY));
+
+      const ov = await ovRes.json();
+      const tk = await tkRes.json();
+
+      $('kpi-dau').textContent = ov.dau24h ?? 0;
+      $('kpi-searches').textContent = ov.searchesToday ?? 0;
+      $('kpi-sessions').textContent = ov.activeSessions ?? 0;
+      $('kpi-accounts').textContent = `${ov.syncedAccounts ?? 0} บัญชีซิงก์`;
+      $('kpi-founding-sold').textContent = ov.foundingSold ?? 0;
+      $('kpi-founding').textContent = `คงเหลือ ${ov.foundingRemaining ?? 100} สิทธิ์`;
+      $('kpi-errors').textContent = ov.errorTotal24h ?? 0;
+      $('kpi-open-tickets').textContent = ov.openTickets ?? 0;
+      $('kpi-total-tickets').textContent = `ทั้งหมด ${ov.totalTickets ?? 0} เรื่อง`;
+      $('last-updated').textContent = `อัปเดตล่าสุด: ${new Date().toLocaleTimeString('th-TH', { hour12: false })}`;
+
+      const badge = $('nav-open-badge');
+      badge.textContent = String(ov.openTickets ?? 0);
+      badge.classList.toggle('hidden', !(ov.openTickets > 0));
+
+      renderDauChart(ov.dailyActive7d);
+
+      // Cost / Quota bars
+      const ytUnits = (ov.searchesToday || 0) * 100;
+      $('cost-yt-val').textContent = `${ytUnits.toLocaleString()} / 10,000`;
+      $('cost-yt-bar').style.width = `${Math.max(2, Math.min(100, Math.round((ytUnits / 10000) * 100)))}%`;
+      const st = ov.storage || {};
+      $('cost-b2-val').textContent = st.mode === 'backblaze-b2' ? `Backblaze B2 (${st.bucket || 'active'})` : 'Local JSON';
+      $('cost-b2-sub').textContent = st.lastSyncedAt ? `ซิงก์ล่าสุด: ${fmtTime(st.lastSyncedAt)}` : 'ฟรี 10 GB · ตั้งค่า B2_* ใน .env เพื่อซิงก์คลาวด์';
+
+      // Top errors
+      const errBox = $('top-errors-list');
+      if (Array.isArray(ov.topErrors24h) && ov.topErrors24h.length) {
+        const maxE = Math.max(...ov.topErrors24h.map((x) => x.count), 1);
+        errBox.innerHTML = ov.topErrors24h.map((e) =>
+          `<div class="meter-row"><span class="mono" style="overflow:hidden;text-overflow:ellipsis;">${escapeHtml(e.name)}</span><div class="meter-track"><div class="meter-fill" style="width:${Math.max(8, Math.round((e.count / maxE) * 100))}%"></div></div><strong style="text-align:right;">${e.count}</strong></div>`
+        ).join('');
+      } else {
+        errBox.innerHTML = '<span class="muted">ยังไม่มีข้อผิดพลาดในช่วง 24 ชั่วโมงล่าสุด</span>';
+      }
+
+      // App usage
+      const usageBox = $('app-usage-list');
+      const usageEntries = Object.entries(ov.appUsage24h || {}).sort((a, b) => b[1] - a[1]);
+      if (usageEntries.length) {
+        const maxU = Math.max(...usageEntries.map((x) => x[1]), 1);
+        usageBox.innerHTML = usageEntries.map(([sec, count]) =>
+          `<div class="meter-row"><span>${escapeHtml(sec)}</span><div class="meter-track"><div class="meter-fill" style="width:${Math.max(8, Math.round((count / maxU) * 100))}%"></div></div><strong style="text-align:right;">${count}</strong></div>`
+        ).join('');
+      } else {
+        usageBox.innerHTML = '<span class="muted">ยังไม่มีข้อมูลการใช้งาน</span>';
+      }
+
+      // Tickets table + detail inspector
+      cachedTickets = Array.isArray(tk.tickets) ? tk.tickets : [];
+      const tbody = $('tickets-body');
+      if (!cachedTickets.length) {
+        tbody.innerHTML = '<tr><td colspan="5" class="muted">ยังไม่มี Ticket ในหมวดนี้</td></tr>';
+      } else {
+        tbody.innerHTML = cachedTickets.map((t) => `<tr class="clickable${t.id === selectedTicketId ? ' selected' : ''}" data-id="${escapeHtml(t.id)}">
+          <td class="mono">${escapeHtml(t.ticketCode)}</td>
+          <td><span class="pill">${escapeHtml(t.category)}</span></td>
+          <td>${escapeHtml(t.message || '—')}</td>
+          <td><span class="pill ${escapeHtml(t.status)}">${STATUS_TH[t.status] || t.status}</span></td>
+          <td class="muted">${escapeHtml(fmtTime(t.createdAt))}</td>
+        </tr>`).join('');
+        for (const tr of tbody.querySelectorAll('tr.clickable')) {
+          tr.addEventListener('click', () => selectTicket(tr.dataset.id));
+        }
+        if (selectedTicketId && cachedTickets.some((x) => x.id === selectedTicketId)) selectTicket(selectedTicketId);
+        else if (cachedTickets[0]) selectTicket(cachedTickets[0].id);
+      }
+
+      // Recent events
+      const evBody = $('events-body');
+      const events = Array.isArray(ov.recentEvents) ? ov.recentEvents : [];
+      if (!events.length) {
+        evBody.innerHTML = '<tr><td colspan="5" class="muted">ยังไม่มี Telemetry Event</td></tr>';
+      } else {
+        evBody.innerHTML = events.map((ev) => `<tr>
+          <td><span class="pill ${escapeHtml(ev.eventType)}">${escapeHtml(ev.eventType)}</span></td>
+          <td class="mono">${escapeHtml(ev.eventName)}</td>
+          <td>${escapeHtml(ev.appSection || '—')}</td>
+          <td class="mono muted">${escapeHtml(JSON.stringify(ev.payload || {}))}</td>
+          <td class="muted">${escapeHtml(fmtTime(ev.createdAt))}</td>
+        </tr>`).join('');
+      }
+      return true;
+    }
+
+    $('btn-unlock').addEventListener('click', async () => {
+      const token = $('input-token').value.trim();
+      if (!token) { $('auth-err').textContent = 'กรุณากรอก ADMIN_TOKEN'; return; }
+      sessionStorage.setItem(TOKEN_KEY, token);
+      const ok = await loadAll();
+      if (!ok) {
+        sessionStorage.removeItem(TOKEN_KEY);
+        $('auth-err').textContent = 'ADMIN_TOKEN ไม่ถูกต้อง';
+      }
+    });
+
+    $('btn-admin-logout').addEventListener('click', () => {
+      sessionStorage.removeItem(TOKEN_KEY);
+      $('input-token').value = '';
+      loadAll();
+    });
+
+    $('btn-refresh').addEventListener('click', loadAll);
+    switchPane('overview');
+    loadAll();
+  </script>
+</body>
+</html>

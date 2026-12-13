@@ -1,0 +1,12 @@
+# Temporary files, local data and backups (never committed)
+_to_delete/
+node_modules/
+data/
+logs/
+.env
+.env.*
+!.env.example
+.vercel/
+*.log
+.DS_Store
+Thumbs.db

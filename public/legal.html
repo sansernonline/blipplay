@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>นโยบายความเป็นส่วนตัว & ข้อกำหนด — BlipPlay</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100dvh; background: var(--bg-page); color: var(--text-1);
+      font-family: var(--font-sans); padding: 24px 16px 56px; line-height: 1.65;
+    }
+    .wrap { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+    .hdr { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+    .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
+    .brand-name { font-size: 20px; font-weight: 800; }
+    .brand-red { color: var(--brand-red); }
+    .back { color: var(--text-2); text-decoration: none; font-size: 14px; font-weight: 600; }
+    .back:hover { color: var(--text-1); }
+    .warn-box {
+      padding: 16px 18px; border-radius: var(--r-lg);
+      background: rgba(229, 34, 34, 0.12); border: 1px solid rgba(229, 34, 34, 0.4);
+    }
+    .card {
+      background: var(--bg-surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+      padding: 20px 22px;
+    }
+    h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
+    h2 { margin: 0 0 10px; font-size: 18px; }
+    p, li { color: var(--text-2); font-size: 14px; }
+    ul { margin: 8px 0 0; padding-left: 20px; }
+    strong { color: var(--text-1); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hdr">
+      <a class="brand" href="/">
+        <svg width="28" height="28" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <rect width="64" height="64" rx="14" fill="#17191D" />
+          <path d="M18 11h9v17.2c2.4-2.5 5.8-4 9.8-4 8.2 0 14.2 6.3 14.2 14.8S45 53.8 36.8 53.8c-4.3 0-7.8-1.8-10.1-4.8v3.8H18V11zm17 34.4c4 0 7-3.1 7-7.4s-3-7.4-7-7.4-7 3.1-7 7.4 3 7.4 7 7.4z" fill="#E52222"/>
+          <circle cx="49" cy="15" r="5" fill="#FFFFFF"/>
+        </svg>
+        <span class="brand-name"><span class="brand-red">Blip</span>Play</span>
+      </a>
+      <a class="back" href="/">← กลับหน้าแอป</a>
+    </header>
+
+    <h1>นโยบายความเป็นส่วนตัว (PDPA) และข้อกำหนดการใช้งาน</h1>
+
+    <section class="warn-box">
+      <h2>คำเตือนความปลอดภัยในการขับขี่</h2>
+      <p style="margin:0;color:var(--text-1);">
+        <strong>BlipPlay ออกแบบมาเพื่อใช้งานขณะจอดรถนิ่ง (เกียร์ P) หรือระหว่างรอชาร์จไฟเท่านั้น</strong>
+        ผู้ขับขี่มีหน้าที่ปฏิบัติตามกฎหมายจราจรและไม่รับชมวิดีโอหรือโต้ตอบหน้าจอขณะขับขี่ ทีมผู้พัฒนาไม่รับผิดชอบต่อความเสียหายหรืออุบัติเหตุที่เกิดจากการใช้งานขณะรถเคลื่อนที่
+      </p>
+    </section>
+
+    <section class="card">
+      <h2>1. นโยบายความเป็นส่วนตัว (พ.ร.บ. คุ้มครองข้อมูลส่วนบุคคล — PDPA)</h2>
+      <p>BlipPlay เก็บข้อมูลเท่าที่จำเป็นเพื่อให้บริการซิงก์ข้ามอุปกรณ์และปรับปรุงความเสถียรของแอป:</p>
+      <ul>
+        <li><strong>ข้อมูลการใช้งานและข้อผิดพลาด (Telemetry):</strong> รหัสอุปกรณ์แบบไม่ระบุตัวตน (anonymous device hash), หน้าแอปที่ใช้งาน, รหัสข้อผิดพลาด และขนาดหน้าจอ เพื่อนำมาแก้ไขปัญหาการเล่นวิดีโอ โดยจัดเก็บสูงสุด <strong>60 วัน</strong> แล้วลบทิ้งอัตโนมัติ</li>
+        <li><strong>ข้อมูลเมื่อเชื่อมต่อด้วยคิวอาร์โค้ด (QR Sync):</strong> อีเมล ชื่อแสดงผล และรายการช่อง/แอปที่คุณปักหมุด เพื่อซิงก์ระหว่างมือถือและจอรถ</li>
+        <li><strong>ข้อมูลเมื่อส่ง Feedback / แจ้งปัญหา (Ticket):</strong> ข้อความที่คุณพิมพ์ อีเมลติดต่อกลับ (ถ้ากรอก) และข้อมูลวินิจฉัยเบื้องต้น โดยระบบจะ<strong>ตัดรหัสผ่าน คีย์ส่วนตัว และโทเคนออกอัตโนมัติ</strong>ก่อนบันทึกเสมอ</li>
+        <li><strong>สิ่งที่เราไม่เก็บ:</strong> เราไม่เก็บรหัสผ่านบัตรเครดิต ไม่เก็บประวัติการขับขี่หรือพิกัด GPS และไม่บันทึกคีย์ YouTube API ส่วนตัวของคุณใน Log ของเซิร์ฟเวอร์</li>
+        <li><strong>สิทธิของเจ้าของข้อมูล:</strong> คุณสามารถออกจากระบบ ล้างข้อมูลในเครื่องได้ทันทีผ่านหน้าตั้งค่า หรือแจ้งลบข้อมูลบัญชีทั้งหมดได้ผ่านปุ่ม Feedback ในแอป</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>2. ข้อกำหนดการใช้งาน (Terms of Service)</h2>
+      <ul>
+        <li><strong>เนื้อหา YouTube:</strong> BlipPlay เล่นวิดีโอ YouTube ผ่าน YouTube Official IFrame Player API และปฏิบัติตามเงื่อนไขของ YouTube โดยไม่บล็อกหรือซ้อนโฆษณาทับหน้าจอวิดีโอ YouTube</li>
+        <li><strong>สตรีม Live TV / IPTV และลิงก์ภายนอก:</strong> ผู้ใช้เป็นผู้จัดหาลิงก์สตรีม (เช่น `.m3u8`) หรือเข้าสู่ระบบบริการสตรีมมิ่งด้วยบัญชีของตนเอง BlipPlay ทำหน้าที่เป็นหน้าจอจัดระเบียบและเครื่องเล่นเท่านั้น</li>
+        <li><strong>แพ็กเกจ Free / Lite / Pro / Max / Pro ตลอดชีพ:</strong> แพ็กเกจ Free ใช้งานได้ฟรีภายใต้โควตาค้นหารายวันที่กำหนด และอาจแสดงแบนเนอร์ผู้สนับสนุนแบบไม่รบกวนในหน้าแรก ส่วนแพ็กเกจที่ชำระเงินจะได้รับโควตาสูงขึ้น ซิงก์ข้ามเครื่อง และปิดแบนเนอร์ผู้สนับสนุน สิทธิ์ของแต่ละแพ็กเกจเป็นไปตามที่แสดงในหน้าสมัคร โควตาทุกแพ็กเกจอยู่ภายใต้การใช้งานอย่างเหมาะสม (Fair Use) และ "ตลอดชีพ" หมายถึงตลอดอายุการให้บริการ BlipPlay</li>
+      </ul>
+    </section>
+
+    <p style="font-size:12px;color:var(--text-3);margin:0;">อัปเดตล่าสุด: เวอร์ชัน BlipPlay 2.0 MVP</p>
+  </div>
+</body>
+</html>

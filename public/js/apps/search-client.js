@@ -1,0 +1,136 @@
+// Talks to the search services from the browser.
+// Fixes v1.5 bug: uses resolveGoogleClientId() so server-provided GOOGLE_CLIENT_ID works in search-client.
+import {
+  YT_API_BASE,
+  validateSearchInput,
+  buildSearchParams,
+  normalizeSearchResponse,
+  buildPopularParams,
+  buildChannelParams,
+  buildUploadsParams,
+  normalizeVideoList,
+  normalizeChannel,
+  normalizePlaylistItems,
+  buildSubscriptionsParams,
+  buildMyPlaylistsParams,
+  buildLikedParams,
+  normalizeSubscriptions,
+  normalizePlaylists,
+  describeApiError
+} from '../youtube-api.js';
+import { recordResponseRequestId, reportClientError, trackUsage } from '../os/telemetry.js';
+
+class SearchError extends Error {
+  constructor(message, { isNotConfigured = false, isQuotaExceeded = false } = {}) {
+    super(message);
+    this.isNotConfigured = isNotConfigured;
+    this.isQuotaExceeded = isQuotaExceeded;
+  }
+}
+
+const YT_NOT_CONFIGURED =
+  'ยังใช้การค้นหา YouTube ไม่ได้: ยังไม่ได้ตั้งค่า YOUTUBE_API_KEY ในตัวแปรสภาพแวดล้อม (.env) บนเซิร์ฟเวอร์ (Render / Vercel)';
+
+async function fetchOrExplain(url, { isEndpoint = false, notConfiguredMessage = YT_NOT_CONFIGURED } = {}, headers = undefined) {
+  try {
+    const res = await fetch(url, headers ? { headers } : undefined);
+    recordResponseRequestId(res);
+    return res;
+  } catch {
+    if (isEndpoint) throw new SearchError(notConfiguredMessage, { isNotConfigured: true });
+    throw new SearchError('เชื่อมต่อไม่ได้ ตรวจอินเทอร์เน็ตของรถแล้วลองใหม่');
+  }
+}
+
+function youtubeEndpoint(settings) {
+  const endpoint = settings.ytEndpoint || '/api/youtube';
+  return endpoint.endsWith('/api/youtube-search') ? endpoint.replace(/-search$/, '') : endpoint;
+}
+
+/** One YouTube Data API call; returns Google's raw JSON. */
+async function youtubeApi(resource, params, settings) {
+  const apiKey = (settings.ytApiKey || '').trim();
+  if (apiKey) {
+    const direct = new URLSearchParams(params);
+    direct.set('key', apiKey);
+    const res = await fetchOrExplain(`${YT_API_BASE}${resource}?${direct}`);
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok) throw new SearchError(describeApiError(res.status, json));
+    return json;
+  }
+
+  const url = new URL(youtubeEndpoint(settings), window.location.href);
+  url.searchParams.set('resource', resource);
+  for (const [key, value] of new URLSearchParams(params)) url.searchParams.set(key, value);
+  const res = await fetchOrExplain(url.toString(), { isEndpoint: true });
+  const isJson = (res.headers.get('content-type') || '').includes('json');
+  const json = isJson ? await res.json().catch(() => ({})) : {};
+  if (res.status === 404 || res.status === 503 || !isJson) {
+    throw new SearchError(YT_NOT_CONFIGURED, { isNotConfigured: true });
+  }
+  if (res.status === 429) {
+    trackUsage('quota_hit', 'youtube', { resource });
+    throw new SearchError(json.error || 'ครบโควตาค้นหาวันนี้แล้ว', { isQuotaExceeded: true });
+  }
+  if (!res.ok) {
+    reportClientError('youtube_api_error', 'youtube', { resource, status: res.status, message: json.error || '' });
+    throw new SearchError(json.error || `YouTube ตอบกลับผิดพลาด (HTTP ${res.status})`);
+  }
+  return json;
+}
+
+export async function searchYouTube(rawInput, settings) {
+  const checked = validateSearchInput({ ...rawInput, regionCode: settings.ytRegion });
+  if (!checked.ok) throw new SearchError(checked.error);
+  trackUsage('search_run', 'youtube', { type: checked.value.type });
+  return normalizeSearchResponse(await youtubeApi('search', buildSearchParams(checked.value), settings));
+}
+
+export async function getPopularVideos({ pageToken = '' } = {}, settings) {
+  return normalizeVideoList(await youtubeApi('videos', buildPopularParams({ regionCode: settings.ytRegion, pageToken }), settings));
+}
+
+export async function getChannel({ id = '', handle = '' }, settings) {
+  const channel = normalizeChannel(await youtubeApi('channels', buildChannelParams({ id, handle }), settings));
+  if (!channel) throw new SearchError('ไม่พบช่อง YouTube นี้');
+  return channel;
+}
+
+export async function getChannelUploads({ playlistId, pageToken = '' }, settings) {
+  return normalizePlaylistItems(await youtubeApi('playlistItems', buildUploadsParams({ playlistId, pageToken }), settings));
+}
+
+async function youtubeMineApi() {
+  throw new SearchError('โหมดนี้ปิดใช้งานในรุ่นปัจจุบัน (ใช้ปักหมุดช่องและซิงก์ QR แทน)');
+}
+
+export async function getMySubscriptions({ pageToken = '' } = {}, settings) {
+  return normalizeSubscriptions(await youtubeMineApi('subscriptions', buildSubscriptionsParams({ pageToken }), settings));
+}
+
+export async function getMyPlaylists({ pageToken = '' } = {}, settings) {
+  return normalizePlaylists(await youtubeMineApi('playlists', buildMyPlaylistsParams({ pageToken }), settings));
+}
+
+export async function getMyPlaylistItems({ playlistId, pageToken = '' }, settings) {
+  return normalizePlaylistItems(await youtubeMineApi('playlistItems', buildUploadsParams({ playlistId, pageToken }), settings));
+}
+
+export async function getMyLikedVideos({ pageToken = '' } = {}, settings) {
+  return normalizeVideoList(await youtubeMineApi('videos', buildLikedParams({ pageToken }), settings));
+}
+
+/** Videos from all sites (Google Videos style) through the site's server (Brave Search). */
+export async function searchVideos({ q, page = 0 }, settings) {
+  const url = new URL(settings.videoEndpoint || '/api/video-search', window.location.href);
+  url.searchParams.set('q', q);
+  url.searchParams.set('page', String(page));
+  if (settings.ytRegion) url.searchParams.set('country', settings.ytRegion);
+  const notConfigured = 'ยังค้นวิดีโอจากทุกเว็บไม่ได้: ต้องตั้งค่า BRAVE_SEARCH_API_KEY บนเซิร์ฟเวอร์';
+  const res = await fetchOrExplain(url.toString(), { isEndpoint: true, notConfiguredMessage: notConfigured });
+  const isJson = (res.headers.get('content-type') || '').includes('json');
+  const json = isJson ? await res.json().catch(() => ({})) : {};
+  if (res.status === 404 || res.status === 503 || !isJson) throw new SearchError(notConfigured, { isNotConfigured: true });
+  if (!res.ok) throw new SearchError(json.error || `ค้นวิดีโอไม่สำเร็จ (HTTP ${res.status})`);
+  return json;
+}

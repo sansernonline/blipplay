@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>BlipPlay Companion — มือถือควบคุมจอรถ</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/css/tokens.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100dvh; background: var(--bg-page); color: var(--text-1);
+      font-family: var(--font-sans); display: flex; flex-direction: column; align-items: center;
+      padding: 14px 16px 88px; -webkit-font-smoothing: antialiased;
+    }
+    .wrap { width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 14px; }
+    .hdr { display: flex; align-items: center; justify-content: space-between; padding: 4px 0; }
+    .brand { display: inline-flex; align-items: center; gap: 8px; text-decoration: none; color: inherit; }
+    .brand-name { font-size: 19px; font-weight: 800; letter-spacing: -0.025em; }
+    .brand-red { color: var(--brand-red); }
+    .pill-car {
+      display: inline-flex; align-items: center; gap: 7px; height: 32px; padding: 0 12px;
+      border-radius: 999px; background: var(--bg-surface); border: 1px solid var(--line-strong);
+      font-size: 12px; font-weight: 600; color: var(--text-1); width: fit-content;
+    }
+    .pill-car i { width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
+    .card {
+      background: var(--bg-surface); border: 1px solid var(--line); border-radius: 16px;
+      padding: 16px; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow-1);
+    }
+    h1 { margin: 0; font-size: 21px; font-weight: 700; letter-spacing: -0.02em; }
+    h2 { margin: 0; font-size: 16px; font-weight: 700; }
+    p.sub { margin: 0; font-size: 13px; color: var(--text-2); line-height: 1.5; }
+    .code-boxes { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; cursor: text; }
+    .code-box {
+      height: 52px; border-radius: 12px; background: var(--bg-raised); border: 1px solid var(--line-strong);
+      display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+    .code-box.filled { border-color: rgba(229, 34, 34, 0.55); }
+    .field { display: flex; flex-direction: column; gap: 6px; }
+    .field label { font-size: 13px; color: var(--text-2); font-weight: 600; }
+    .field input {
+      height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line-strong);
+      background: var(--bg-page); color: var(--text-1); font: inherit; font-size: 15px; width: 100%;
+    }
+    .field input:focus { outline: none; border-color: var(--accent-text); }
+    .code-input { font-size: 18px !important; font-weight: 700; letter-spacing: 0.24em; text-align: center; }
+    .btn {
+      height: 46px; border: 0; border-radius: 12px; font: inherit; font-size: 14px; font-weight: 700;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 16px;
+    }
+    .btn-primary { background: var(--accent-grad); color: #FFF; box-shadow: inset 0 1px 0 rgba(255,255,255,0.22), var(--shadow-1); }
+    .btn-secondary { background: var(--bg-raised); color: var(--text-1); border: 1px solid var(--line-strong); }
+    .btn-sm { height: 34px; padding: 0 12px; font-size: 12px; border-radius: 9px; }
+    .tip-warn {
+      display: flex; gap: 10px; padding: 12px 14px; border-radius: 14px;
+      background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.32);
+      font-size: 12px; line-height: 1.5; color: #FCD34D;
+    }
+    .status-box { padding: 11px 14px; border-radius: 12px; font-size: 13px; border: 1px solid var(--line-strong); background: var(--bg-page); }
+    .status-box.ok { border-color: rgba(34,197,94,0.45); background: rgba(34,197,94,0.12); color: #86EFAC; }
+    .status-box.err { border-color: rgba(239,68,68,0.45); background: rgba(239,68,68,0.12); color: #FCA5A5; }
+    .hidden { display: none !important; }
+    .tag {
+      display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 6px;
+      font-size: 11px; font-weight: 700; background: var(--bg-raised); color: var(--text-2); border: 1px solid var(--line);
+    }
+    .tag.red { background: var(--accent-soft); color: var(--accent-text); border-color: transparent; }
+    .tag.ok { background: rgba(34,197,94,0.14); color: #86EFAC; border-color: rgba(34,197,94,0.32); }
+
+    /* Remote Tab (phone-02) */
+    .remote-art {
+      width: 100%; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden;
+      background: linear-gradient(145deg, #2D0C14, #141724 70%); border: 1px solid var(--line);
+      display: flex; flex-direction: column; justify-content: space-between; padding: 16px;
+    }
+    .remote-ctrls { display: flex; align-items: center; justify-content: center; gap: 20px; padding: 6px 0; }
+    .r-btn {
+      width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--line-strong);
+      background: var(--bg-raised); color: var(--text-1); font-weight: 700; cursor: pointer;
+    }
+    .r-btn.play { width: 68px; height: 68px; border: 0; background: var(--accent-grad); color: #FFF; font-size: 20px; }
+
+    /* Beam & Pins (phone-03, phone-04) */
+    .preview-card {
+      display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 14px;
+      background: var(--bg-raised); border: 1px solid var(--line-strong);
+    }
+    .preview-ico {
+      width: 50px; height: 50px; border-radius: 10px; background: var(--accent-soft); color: var(--accent-text);
+      display: flex; align-items: center; justify-content: center; font-weight: 800; flex-shrink: 0;
+    }
+    .dock-preview {
+      display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px;
+      border-radius: 14px; background: var(--bg-surface); border: 1px solid var(--line);
+    }
+    .dock-dot {
+      width: 34px; height: 34px; border-radius: 9px; background: var(--bg-raised); color: var(--text-1);
+      font-size: 11px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+    }
+    .dock-dot:first-child { background: var(--brand-red); color: #FFF; }
+    .pin-row {
+      display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 12px;
+      background: var(--bg-surface); border: 1px solid var(--line);
+    }
+    .pin-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pin-sub { font-size: 12px; color: var(--text-2); }
+    .icon-sm {
+      width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line);
+      background: var(--bg-raised); color: var(--text-2); cursor: pointer; font-size: 13px;
+    }
+    .icon-sm:hover { color: var(--text-1); background: var(--bg-hover); }
+
+    /* Plan Tab (phone-05) */
+    .seg-bill {
+      display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 999px;
+      background: var(--bg-surface); border: 1px solid var(--line);
+    }
+    .seg-bill button {
+      height: 38px; border-radius: 999px; border: 0; background: transparent;
+      color: var(--text-2); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .seg-bill button.active { background: var(--bg-raised); color: var(--text-1); }
+    .plan-card {
+      background: var(--bg-surface); border: 1px solid var(--line); border-radius: 16px;
+      padding: 16px; display: flex; flex-direction: column; gap: 6px;
+    }
+    .plan-card.highlight { border-color: rgba(229, 34, 34, 0.72); box-shadow: 0 0 0 1px rgba(229, 34, 34, 0.25); }
+    .plan-price { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .meter { height: 7px; border-radius: 999px; background: var(--bg-raised); overflow: hidden; }
+    .meter i { display: block; height: 100%; background: var(--accent-grad); }
+
+    /* Fixed Bottom Phone Tab Bar (phone-02..05) */
+    .bottom-nav {
+      position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
+      background: var(--bg-bar); border-top: 1px solid var(--line);
+      display: flex; justify-content: center; padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
+    }
+    .bottom-nav-inner { width: 100%; max-width: 440px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .btab {
+      height: 52px; border: 0; background: transparent; color: var(--text-2); border-radius: 12px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+      font: inherit; font-size: 11px; font-weight: 600; cursor: pointer;
+    }
+    .btab.active { color: var(--accent-text); background: var(--accent-soft); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="hdr">
+      <a class="brand" href="/">
+        <svg width="26" height="26" viewBox="0 0 48 48" fill="none" aria-hidden="true">
+          <path fill="#E52222" fill-rule="evenodd" clip-rule="evenodd" d="M11 8C11 6.895 11.895 6 13 6H17.5C18.605 6 19.5 6.895 19.5 8V18.4C21.2 16.9 23.5 16 26.2 16C33 16 38 21.1 38 28.5C38 35.9 33 41 26.2 41C18.5 41 11 35.5 11 26.5V8ZM25.4 23.2C22.2 23.2 19.8 25.4 19.8 28.5C19.8 31.6 22.2 33.8 25.4 33.8C28.5 33.8 30.8 31.6 30.8 28.5C30.8 25.4 28.5 23.2 25.4 23.2Z"/>
+          <circle cx="35.5" cy="10.5" r="4.8" fill="#FFFFFF"/>
+        </svg>
+        <span class="brand-name"><span class="brand-red">Blip</span>Play</span>
+      </a>
+      <button id="btn-show-pair" class="btn btn-secondary btn-sm" type="button">จับคู่รถ</button>
+    </header>
+
+    <!-- VIEW: PAIRING (phone-01-pair.png) -->
+    <section id="v-pair" style="display:flex;flex-direction:column;gap:14px;">
+      <div>
+        <h1>เชื่อมต่อจอรถ</h1>
+        <p class="sub" style="margin-top:4px;">ตรวจว่ารหัส 6 หลักด้านล่างตรงกับรหัสบนจอรถ แล้วกดเชื่อมต่อ</p>
+      </div>
+
+      <div class="card">
+        <form id="pair-form" class="field" style="gap:12px;">
+          <div class="field">
+            <label for="input-code">รหัสจับคู่ 6 หลัก (ต้องตรงกับจอรถ)</label>
+            <div id="code-boxes" class="code-boxes" aria-hidden="true">
+              <span class="code-box">-</span><span class="code-box">-</span><span class="code-box">-</span>
+              <span class="code-box">-</span><span class="code-box">-</span><span class="code-box">-</span>
+            </div>
+            <input id="input-code" class="code-input" type="text" inputmode="numeric" maxlength="6" placeholder="กรอกรหัส 6 หลัก" autocomplete="one-time-code" required />
+          </div>
+          <div class="field">
+            <label for="input-email">อีเมลบัญชีซิงก์</label>
+            <input id="input-email" type="email" placeholder="you@example.com" autocomplete="email" required />
+          </div>
+          <div class="field">
+            <label for="input-name">ชื่อแสดงผล (ไม่บังคับ)</label>
+            <input id="input-name" type="text" placeholder="เช่น คุณต้น" autocomplete="name" />
+          </div>
+          <div class="field">
+            <label for="input-device">ชื่อรถ / หน้าจอ</label>
+            <input id="input-device" type="text" placeholder="เช่น Tesla Model 3" value="จอรถ BlipPlay" />
+          </div>
+          <button id="btn-approve" class="btn btn-primary" type="submit">เชื่อมต่อจอรถ</button>
+        </form>
+        <div id="pair-status" class="status-box hidden" role="status"></div>
+      </div>
+
+      <div class="tip-warn">
+        <span>⚠</span>
+        <div><strong>ถ้ารหัสหมดอายุ</strong><br/>ขอรหัสใหม่บนจอรถ แล้วสแกน QR อีกครั้ง รหัสใช้ได้ 5 นาที</div>
+      </div>
+    </section>
+
+    <!-- TAB 1: REMOTE (phone-02-remote.png) -->
+    <section id="v-remote" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="pill-car"><i></i><span id="remote-car-label">จอรถ BlipPlay · จอหลัก</span></div>
+      <div class="remote-art">
+        <span class="tag red" style="width:fit-content;">กำลังเล่นบนรถ</span>
+        <div>
+          <div id="remote-now-title" style="font-size:18px;font-weight:700;">ยังไม่มีรายการล่าสุด</div>
+          <div id="remote-now-sub" style="font-size:12px;color:rgba(255,255,255,0.75);margin-top:3px;">ส่งลิงก์หรือเลือกจากคิวด้านล่างเพื่อเปิดบนรถ</div>
+        </div>
+      </div>
+      <div class="remote-ctrls">
+        <button class="r-btn" type="button" id="r-back">↺10</button>
+        <button class="r-btn play" type="button" id="r-play">▶</button>
+        <button class="r-btn" type="button" id="r-fwd">10↻</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <h2>ถัดไปในรายการซิงก์</h2>
+        <span class="sub" id="remote-q-count">0 รายการ</span>
+      </div>
+      <div id="remote-queue" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </section>
+
+    <!-- TAB 2: BEAM TO CAR (phone-03-beam.png) -->
+    <section id="v-beam" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="pill-car"><i></i><span id="beam-car-label">จอรถ BlipPlay · พร้อมรับลิงก์</span></div>
+      <h1>ส่งขึ้นจอรถ</h1>
+      <form id="send-form" style="display:flex;flex-direction:column;gap:12px;">
+        <div class="field">
+          <input id="send-url" type="url" placeholder="วางลิงก์ YouTube, .m3u8 หรือเว็บแอป" required />
+        </div>
+        <div id="beam-preview" class="preview-card hidden">
+          <div id="beam-preview-ico" class="preview-ico">YT</div>
+          <div style="min-width:0;flex:1;">
+            <div style="font-size:11px;color:var(--text-3);">ตรวจพบอัตโนมัติ</div>
+            <div id="beam-preview-title" style="font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">-</div>
+            <span id="beam-preview-tag" class="tag red" style="margin-top:4px;">YouTube</span>
+          </div>
+        </div>
+        <div class="field">
+          <input id="send-title" type="text" placeholder="ตั้งชื่อรายการ (ไม่บังคับ)" />
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;font-size:12px;color:var(--text-2);">
+          <span>รองรับ</span>
+          <span class="tag">YouTube</span><span class="tag">.m3u8</span><span class="tag">เว็บแอป</span>
+        </div>
+        <button id="btn-send" class="btn btn-primary" type="submit">ส่งขึ้นจอรถ</button>
+      </form>
+      <div id="send-status" class="status-box hidden" role="status"></div>
+      <h2 style="margin-top:4px;">ส่งล่าสุด</h2>
+      <div id="synced-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </section>
+
+    <!-- TAB 3: PINS LAYOUT MANAGER (phone-04-pins.png) -->
+    <section id="v-pins" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+      <div>
+        <div class="sub">หน้าจอรถจะเป็นแบบนี้</div>
+        <div id="pins-dock-preview" class="dock-preview" style="margin-top:8px;"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <h2 id="pins-count-title">ที่ปักหมุด · 0</h2>
+        <span class="sub">กด ↑ ↓ เพื่อเรียง</span>
+      </div>
+      <div id="pins-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+        <button class="btn btn-secondary btn-sm" type="button" data-quick-add="youtube">+ ช่อง YouTube</button>
+        <button class="btn btn-secondary btn-sm" type="button" data-quick-add="hls">+ ช่องทีวี</button>
+        <button class="btn btn-secondary btn-sm" type="button" data-quick-add="web">+ เว็บแอป</button>
+      </div>
+      <button id="btn-save-pins" class="btn btn-primary" type="button">บันทึกและซิงก์ขึ้นรถ</button>
+      <div id="pins-status" class="status-box hidden" role="status"></div>
+    </section>
+
+    <!-- TAB 4: ACCOUNT & PLANS (phone-05-plan.png) -->
+    <section id="v-plan" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+      <div class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <div>
+            <div style="font-size:16px;font-weight:700;" id="acc-name">ยังไม่เชื่อมต่อ</div>
+            <div class="sub" id="acc-email">จับคู่รถด้วย QR เพื่อซิงก์บัญชี</div>
+          </div>
+          <button id="btn-pair-logout" class="btn btn-secondary btn-sm hidden" type="button">ออกจากระบบ</button>
+        </div>
+        <div style="border-top:1px solid var(--line);padding-top:12px;">
+          <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;">
+            <span>ค้นหาวันนี้</span><strong id="acc-quota-text">0 / 10 ครั้ง</strong>
+          </div>
+          <div class="meter"><i id="acc-quota-bar" style="width:0%"></i></div>
+          <div class="sub" style="margin-top:6px;">รีเซ็ต 00:00 น. (เวลาไทย)</div>
+        </div>
+      </div>
+
+      <div class="seg-bill" id="bill-seg">
+        <button class="active" type="button" data-bill="month">รายเดือน</button>
+        <button type="button" data-bill="year">รายปี (ประหยัด 2 เดือน)</button>
+      </div>
+
+      <div class="plan-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;"><strong>Free</strong><span class="tag" id="badge-free">แผนของคุณ</span></div>
+        <div class="plan-price">0 บาท</div>
+        <div class="sub">ค้นหา 10 ครั้ง/วัน · มีการ์ดผู้สนับสนุน 1 ใบ</div>
+      </div>
+      <div class="plan-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;"><strong>Lite</strong></div>
+        <div class="plan-price" data-price-m="69 บาท/เดือน" data-price-y="690 บาท/ปี">69 บาท/เดือน</div>
+        <div class="sub">ไม่มีการ์ดผู้สนับสนุน · ค้นหา 30 ครั้ง/วัน · ซิงก์มือถือ 1 คัน</div>
+      </div>
+      <div class="plan-card highlight">
+        <div style="display:flex;justify-content:space-between;align-items:center;"><strong>Pro</strong><span class="tag ok">ทดลองฟรี 7 วัน</span></div>
+        <div class="plan-price" data-price-m="129 บาท/เดือน" data-price-y="1,289 บาท/ปี">129 บาท/เดือน</div>
+        <div class="sub">ทุกอย่างใน Lite · ส่งคลิปขึ้นจอ · ทีวีสัญญาณสำรอง · สูงสุด 3 คัน</div>
+      </div>
+      <div class="plan-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;"><strong>Max</strong></div>
+        <div class="plan-price" data-price-m="189 บาท/เดือน" data-price-y="1,890 บาท/ปี">189 บาท/เดือน</div>
+        <div class="sub">ค้นหา 200 ครั้ง/วัน · หลายโปรไฟล์/สูงสุด 5 คัน · สิทธิ์ดูแลด่วน</div>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav" aria-label="เมนูมือถือ">
+    <div class="bottom-nav-inner">
+      <button class="btab" type="button" data-tab="remote"><span>🎛</span><span>รีโมต</span></button>
+      <button class="btab" type="button" data-tab="beam"><span>✈</span><span>ส่งขึ้นจอ</span></button>
+      <button class="btab" type="button" data-tab="pins"><span>⊞</span><span>จัดหน้าจอ</span></button>
+      <button class="btab" type="button" data-tab="plan"><span>👤</span><span>บัญชี</span></button>
+    </div>
+  </nav>
+
+  <script>
+    const $ = (id) => document.getElementById(id);
+    const PROFILE_CACHE_KEY = 'blipplay_pair_profile';
+    const params = new URLSearchParams(window.location.search);
+    const codeParam = (params.get('code') || '').replace(/\D/g, '').slice(0, 6);
+    if (codeParam) $('input-code').value = codeParam;
+
+    let syncedItems = [];
+    let isAuthed = false;
+
+    function switchTab(tab) {
+      for (const id of ['v-pair', 'v-remote', 'v-beam', 'v-pins', 'v-plan']) {
+        $(id).classList.toggle('hidden', id !== `v-${tab}`);
+      }
+      for (const b of document.querySelectorAll('.btab')) {
+        b.classList.toggle('active', b.dataset.tab === tab);
+      }
+    }
+
+    for (const b of document.querySelectorAll('.btab')) {
+      b.addEventListener('click', () => switchTab(b.dataset.tab));
+    }
+    $('btn-show-pair').addEventListener('click', () => switchTab('pair'));
+
+    function syncCodeBoxes() {
+      const digits = ($('input-code').value || '').replace(/\D/g, '').slice(0, 6);
+      document.querySelectorAll('#code-boxes .code-box').forEach((b, i) => {
+        b.textContent = digits[i] || '-';
+        b.classList.toggle('filled', Boolean(digits[i]));
+      });
+    }
+    $('input-code').addEventListener('input', syncCodeBoxes);
+    $('code-boxes').addEventListener('click', () => $('input-code').focus());
+    syncCodeBoxes();
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(PROFILE_CACHE_KEY) || 'null');
+      if (saved?.name && !$('input-name').value) $('input-name').value = saved.name;
+      if (saved?.deviceLabel) $('input-device').value = saved.deviceLabel;
+    } catch { /* ignore */ }
+
+    function showStatus(el, msg, kind = '') {
+      el.textContent = msg;
+      el.className = 'status-box' + (kind ? ' ' + kind : '');
+    }
+
+    // Live URL detection on Beam tab (phone-03-beam.png)
+    $('send-url').addEventListener('input', (e) => {
+      const url = e.target.value.trim();
+      if (!url) { $('beam-preview').classList.add('hidden'); return; }
+      $('beam-preview').classList.remove('hidden');
+      const isHls = /\.m3u8(\?|$)/i.test(url);
+      const isYt = /youtu(\.be|be\.com)/i.test(url);
+      $('beam-preview-ico').textContent = isHls ? 'TV' : (isYt ? 'YT' : 'WEB');
+      $('beam-preview-tag').textContent = isHls ? 'ทีวีสด (.m3u8)' : (isYt ? 'YouTube · วิดีโอ' : 'เว็บแอป');
+      $('beam-preview-title').textContent = $('send-title').value.trim() || url.replace(/^https?:\/\//, '');
+    });
+
+    function renderSyncedViews() {
+      // Beam history
+      const list = $('synced-list');
+      list.innerHTML = '';
+      for (const item of syncedItems.slice(0, 8)) {
+        const row = document.createElement('div');
+        row.className = 'pin-row';
+        row.innerHTML = `<div style="min-width:0;flex:1;"><div class="pin-title"></div><div class="pin-sub"></div></div><span class="tag ok">ส่งแล้ว</span>`;
+        row.querySelector('.pin-title').textContent = item.name || item.url;
+        row.querySelector('.pin-sub').textContent = item.group || item.type || 'ซิงก์แล้ว';
+        list.appendChild(row);
+      }
+
+      // Remote queue
+      const rq = $('remote-queue');
+      rq.innerHTML = '';
+      $('remote-q-count').textContent = `${syncedItems.length} รายการ`;
+      if (syncedItems[0]) {
+        $('remote-now-title').textContent = syncedItems[0].name || syncedItems[0].url;
+        $('remote-now-sub').textContent = syncedItems[0].group || syncedItems[0].type || 'ซิงก์บนจอรถ';
+      }
+      for (const item of syncedItems.slice(0, 6)) {
+        const row = document.createElement('div');
+        row.className = 'pin-row';
+        row.innerHTML = `<div style="min-width:0;flex:1;"><div class="pin-title"></div><div class="pin-sub"></div></div><span class="tag">ซิงก์อยู่</span>`;
+        row.querySelector('.pin-title').textContent = item.name || item.url;
+        row.querySelector('.pin-sub').textContent = item.group || item.type || '';
+        rq.appendChild(row);
+      }
+
+      // Pins manager (phone-04-pins.png)
+      const pinned = syncedItems.filter((i) => i.pinned !== false);
+      $('pins-count-title').textContent = `ที่ปักหมุด · ${pinned.length}`;
+      const dock = $('pins-dock-preview');
+      dock.innerHTML = '';
+      for (const item of pinned.slice(0, 5)) {
+        const d = document.createElement('span');
+        d.className = 'dock-dot';
+        d.textContent = String(item.name || 'B').slice(0, 2).toUpperCase();
+        dock.appendChild(d);
+      }
+
+      const plist = $('pins-list');
+      plist.innerHTML = '';
+      pinned.forEach((item, idx) => {
+        const row = document.createElement('div');
+        row.className = 'pin-row';
+        row.innerHTML = `<div style="min-width:0;flex:1;"><div class="pin-title"></div><div class="pin-sub"></div></div>
+          <button class="icon-sm" type="button" data-act="up">↑</button>
+          <button class="icon-sm" type="button" data-act="down">↓</button>
+          <button class="icon-sm" type="button" data-act="del">✕</button>`;
+        row.querySelector('.pin-title').textContent = item.name || item.url;
+        row.querySelector('.pin-sub').textContent = item.group || item.type || 'ปักหมุด';
+        row.querySelector('[data-act="up"]').onclick = () => {
+          if (idx === 0) return;
+          const a = syncedItems.indexOf(pinned[idx]);
+          const b = syncedItems.indexOf(pinned[idx - 1]);
+          [syncedItems[a], syncedItems[b]] = [syncedItems[b], syncedItems[a]];
+          renderSyncedViews();
+        };
+        row.querySelector('[data-act="down"]').onclick = () => {
+          if (idx >= pinned.length - 1) return;
+          const a = syncedItems.indexOf(pinned[idx]);
+          const b = syncedItems.indexOf(pinned[idx + 1]);
+          [syncedItems[a], syncedItems[b]] = [syncedItems[b], syncedItems[a]];
+          renderSyncedViews();
+        };
+        row.querySelector('[data-act="del"]').onclick = () => {
+          item.pinned = false;
+          renderSyncedViews();
+        };
+        plist.appendChild(row);
+      });
+    }
+
+    async function loadSyncedItems() {
+      try {
+        const res = await fetch('/api/sync/state', { credentials: 'same-origin' });
+        if (!res.ok) return;
+        const data = await res.json();
+        syncedItems = Array.isArray(data.items) ? data.items : [];
+        renderSyncedViews();
+      } catch { /* ignore */ }
+    }
+
+    async function loadSession() {
+      try {
+        const res = await fetch('/api/auth/me', { credentials: 'same-origin' });
+        const data = await res.json();
+        const used = data.quota?.used ?? 0;
+        const limit = data.quota?.limit ?? 10;
+        $('acc-quota-text').textContent = `${used} / ${limit} ครั้ง`;
+        $('acc-quota-bar').style.width = `${Math.min(100, Math.round((used / Math.max(limit, 1)) * 100))}%`;
+
+        if (data.authenticated && data.user) {
+          isAuthed = true;
+          const email = (data.user.accountId || '').replace(/^email:/, '');
+          if (email && !$('input-email').value) $('input-email').value = email;
+          if (data.user.name && !$('input-name').value) $('input-name').value = data.user.name;
+          $('acc-name').textContent = data.user.name || email;
+          $('acc-email').textContent = email;
+          $('remote-car-label').textContent = `${data.user.deviceLabel || 'จอรถ BlipPlay'} · ซิงก์อยู่`;
+          $('beam-car-label').textContent = `${data.user.deviceLabel || 'จอรถ BlipPlay'} · พร้อมรับลิงก์`;
+          $('btn-pair-logout').classList.remove('hidden');
+          await loadSyncedItems();
+          if (!codeParam) switchTab('beam');
+        } else {
+          switchTab('pair');
+        }
+      } catch {
+        switchTab('pair');
+      }
+    }
+
+    // Billing monthly/yearly toggle (phone-05-plan.png)
+    for (const b of document.querySelectorAll('#bill-seg button')) {
+      b.addEventListener('click', () => {
+        const yr = b.dataset.bill === 'year';
+        for (const x of document.querySelectorAll('#bill-seg button')) x.classList.toggle('active', x === b);
+        for (const el of document.querySelectorAll('[data-price-m]')) {
+          el.textContent = yr ? el.dataset.priceY : el.dataset.priceM;
+        }
+      });
+    }
+
+    for (const qbtn of document.querySelectorAll('[data-quick-add]')) {
+      qbtn.addEventListener('click', () => {
+        switchTab('beam');
+        $('send-url').focus();
+      });
+    }
+
+    $('btn-save-pins').addEventListener('click', async () => {
+      if (!isAuthed) { showStatus($('pins-status'), 'กรุณาจับคู่จอรถก่อนบันทึก', 'err'); return; }
+      const res = await fetch('/api/sync/state', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'same-origin',
+        body: JSON.stringify({ items: syncedItems })
+      });
+      if (res.ok) showStatus($('pins-status'), 'บันทึกและซิงก์ขึ้นจอรถเรียบร้อยแล้ว!', 'ok');
+      else showStatus($('pins-status'), 'บันทึกไม่สำเร็จ กรุณาลองใหม่', 'err');
+    });
+
+    $('pair-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const code = $('input-code').value.replace(/\D/g, '').trim();
+      const email = $('input-email').value.trim();
+      const name = $('input-name').value.trim();
+      const deviceLabel = $('input-device').value.trim() || 'จอรถ BlipPlay';
+      if (code.length !== 6) {
+        showStatus($('pair-status'), 'กรุณากรอกรหัส 6 หลักให้ครบถ้วน', 'err');
+        return;
+      }
+      $('btn-approve').disabled = true;
+      showStatus($('pair-status'), 'กำลังเชื่อมต่อกับจอรถ...');
+      try {
+        const res = await fetch('/api/auth/qr/approve', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ code, email, name, deviceLabel })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          showStatus($('pair-status'), data.error || 'เชื่อมต่อไม่สำเร็จ ลองขอรหัสใหม่บนจอรถ', 'err');
+          return;
+        }
+        try { localStorage.setItem(PROFILE_CACHE_KEY, JSON.stringify({ name, deviceLabel })); } catch {}
+        showStatus($('pair-status'), `เชื่อมต่อสำเร็จแล้ว! (${data.accountName})`, 'ok');
+        await loadSession();
+        switchTab('beam');
+      } catch {
+        showStatus($('pair-status'), 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ กรุณาลองใหม่', 'err');
+      } finally {
+        $('btn-approve').disabled = false;
+      }
+    });
+
+    $('send-form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!isAuthed) {
+        showStatus($('send-status'), 'กรุณาจับคู่จอรถในหน้า "จับคู่รถ" ก่อนส่งลิงก์', 'err');
+        return;
+      }
+      const url = $('send-url').value.trim();
+      const title = $('send-title').value.trim();
+      if (!url) return;
+      $('btn-send').disabled = true;
+      showStatus($('send-status'), 'กำลังส่งรายการขึ้นจอรถ...');
+      try {
+        const isHls = /\.m3u8(\?|$)/i.test(url);
+        const isYt = /youtu(\.be|be\.com)/i.test(url);
+        syncedItems.unshift({
+          id: 'sync_' + Date.now(),
+          name: title || (isHls ? 'ช่องทีวีจากมือถือ' : isYt ? 'วิดีโอ YouTube จากมือถือ' : url),
+          url,
+          type: isHls ? 'hls' : isYt ? 'youtube' : 'web',
+          group: isHls ? 'ทีวีสด' : 'ส่งจากมือถือ',
+          pinned: true
+        });
+        const saveRes = await fetch('/api/sync/state', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          credentials: 'same-origin',
+          body: JSON.stringify({ items: syncedItems })
+        });
+        if (!saveRes.ok) throw new Error('บันทึกไม่สำเร็จ');
+        $('send-url').value = '';
+        $('send-title').value = '';
+        $('beam-preview').classList.add('hidden');
+        showStatus($('send-status'), 'ส่งขึ้นจอรถแล้ว! จอรถจะอัปเดตอัตโนมัติ', 'ok');
+        renderSyncedViews();
+      } catch (err) {
+        showStatus($('send-status'), err.message || 'ส่งไม่สำเร็จ', 'err');
+      } finally {
+        $('btn-send').disabled = false;
+      }
+    });
+
+    $('btn-pair-logout').addEventListener('click', async () => {
+      try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }); } catch {}
+      try { localStorage.removeItem(PROFILE_CACHE_KEY); } catch {}
+      isAuthed = false;
+      $('btn-pair-logout').classList.add('hidden');
+      switchTab('pair');
+      showStatus($('pair-status'), 'ออกจากระบบและล้างแคชแล้ว');
+    });
+
+    loadSession();
+  </script>
+</body>
+</html>
