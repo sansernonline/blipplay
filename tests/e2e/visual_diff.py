@@ -39,8 +39,9 @@ SCREENS = [
     ("theater", "theater", "theater", None, True),
     ("privacy", "privacy", "settings", PRIVACY, True),
     ("report", "report", "settings", REPORT, True),
-    ("profiles", "profiles", "profiles", None, True),
-    ("plans", "plans", "plans", None, True),
+    # owner 2026-12-14: the mockup shows the full profiles and plans; the app is checked against the phase 1 variants
+    ("profiles", "profiles-p1", "profiles", None, True),
+    ("plans", "plans-p1", "plans", None, True),
     ("music-apps", "music-apps", "music", "document.querySelector('#music-src [data-src=apps]').click()", True),
 ]
 RECTS = "(sels) => sels.flatMap(s => [...document.querySelectorAll(s)]).map(e => e.getBoundingClientRect()).filter(r => r.width && r.height).map(r => [r.x, r.y, r.right, r.bottom])"

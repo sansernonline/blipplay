@@ -348,13 +348,35 @@ export function createBlipOS() {
     bus.emit('tv:health', state.tvHealth);
   }
 
-  // owner 2026-12-14: pick the profile picture from the drawn set; only keys from the grid are accepted
+  // owner 2026-12-14: phase 1 has one local profile; tap it to pick a drawn picture and a name
+  const avatarKeys = () => [...document.querySelectorAll('#avatar-grid button')].map((b) => b.dataset.av);
+  const profileName = () => {
+    const n = typeof state.settings.profileName === 'string' ? state.settings.profileName.trim().slice(0, 20) : '';
+    return n || t('คนขับ');
+  };
   function paintAvatar() {
-    const keys = [...document.querySelectorAll('#avatar-grid button')].map((b) => b.dataset.av);
-    const key = keys.includes(state.settings.avatar) ? state.settings.avatar : 'driver';
-    const src = `/img/avatars/${key}.svg`;
-    document.querySelectorAll('#btn-me img, #v-profiles .prof-t.on img').forEach((img) => { img.src = src; });
+    const key = avatarKeys().includes(state.settings.avatar) ? state.settings.avatar : 'driver';
+    document.querySelectorAll('#btn-me img, #prof-me img').forEach((img) => { img.src = `/img/avatars/${key}.svg`; });
+    if ($('prof-me-name')) $('prof-me-name').textContent = profileName();
+    $('btn-me')?.setAttribute('title', profileName());
+  }
+  function openProfileSheet() {
+    const key = avatarKeys().includes(state.settings.avatar) ? state.settings.avatar : 'driver';
+    pickSheetAvatar(key);
+    $('pe-name').value = profileName();
+    $('pe-h').textContent = `${t('โปรไฟล์')} ${profileName()}`;
+    $('prof-sheet').classList.add('open');
+  }
+  function pickSheetAvatar(key) {
+    $('pe-img').src = `/img/avatars/${key}.svg`;
+    $('pe-img').dataset.av = key;
     document.querySelectorAll('#avatar-grid button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.av === key)));
+  }
+  const closeProfileSheet = () => $('prof-sheet')?.classList.remove('open');
+  function saveProfileSheet() {
+    applySettings({ avatar: $('pe-img').dataset.av, profileName: $('pe-name').value.trim().slice(0, 20) });
+    paintAvatar();
+    closeProfileSheet();
   }
 
   function applySettings(patch) {
@@ -408,6 +430,7 @@ export function createBlipOS() {
         paintVolumeUI();
         paintMiniPlayer();
         updateOnlineStatus();
+        paintAvatar();
         bus.emit('lang:changed', next);
       });
     });
@@ -419,9 +442,11 @@ export function createBlipOS() {
     $('btn-plan')?.addEventListener('click', () => openView('plans'));
     $('btn-me')?.addEventListener('click', () => openView('profiles'));
     $('btn-prof-data')?.addEventListener('click', () => openView('settings', { pane: 'privacy' }));
-    document.querySelectorAll('#avatar-grid button').forEach((btn) => {
-      btn.addEventListener('click', () => { applySettings({ avatar: btn.dataset.av }); paintAvatar(); });
-    });
+    $('prof-me')?.addEventListener('click', openProfileSheet);
+    document.querySelectorAll('#avatar-grid button').forEach((btn) => btn.addEventListener('click', () => pickSheetAvatar(btn.dataset.av)));
+    $('pe-save')?.addEventListener('click', saveProfileSheet);
+    $('pe-cancel')?.addEventListener('click', closeProfileSheet);
+    $('prof-sheet')?.addEventListener('click', (e) => { if (e.target === $('prof-sheet')) closeProfileSheet(); });
     $('btn-settings')?.addEventListener('click', () => openView('settings', { pane: 'display' }));
     $('dock-home-brand')?.addEventListener('click', () => openView('home'));
 
@@ -500,6 +525,7 @@ export function createBlipOS() {
       paintVolumeUI();
       paintMiniPlayer();
       updateOnlineStatus();
+      paintAvatar();
       bus.emit('lang:changed', l);
     }),
     getLang,

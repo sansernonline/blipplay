@@ -221,17 +221,25 @@ def test_top_bar(b, base):
     pg.wait_for_timeout(200)
     check("profile page: one profile, no add button", pg.is_visible("#v-profiles")
           and pg.locator("#v-profiles .prof-t").count() == 1 and pg.locator("#v-profiles .add, #prof-add").count() == 0)
-    # owner 2026-12-14: more drawn pictures to pick from; the pick shows in the top bar and survives a reload
-    check("profile page offers 12 drawn pictures", pg.locator("#avatar-grid button").count() == 12)
+    # owner 2026-12-14: tap the profile to pick a drawn picture and a name; the pick shows in the top bar after reload
+    pg.click("#prof-me")
+    pg.wait_for_timeout(200)
+    check("tapping the profile opens a sheet with 12 drawn pictures",
+          pg.is_visible("#prof-sheet") and pg.locator("#avatar-grid button").count() == 12)
     pg.click("#avatar-grid [data-av=beard]")
+    pg.fill("#pe-name", "แม่")
+    pg.click("#pe-save")
     pg.wait_for_timeout(200)
     pg.reload()
     pg.wait_for_timeout(900)
-    check("picked picture shows in the top bar after reload", pg.get_attribute("#btn-me img", "src") == "/img/avatars/beard.svg"
-          and pg.get_attribute("#avatar-grid [data-av=beard]", "aria-pressed") == "true")
+    check("picked picture and name stay after reload", pg.get_attribute("#btn-me img", "src") == "/img/avatars/beard.svg"
+          and pg.get_attribute("#prof-me img", "src") == "/img/avatars/beard.svg" and pg.inner_text("#prof-me-name") == "แม่")
     pg.click("#btn-me")
     pg.wait_for_timeout(200)
-    pg.click("#avatar-grid [data-av=driver]")
+    pg.click("#prof-me")
+    pg.wait_for_timeout(200)
+    pg.click("#pe-cancel")
+    check("cancel closes the sheet without changes", not pg.is_visible("#prof-sheet") and pg.inner_text("#prof-me-name") == "แม่")
     pg.click("#btn-plan")
     pg.wait_for_timeout(200)
     check("plan page: Free is the only plan", pg.is_visible("#v-plans") and pg.locator("#v-plans .pl").count() == 1
