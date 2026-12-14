@@ -112,6 +112,20 @@ try {
     assert.equal(json.enforceSearchQuota, false);
   }
 
+  // Phase 1 has no phone system: pairing, sessions, sync and the /pair page answer 404, config says so
+  {
+    const cfg = await (await fetch(`${baseUrl}/api/config`)).json();
+    assert.equal(cfg.phoneEnabled, false);
+    for (const [method, path] of [['POST', '/api/auth/qr/start'], ['POST', '/api/auth/qr/approve'], ['POST', '/api/auth/qr/poll'],
+      ['GET', '/api/auth/me'], ['POST', '/api/auth/logout'], ['POST', '/api/account/delete'], ['GET', '/api/sync/state'],
+      ['GET', '/pair'], ['GET', '/pair.html'], ['GET', '/pair/'], ['GET', '/Pair.html'], ['GET', '/%70air.html'],
+      ['GET', '/js/os/qr-sync.js'], ['GET', '/JS/os/QR-sync.js'], ['GET', '/js/os/%71r-sync.js'], ['GET', '/api/auth/%6De'], ['GET', '/%E0%A4%A']]) {
+      const res = await fetch(`${baseUrl}${path}`, { method });
+      assert.equal(res.status, 404, `${method} ${path} must be off in phase 1`);
+    }
+    assert.equal((await fetch(`${baseUrl}/`)).status, 200, 'car screen still served');
+  }
+
   // /api/radio returns stations cleanly (mocking offline upstream via query flag or timeout fallback)
   {
     const res = await fetch(`${baseUrl}/api/radio?q=cool&offline=1`);

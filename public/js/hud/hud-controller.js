@@ -471,23 +471,15 @@ export function createHudController(os) {
   }
 
   // ---------- Bind Player Controls ----------
-  $('tap-layer')?.addEventListener('click', (e) => {
-    const r = stageEl.getBoundingClientRect();
-    const x = (e.clientX - r.left) / r.width;
-    const y = (e.clientY - r.top) / r.height;
+  $('tap-layer')?.addEventListener('click', () => {
     closePopovers();
-    // Center 40% x 50% toggles play/pause; outer edges toggle HUD
-    if (x > 0.3 && x < 0.7 && y > 0.25 && y < 0.75) {
-      E.paused() ? E.play() : E.pause();
-      paintTime();
-      hudShow();
-      return;
-    }
+    // A tap on empty video area hides the controls, the next tap brings them back (owner 2026-12-14).
+    // Play and pause stay on the big centre button, so a tap never stops the clip by surprise.
     if (stageEl.classList.contains('hud-off')) {
       hudShow();
     } else {
       clearTimeout(hudTimer);
-      if (!E.paused()) stageEl.classList.add('hud-off');
+      stageEl.classList.add('hud-off');
     }
   });
 

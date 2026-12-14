@@ -11,6 +11,8 @@ process.env.LOG_SILENT = '1';
 process.env.ADMIN_TOKEN = 'test-admin-secret-123';
 process.env.YOUTUBE_API_KEY = 'AIzaFakeTestKeyForStatusCheckOnly';
 process.env.GOOGLE_CLIENT_ID = '12345-test.apps.googleusercontent.com';
+// These checks cover the phone system (QR pairing, sessions, sync), which is off in phase 1 and kept for phase 2
+process.env.BLIPPLAY_PHASE = '2';
 
 const { formatLogLine, redactObject, sanitizeValue } = await import('../src/lib/logger.js');
 const { parseB2Region, signS3Request } = await import('../src/lib/b2-s3.js');

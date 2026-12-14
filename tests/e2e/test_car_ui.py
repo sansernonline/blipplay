@@ -189,13 +189,75 @@ def test_mockup_parity(b, base):
             check(f"{view} {s} matches mockup", ok, f"mockup {w} app {g}")
 
 
+def test_tap_hides_controls(b, base):
+    # owner 2026-12-14: touching an empty spot on the YouTube player hides the controls, touching again brings them back
+    pg = page(b, base + "#view=player")
+    off = "() => document.querySelector('#v-player .stage').classList.contains('hud-off')"
+    first = pg.evaluate(off)
+    pg.click("#tap-layer", position={"x": 40, "y": 200})
+    pg.wait_for_timeout(300)
+    hidden = pg.evaluate(off)
+    pg.click("#tap-layer", position={"x": 40, "y": 200})
+    pg.wait_for_timeout(300)
+    check("tap on empty video hides the controls", first is False and hidden is True, f"before={first} after={hidden}")
+    check("second tap shows them again", pg.evaluate(off) is False)
+    check("videos block picture-in-picture", pg.evaluate("[...document.querySelectorAll('video')].every(v => v.disablePictureInPicture)"))
+    pg.close()
+
+
+def test_top_bar(b, base):
+    pg = page(b, base + "#view=home")
+    check("profile and Free chip in the top bar", pg.is_visible("#btn-me") and pg.inner_text("#btn-plan").strip() == "Free")
+    seen = []
+    for _ in range(3):
+        pg.click("#btn-theme")
+        pg.wait_for_timeout(200)
+        seen.append(pg.is_visible("#theme-lbl"))
+    check("theme button shows Auto in exactly one of its 3 modes", seen.count(True) == 1, str(seen))
+    pg.close()
+
+
+# A button is reachable when it sits on screen, or inside a box the user can scroll to it in (rows of chips, the view itself).
+# Clipped by a fixed box, or past the screen edge with nothing to scroll, it is lost.
+UNREACHABLE = """() => { const W = document.documentElement.clientWidth, H = document.documentElement.clientHeight, lost = [];
+  const scrolls = (e, axis) => { for (let p = e.parentElement; p; p = p.parentElement) {
+      const o = getComputedStyle(p)[axis === 'x' ? 'overflowX' : 'overflowY'];
+      if (/(auto|scroll)/.test(o) && (axis === 'x' ? p.scrollWidth > p.clientWidth : p.scrollHeight > p.clientHeight)) return true; } return false; };
+  for (const e of document.querySelectorAll('.view.active button, .view.active a, .view.active input, .topbar button, .dock button')) {
+    const r = e.getBoundingClientRect(); if (!r.width || !r.height || getComputedStyle(e).visibility === 'hidden') continue;
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    if ((cx < 0 || cx > W) && !scrolls(e, 'x')) lost.push(e.id || e.className);
+    else if ((cy < 0 || cy > H) && !scrolls(e, 'y')) lost.push(e.id || e.className);
+    else if (cx >= 0 && cx <= W && cy >= 0 && cy <= H) { const hit = document.elementFromPoint(cx, cy);
+      if (hit && !e.contains(hit) && !hit.contains(e) && !scrolls(e, 'y') && !scrolls(e, 'x') && getComputedStyle(e).pointerEvents !== 'none') lost.push('covered ' + (e.id || e.className)); } }
+  return [...new Set(lost.map(String))].slice(0, 5); }"""
+SIZES = [(1920, 1080), (1280, 720), (1024, 600), (800, 480), (844, 390), (1080, 1920), (768, 1024), (390, 844)]
+
+
+def test_responsive(b, base):
+    for w, h in SIZES:
+        for view in ["home", "player", "tv", "settings"]:
+            pg = b.new_page(viewport={"width": w, "height": h})
+            pg.errors = []
+            pg.on("pageerror", lambda e, pg=pg: pg.errors.append(str(e)))
+            pg.add_init_script(FRESH % CONSENT)
+            pg.goto(base + f"#view={view}")
+            pg.wait_for_timeout(700)
+            lost = pg.evaluate(UNREACHABLE)
+            check(f"{w}x{h} {view}: every button can be reached", not lost, str(lost))
+            if pg.errors:
+                check(f"{w}x{h} {view}: no page errors", False, "; ".join(pg.errors))
+            pg.close()
+
+
 def main():
     proc, base, data = start_server()
     try:
         with sync_playwright() as p:
             b = p.chromium.launch(channel="chrome")
             for t in (test_consent_gate, test_logos_and_covers, test_no_scroll, test_player_controls,
-                      test_clear_data, test_english, test_mockup_parity):
+                      test_clear_data, test_english, test_mockup_parity, test_tap_hides_controls, test_top_bar,
+                      test_responsive):
                 t(b, base)
             b.close()
     finally:

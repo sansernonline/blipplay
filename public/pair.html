@@ -331,6 +331,12 @@
   </nav>
 
   <script>
+    // Phase 1 has no phone system. Hosts that serve this file directly (static hosting) still show only this notice.
+    fetch('/api/config').then((r) => r.json()).then((cfg) => {
+      if (cfg && cfg.phoneEnabled === false) {
+        document.body.innerHTML = '<main style="padding:32px;font-family:sans-serif;color:#EDEDEF;background:#0E0F11;min-height:100vh"><h1 style="font-size:20px">ยังไม่เปิดใช้การเชื่อมมือถือ</h1><p>BlipPlay ระยะนี้ใช้บนจอรถได้เลย ไม่ต้องเชื่อมมือถือ</p><p><a style="color:#F87171" href="/">กลับหน้าหลัก</a></p></main>';
+      }
+    }).catch(() => {});
     const $ = (id) => document.getElementById(id);
     const PROFILE_CACHE_KEY = 'blipplay_pair_profile';
     const params = new URLSearchParams(window.location.search);

@@ -2,6 +2,10 @@
   "version": 2,
   "public": true,
   "cleanUrls": true,
+  "redirects": [
+    { "source": "/pair(.html)?", "destination": "/", "permanent": false },
+    { "source": "/js/os/qr-sync.js", "destination": "/", "permanent": false }
+  ],
   "headers": [
     {
       "source": "/(.*)",

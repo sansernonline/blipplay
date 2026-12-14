@@ -61,8 +61,13 @@ export function createBlipOS() {
     activeEngineRef: null // optional { setVolume, setMuted, pause }
   };
 
+  // Auto trusts the car only when its browser reports dark mode (most car browsers report light by default),
+  // otherwise the clock decides: 06:00-18:00 is day.
+  const darkQuery = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+
   function resolveEffectiveTheme(mode) {
     if (mode === 'light' || mode === 'dark') return mode;
+    if (darkQuery?.matches) return 'dark';
     const hour = new Date().getHours();
     return hour >= 6 && hour < 18 ? 'light' : 'dark';
   }
@@ -80,6 +85,8 @@ export function createBlipOS() {
     document.documentElement.setAttribute('data-theme', effective);
     const iconMap = { auto: '#i-theme-auto', light: '#i-sun', dark: '#i-moon' };
     $('theme-icon')?.setAttribute('href', iconMap[normalized]);
+    if ($('theme-lbl')) $('theme-lbl').hidden = normalized !== 'auto';
+    $('btn-theme')?.classList.toggle('has-lbl', normalized === 'auto');
 
     document.querySelectorAll('#theme-seg button').forEach((b) => {
       b.setAttribute('aria-pressed', String(b.dataset.themeMode === normalized));
@@ -397,6 +404,10 @@ export function createBlipOS() {
     });
 
     $('btn-theme')?.addEventListener('click', () => cycleTheme());
+    darkQuery?.addEventListener?.('change', () => { if (state.settings.theme === 'auto') applyTheme('auto'); });
+    // Phase 1 has no accounts or paid plans: the chips match the mockup and explain that instead of opening pages
+    $('btn-plan')?.addEventListener('click', () => showToast(t('ระยะนี้ใช้ฟรีทุกอย่าง ยังไม่มีแพ็กเกจจ่ายเงิน', 'Everything is free for now, there are no paid plans yet')));
+    $('btn-me')?.addEventListener('click', () => showToast(t('ระยะนี้ใช้ได้เลยโดยไม่ต้องมีบัญชีหรือโปรไฟล์', 'No account or profile needed for now')));
     $('btn-settings')?.addEventListener('click', () => openView('settings', { pane: 'display' }));
     $('dock-home-brand')?.addEventListener('click', () => openView('home'));
 

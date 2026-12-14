@@ -26,6 +26,7 @@ import {
 } from './api/qr-pairing.js';
 import { createLogger, newCorrelationId, runWithCorrelation } from './src/lib/logger.js';
 import { flushStoreToRemote, getStorageStatus, initStore } from './src/lib/store.js';
+import { PHONE_ENABLED, isPhonePath } from './src/lib/phase.js';
 
 const ENV_FILE = fileURLToPath(new URL('./.env', import.meta.url));
 if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
@@ -149,6 +150,11 @@ export function createAppServer() {
       res.setHeader('X-Request-Id', cid);
 
       const url = new URL(req.url || '/', 'http://localhost');
+      // Phase 1 has no phone system: its API routes and pages answer 404 as if they did not exist
+      if (!PHONE_ENABLED && isPhonePath(url.pathname)) {
+        res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
+        return;
+      }
       const route = API_ROUTES[url.pathname];
 
       if (route) {

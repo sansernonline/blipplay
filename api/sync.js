@@ -2,10 +2,12 @@
 import { createLogger } from '../src/lib/logger.js';
 import { getRequestSession } from '../src/lib/http.js';
 import { getUserState, saveUserState } from '../src/lib/store.js';
+import { rejectWhenPhoneOff } from '../src/lib/phase.js';
 
 const log = createLogger('sync');
 
 export default async function handler(req, res) {
+  if (rejectWhenPhoneOff(res)) return; // also covers hosts that route api/*.js directly (Vercel)
   const session = getRequestSession(req);
   if (!session) {
     res.status(401).json({ error: 'กรุณาเชื่อมต่อบัญชีก่อนใช้งานซิงก์', code: 'UNAUTHORIZED' });

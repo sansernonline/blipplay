@@ -10,6 +10,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/tokens.css">
   <link rel="stylesheet" href="/css/styles.css">
+  <script src="/js/screen-fit.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
 </head>
 <body>
@@ -65,12 +66,14 @@
         <span class="meta" id="topbar-device">เบราว์เซอร์รถ · พร้อมใช้งาน</span>
       </div>
       <div class="status-right">
+        <button class="me-btn" id="btn-me" type="button" title="โปรไฟล์ในเครื่องนี้" aria-label="โปรไฟล์ในเครื่องนี้"><span class="prof-av"><img src="/img/avatar-driver.svg" alt=""></span></button>
+        <button class="plan-chip" id="btn-plan" type="button" title="แพ็กเกจของคุณ" aria-label="แพ็กเกจของคุณ: Free"><b>Free</b></button>
         <button class="lang-chip" id="btn-lang" type="button" title="สลับภาษา ไทย / English" aria-label="สลับภาษา ไทย / English">
           <span data-l="th">TH</span>
           <span data-l="en">EN</span>
         </button>
         <button class="sbtn icon" id="btn-theme" type="button" title="โหมดจอ กลางวัน / กลางคืน / อัตโนมัติ" aria-label="โหมดจอ กลางวัน / กลางคืน / อัตโนมัติ">
-          <svg class="ic sm"><use id="theme-icon" href="#i-sun"/></svg>
+          <svg class="ic sm"><use id="theme-icon" href="#i-sun"/></svg><span class="theme-lbl" id="theme-lbl" hidden>Auto</span>
         </button>
         <button class="sbtn icon" id="btn-settings" type="button" title="ตั้งค่า" aria-label="ตั้งค่า">
           <svg class="ic sm"><use href="#i-gear"/></svg>
@@ -290,7 +293,7 @@
             <div class="pcard">
               <div class="stage yt" id="player-stage">
                 <img class="stage-poster" id="player-poster" src="" alt="">
-                <video id="player-video" class="hidden" playsinline preload="auto"></video>
+                <video id="player-video" class="hidden" playsinline preload="auto" disablepictureinpicture disableremoteplayback controlslist="nodownload noremoteplayback"></video>
                 <div id="yt-host" class="hidden"></div>
                 <div class="stage-state hidden" id="player-state">
                   <h3 data-state-title></h3>
@@ -433,7 +436,7 @@
           </aside>
           <div class="tv-stage-col">
             <div class="stage" id="tv-stage">
-              <video id="tv-video" playsinline autoplay></video>
+              <video id="tv-video" playsinline autoplay disablepictureinpicture disableremoteplayback controlslist="nodownload noremoteplayback"></video>
               <div class="stage-state hidden" id="tv-state">
                 <h3 id="tv-state-title">ช่องนี้ยังไม่ส่งสัญญาณมา</h3>
                 <p id="tv-state-desc">ลองผ่านเซิร์ฟเวอร์สำรองของเรา หรือแจ้งเราให้ตรวจช่องนี้</p>
@@ -502,6 +505,7 @@
                   <button type="button" data-theme-mode="dark" aria-pressed="false">กลางคืน</button>
                 </span>
               </div>
+              <p class="hint" id="theme-auto-hint">อัตโนมัติ: ตามโหมดมืดของรถเมื่อเบราว์เซอร์รถบอกมา ถ้าไม่บอกจะเป็นกลางวัน 06:00–18:00</p>
               <div class="set-row">
                 <span class="l">ภาษา</span>
                 <span class="seg-sm" id="lang-seg">

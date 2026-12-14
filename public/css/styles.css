@@ -3,7 +3,7 @@
 html, body {
   width: 100%;
   height: 100%;
-  height: 100dvh;
+  height: var(--app-h, 100dvh);
   overflow: hidden;
   font-family: var(--font);
   background: var(--bg-page);
@@ -35,7 +35,7 @@ html[lang="en"] .nw::before { content: ' '; }
 .car-display {
   width: 100%;
   height: 100%;
-  height: 100dvh;
+  height: var(--app-h, 100dvh);
   background: var(--bg-page);
   display: flex;
   flex-direction: column;
@@ -82,6 +82,18 @@ html[lang="en"] .nw::before { content: ' '; }
 }
 .sbtn:hover { background: var(--bg-raised); }
 .sbtn.icon { padding: 0; width: 48px; }
+.sbtn.icon.has-lbl { width: auto; padding: 0 14px 0 12px; gap: 6px; }
+.theme-lbl { font-size: var(--fs-xs); font-weight: 600; color: var(--text-2); }
+/* Profile and plan chips (mockup top bar) */
+.me-btn { position: relative; width: 32px; height: 32px; padding: 0; border: 0; background: transparent; border-radius: 50%; cursor: pointer; }
+.me-btn::after { content: ''; position: absolute; inset: -6px; }
+.prof-av { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; flex-shrink: 0; }
+.prof-av img { width: 100%; height: 100%; display: block; }
+.plan-chip { position: relative; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-2); cursor: pointer; }
+.plan-chip::after { content: ''; position: absolute; inset: -6px -4px; }
+.plan-chip:hover { background: var(--bg-hover); }
+.plan-chip b { color: var(--text-1); font-weight: 600; }
+.car-display.gate .me-btn, .car-display.gate .plan-chip { pointer-events: none; opacity: .35; }
 .sbtn.active { background: var(--bg-raised); border-color: var(--line-strong); }
 .sbtn .ic { color: var(--text-2); }
 .sbtn.active .ic { color: var(--accent-text); }
@@ -969,3 +981,113 @@ textarea.field { height: 128px; }
 /* Real channel and station logos sit on white, filling the badge (mockup .logo-img) */
 .logo-img { width: 100%; height: 100%; object-fit: contain; display: block; border-radius: inherit; }
 .pin-av.img, .ch-logo.img, .trk-av.img, .ch-av.img { background: #FFFFFF; padding: 0; overflow: hidden; }
+
+/* ===== Other screen sizes (flags set by js/screen-fit.js) =====
+   1360x826 is the mockup. Bigger landscape screens are zoomed, so these rules only run when the zoomed space is
+   shorter or narrower than the mockup, or the screen is portrait. Order: short → mid width → stacked → narrow. */
+
+/* Short or stacked: the page area scrolls instead of cutting content off */
+html[data-fit-scroll="yes"] .view.active { overflow-y: auto; overscroll-behavior: contain; }
+html[data-fit-scroll="yes"] .home > *,
+html[data-fit-scroll="yes"] .rs-section,
+html[data-fit-scroll="yes"] .yt-grid { flex-shrink: 0; }
+
+/* Mid width (900-1279 logical px): narrower side panels, fewer columns */
+html[data-fit-w="mid"] .dock { grid-template-columns: auto 1fr minmax(0, 280px); }
+html[data-fit-w="mid"] .dock-item { min-width: 80px; padding: 0 8px; }
+html[data-fit-w="mid"] .now-hero { grid-template-columns: minmax(0, 44%) 1fr; gap: 24px; }
+html[data-fit-w="mid"] .pin-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+html[data-fit-w="mid"] .yt-grid,
+html[data-fit-w="mid"] .rs-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+html[data-fit-w="mid"] .player { grid-template-columns: 1fr 300px; }
+html[data-fit-w="mid"] .music { grid-template-columns: 340px 1fr; }
+html[data-fit-w="mid"] .tv { grid-template-columns: 300px 1fr; }
+html[data-fit-w="mid"] .settings { grid-template-columns: 220px 1fr; }
+html[data-fit-w="mid"] .set-pane.active,
+html[data-fit-w="mid"] .set-pane.report-pane.active { grid-template-columns: 1fr; }
+html[data-fit-w="mid"] .cs { grid-template-columns: 1fr 340px; }
+.soon-card { max-width: 100%; }
+
+/* Stacked (portrait, or narrower than 900): panels go top to bottom, the video keeps 16:9 */
+html[data-fit-stack="yes"] .player,
+html[data-fit-stack="yes"] .tv,
+html[data-fit-stack="yes"] .music,
+html[data-fit-stack="yes"] .settings { display: flex; flex-direction: column; overflow: visible; flex: none; }
+html[data-fit-stack="yes"] .stage-col,
+html[data-fit-stack="yes"] .tv-stage-col { flex: none; }
+html[data-fit-stack="yes"] .pcard { flex: none; }
+html[data-fit-stack="yes"] .stage { flex: none; aspect-ratio: 16 / 9; }
+html[data-fit-stack="yes"] .tv-stage-col { order: -1; }
+html[data-fit-stack="yes"] .rail,
+html[data-fit-stack="yes"] .guide { border-left: 0; border-right: 0; border-top: 1px solid var(--line); overflow: visible; }
+html[data-fit-stack="yes"] .rail-list,
+html[data-fit-stack="yes"] .ch-list { overflow: visible; flex: none; }
+html[data-fit-stack="yes"] .music-now { align-self: stretch; }
+html[data-fit-stack="yes"] .set-nav { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); flex-shrink: 0; }
+html[data-fit-stack="yes"] .set-nav > * { flex-shrink: 0; }
+html[data-fit-stack="yes"] .set-pane.active,
+html[data-fit-stack="yes"] .set-pane.report-pane.active { grid-template-columns: 1fr; }
+html[data-fit-stack="yes"] .cs { grid-template-columns: 1fr; height: auto; }
+
+/* Narrow (under 900: phones and portrait tablets) */
+html[data-fit-w="narrow"] .status-bar { padding: 0 8px 0 16px; }
+html[data-fit-w="narrow"] #topbar-device { display: none; }
+html[data-fit-w="narrow"] .dock { grid-template-columns: 1fr; padding: 0 8px; }
+html[data-fit-w="narrow"] .dock-brand,
+html[data-fit-w="narrow"] .dock-right { display: none; }
+html[data-fit-w="narrow"] .dock-apps { justify-content: space-between; }
+html[data-fit-w="narrow"] .dock-item { min-width: 0; flex: 1; padding: 0 4px; }
+html[data-fit-w="narrow"] .home,
+html[data-fit-w="narrow"] .music { padding: 16px; }
+html[data-fit-w="narrow"] .now-hero { grid-template-columns: 1fr; gap: 16px; }
+html[data-fit-w="narrow"] .apps-row,
+html[data-fit-w="narrow"] .pin-row,
+html[data-fit-w="narrow"] .yt-grid,
+html[data-fit-w="narrow"] .rs-row,
+html[data-fit-w="narrow"] .cs-docs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html[data-fit-w="narrow"] .soon-card { padding: 24px; }
+html[data-fit-w="narrow"] .soon-logos { flex-wrap: wrap; justify-content: center; }
+.stage-col, .tv-stage-col { min-width: 0; }
+
+/* Mid width and narrow: the hero picture follows its column instead of a fixed 512px */
+html[data-fit-w="mid"] .now-art,
+html[data-fit-w="narrow"] .now-art { width: 100%; }
+
+/* Narrow: smaller round controls, keep only what fits; text rows wrap */
+html[data-fit-w="narrow"] .state-pill #state-text { display: none; }
+html[data-fit-w="narrow"] .hud { padding: 12px; }
+html[data-fit-w="narrow"] .hud-center { gap: 12px; }
+html[data-fit-w="narrow"] .hud-btn { width: 52px; height: 52px; }
+html[data-fit-w="narrow"] .hud-btn.play { width: 68px; height: 68px; }
+html[data-fit-w="narrow"] #btn-hud-back10,
+html[data-fit-w="narrow"] #btn-hud-fwd10,
+html[data-fit-w="narrow"] #pv-quality { display: none; }
+html[data-fit-w="narrow"] .p-row { gap: 8px; }
+html[data-fit-w="narrow"] .pinfo { flex-wrap: wrap; padding: 12px 16px; }
+html[data-fit-w="narrow"] .pinfo .row-actions { width: 100%; }
+html[data-fit-w="narrow"] .pinfo .row-actions .btn { flex: 1; justify-content: center; }
+html[data-fit-w="narrow"] .zapper { flex-wrap: wrap; }
+html[data-fit-w="narrow"] .zap-group { flex-wrap: wrap; }
+html[data-fit-w="narrow"] .app-head { height: auto; flex-wrap: wrap; padding: 12px 16px; gap: 12px; }
+html[data-fit-w="narrow"] .app-head .seg-tabs { overflow-x: auto; max-width: 100%; scrollbar-width: none; }
+html[data-fit-w="narrow"] .head-search { flex: 1 1 100%; width: auto; }
+html[data-fit-w="narrow"] .chips { padding: 12px 16px 0; }
+html[data-fit-w="narrow"] .yt-grid { padding: 8px 16px; }
+/* Narrow player: a 16:9 stage is too short for the controls, so it gets 4:3 and the clip sits letterboxed inside */
+html[data-fit-w="narrow"] .pcard .stage { aspect-ratio: 4 / 3; }
+/* Short landscape (phones on their side, 800x480 head units): the player keeps room for its controls and the page scrolls */
+html[data-fit-h="short"][data-fit-stack="no"] .pcard { flex: none; }
+html[data-fit-h="short"][data-fit-stack="no"] .player .stage { flex: none; height: max(260px, calc(var(--app-h) - 168px)); }
+html[data-fit-h="short"] .hud { padding: 12px 16px; }
+html[data-fit-h="short"] .hud-btn { width: 56px; height: 56px; }
+html[data-fit-h="short"] .hud-btn.play { width: 72px; height: 72px; }
+html[data-fit-h="short"][data-fit-stack="no"] .player { overflow: visible; flex: none; }
+/* Portrait car screens: the hero picture goes full width above its text, using the extra height */
+html[data-fit-o="portrait"] .now-hero { grid-template-columns: 1fr; }
+html[data-fit-o="portrait"] .now-art { width: 100%; }
+html[data-fit-w="narrow"] .status-left,
+html[data-fit-w="narrow"] .status-right { gap: 8px; }
+html[data-fit-w="narrow"] #btn-plan { display: none; }
+/* Short screens: boxes that clip at 1360x826 scroll instead, so every channel and setting can still be reached */
+html[data-fit-h="short"] .ch-list,
+html[data-fit-h="short"] .set-pane { overflow-y: auto; }
