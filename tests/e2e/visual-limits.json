@@ -1,11 +1,14 @@
 {
- "consent": 8.93,
- "home": 12.13,
+ "consent": 8.94,
+ "home": 12.14,
  "youtube": 40.46,
  "player": 5.21,
- "music": 2.42,
+ "music": 2.43,
  "tv": 3.4,
  "theater": 2.38,
  "privacy": 5.0,
- "report": 2.88
+ "report": 3.05,
+ "profiles": 1.04,
+ "plans": 1.02,
+ "music-apps": 1.31
 }

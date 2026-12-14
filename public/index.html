@@ -24,7 +24,7 @@
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
-    <symbol id="i-theme-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none" opacity=".32"/></symbol>
+    <symbol id="i-theme-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></symbol>
     <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none"/></symbol>
@@ -73,7 +73,7 @@
           <span data-l="en">EN</span>
         </button>
         <button class="sbtn icon" id="btn-theme" type="button" title="โหมดจอ กลางวัน / กลางคืน / อัตโนมัติ" aria-label="โหมดจอ กลางวัน / กลางคืน / อัตโนมัติ">
-          <svg class="ic sm"><use id="theme-icon" href="#i-sun"/></svg><span class="theme-lbl" id="theme-lbl" hidden>Auto</span>
+          <svg class="ic sm"><use id="theme-icon" href="#i-sun"/></svg><span class="theme-lbl" id="theme-lbl" aria-label="อัตโนมัติ" hidden>A</span>
         </button>
         <button class="sbtn icon" id="btn-settings" type="button" title="ตั้งค่า" aria-label="ตั้งค่า">
           <svg class="ic sm"><use href="#i-gear"/></svg>
@@ -397,21 +397,22 @@
           <div class="m-right">
             <div class="m-head">
               <h2 class="sec-title" style="font-size:var(--fs-lg)">เพลงและวิทยุ</h2>
-              <span class="hint">สลับไปหน้าอื่นได้ เพลงยังเล่นต่อในแถบล่าง</span>
+              <div class="seg-tabs" id="music-src" role="tablist" aria-label="ฟังจาก"><button class="seg-tab" role="tab" type="button" data-src="radio" aria-selected="true">วิทยุ FM</button><button class="seg-tab" role="tab" type="button" data-src="apps" aria-selected="false">แอปเพลง</button></div>
             </div>
-            <label class="search-box radio-search">
+            <label class="search-box radio-search radio-only">
               <svg class="ic"><use href="#i-radio"/></svg>
               <input id="radio-search-input" type="text" placeholder="ค้นหาวิทยุออนไลน์ ชื่อสถานี แนวเพลง หรือประเทศ" autocomplete="off">
               <button class="btn" id="radio-search-btn" type="button">ค้นหา</button>
             </label>
-            <div class="chips" id="music-chips" style="padding:0">
+            <div class="chips radio-only" id="music-chips" style="padding:0">
               <button class="chip" type="button" aria-pressed="true" data-mcat="all">ทั้งหมด</button>
               <button class="chip" type="button" aria-pressed="false" data-mcat="radio">วิทยุสด</button>
               <button class="chip" type="button" aria-pressed="false" data-mcat="drive">ขับรถ / Lo-Fi</button>
               <button class="chip" type="button" aria-pressed="false" data-mcat="yt">เพลงจาก YouTube</button>
               <button class="chip" type="button" aria-pressed="false" data-mcat="podcast">พอดแคสต์</button>
             </div>
-            <div class="track-list" id="tracks"></div>
+            <div class="track-list radio-only" id="tracks"></div>
+            <div class="m-apps" id="music-apps"><button class="m-app" type="button" data-url="https://open.spotify.com/"><span class="mark" style="background:#1DB954">S</span><span><span class="n">Spotify</span><span class="s">เปิดเว็บเพลเยอร์</span></span></button><button class="m-app" type="button" data-url="https://music.youtube.com/"><span class="mark" style="background:#FF0033">YM</span><span><span class="n">YouTube Music</span><span class="s">เปิดเว็บเพลเยอร์</span></span></button><button class="m-app" type="button" data-url="https://music.apple.com/"><span class="mark" style="background:#FA2D48">A</span><span><span class="n">Apple Music</span><span class="s">เปิดเว็บเพลเยอร์</span></span></button><button class="m-app" type="button" data-url="https://www.joox.com/"><span class="mark" style="background:#2DD36F">J</span><span><span class="n">JOOX</span><span class="s">เปิดเว็บเพลเยอร์</span></span></button><button class="m-app" type="button" data-url="https://soundcloud.com/"><span class="mark" style="background:#FF5500">SC</span><span><span class="n">SoundCloud</span><span class="s">เปิดเว็บเพลเยอร์</span></span></button><button class="m-app" type="button" data-url="https://www.deezer.com/"><span class="mark" style="background:#A238FF">D</span><span><span class="n">Deezer</span><span class="s">เปิดเว็บเพลเยอร์</span></span></button><p class="hint">เปิดในแท็บใหม่ของเบราว์เซอร์รถ แล้วเข้าสู่ระบบด้วยบัญชีของคุณเอง เสียงจากแอปเหล่านี้ไม่ผ่านแถบเล่นของ BlipPlay</p></div>
           </div>
         </div>
       </section>
@@ -483,6 +484,32 @@
         </div>
       </section>
 
+      <!-- ============ PROFILE (phase 1: one local profile, no add) ============ -->
+      <section class="view" id="v-profiles">
+        <div class="prof">
+          <div class="prof-head"><div><h1>โปรไฟล์ในรถคันนี้</h1><p class="hint">ระยะนี้ใช้ได้ 1 โปรไฟล์ ไม่ต้องมีบัญชี ปักหมุด คิว และการตั้งค่าเก็บในเบราว์เซอร์ของรถคันนี้</p></div></div>
+          <div class="prof-row">
+            <div class="prof-t on"><span class="prof-av"><img src="/img/avatar-driver.svg" alt=""></span><span class="prof-n">คนขับ</span><span class="prof-s"><span class="use-pill"><i></i>ใช้อยู่</span></span></div>
+          </div>
+          <div class="card p1-note">
+            <h3>หลายโปรไฟล์และหลายคัน มาในระยะถัดไป</h3>
+            <p class="hint">ตอนนี้ทุกคนในรถใช้โปรไฟล์เดียวกัน ถ้าอยากเริ่มใหม่ ล้างข้อมูลในเครื่องได้ที่หน้าข้อมูลส่วนตัว</p>
+            <div class="row-actions"><button class="btn" id="btn-prof-data" type="button">จัดการข้อมูลในเครื่อง</button></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ PLAN (phase 1: Free only) ============ -->
+      <section class="view" id="v-plans">
+        <div class="plans">
+          <div class="plans-head"><h1>แพ็กเกจของคุณ</h1></div>
+          <div class="p1-plan">
+            <div class="pl p1-free"><span class="pl-name">Free<span class="tag">แผนของคุณ</span></span><span class="pl-price">0 <small>บาท</small></span><ul><li><svg class="ic sm"><use href="#i-check"/></svg>YouTube ทีวีสด เพลงและวิทยุ ครบทุกช่อง</li><li><svg class="ic sm"><use href="#i-check"/></svg>ค้นหาได้ไม่จำกัด</li><li><svg class="ic sm"><use href="#i-check"/></svg>ไม่มีโฆษณาของ BlipPlay</li><li><svg class="ic sm"><use href="#i-check"/></svg>ไม่ต้องมีบัญชี ข้อมูลเก็บในรถคันนี้</li></ul></div>
+            <p class="hint">ระยะนี้มีแพ็กเกจเดียวและใช้ได้ทุกอย่างฟรี ถ้าจะมีแพ็กเกจจ่ายเงิน เราจะแจ้งบนจอนี้ก่อนเปิดใช้</p>
+          </div>
+        </div>
+      </section>
+
       <!-- ============ SETTINGS (Display · PDPA · Report · About) ============ -->
       <section class="view" id="v-settings">
         <div class="settings">
@@ -538,7 +565,7 @@
               <div style="display:flex;flex-direction:column;gap:8px">
                 <label class="lbl" for="set-yt-key">YouTube API Key ของฉัน (สำรอง)</label>
                 <div style="display:flex;gap:8px">
-                  <input class="field" id="set-yt-key" type="password" placeholder="ใส่เฉพาะเมื่อโควตาส่วนกลางเต็ม" autocomplete="off">
+                  <input class="field secret" id="set-yt-key" type="text" spellcheck="false" placeholder="ใส่เฉพาะเมื่อโควตาส่วนกลางเต็ม" autocomplete="off">
                   <button class="btn" id="btn-save-yt-key" type="button">บันทึก</button>
                 </div>
               </div>
@@ -595,10 +622,14 @@
                   <button class="chip" type="button" data-cat="search_error" aria-pressed="false">ค้นหา</button>
                   <button class="chip" type="button" data-cat="feature" aria-pressed="false">เสนอฟีเจอร์</button>
                 </div>
+                <label class="lbl" for="rp-page">เจอที่หน้าไหน</label>
+                <select class="field" id="rp-page">
+                  <option value="home">หน้าหลัก</option><option value="search">ค้นหา</option><option value="youtube">YouTube</option><option value="player">เครื่องเล่น</option><option value="music">เพลงและวิทยุ</option><option value="tv">ทีวีสด</option><option value="theater">โรงหนัง</option><option value="settings">ตั้งค่า</option><option value="unsure">หลายหน้า หรือไม่แน่ใจ</option>
+                </select>
                 <label class="lbl" for="rp-text">เล่าสั้น ๆ <span class="hint" id="rp-count" style="font-variant-numeric:tabular-nums">0 / 500</span></label>
                 <textarea class="field" id="rp-text" maxlength="500" placeholder="เช่น ช่อง 3 HD ภาพค้างหลังเปลี่ยนช่อง"></textarea>
                 <label class="lbl" for="rp-contact">ให้ติดต่อกลับ <span class="hint">ไม่บังคับ</span></label>
-                <input class="field" id="rp-contact" type="text" placeholder="อีเมลหรือ LINE ID">
+                <input class="field" id="rp-contact" type="text" maxlength="120" autocomplete="off" placeholder="อีเมล LINE ID หรือเบอร์โทร กรอกแบบไหนก็ได้">
                 <div class="row-actions">
                   <button class="btn primary lg" id="rp-submit" type="button" style="min-width:160px">ส่ง</button>
                   <button class="btn ghost" id="rp-cancel" type="button">ยกเลิก</button>

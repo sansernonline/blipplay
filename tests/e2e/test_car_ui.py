@@ -214,6 +214,39 @@ def test_top_bar(b, base):
         pg.wait_for_timeout(200)
         seen.append(pg.is_visible("#theme-lbl"))
     check("theme button shows Auto in exactly one of its 3 modes", seen.count(True) == 1, str(seen))
+    check("Auto mode is a half-filled circle with a small A", pg.inner_text("#theme-lbl").strip() == "A")
+    # owner 2026-12-14: the profile and the Free chip open their own pages; phase 1 has one profile and one plan
+    pg.click("#btn-me")
+    pg.wait_for_timeout(200)
+    check("profile page: one profile, no add button", pg.is_visible("#v-profiles")
+          and pg.locator("#v-profiles .prof-t").count() == 1 and pg.locator("#v-profiles .add, #prof-add").count() == 0)
+    pg.click("#btn-plan")
+    pg.wait_for_timeout(200)
+    check("plan page: Free is the only plan", pg.is_visible("#v-plans") and pg.locator("#v-plans .pl").count() == 1
+          and pg.inner_text("#v-plans .pl-name").startswith("Free"))
+    check("no password field, so Chrome does not fill a saved login into a search box",
+          pg.locator("input[type=password]").count() == 0)
+    pg.close()
+
+
+def test_report_and_music(b, base):
+    pg = page(b, base + "#view=tv")
+    pg.click("#btn-settings")
+    pg.click("[data-pane=report]")
+    pg.wait_for_timeout(200)
+    opts = pg.locator("#rp-page option").count()
+    check("report: page dropdown lists every page and starts at the page you came from", opts >= 9 and pg.input_value("#rp-page") == "tv",
+          f"{opts} options, value {pg.input_value('#rp-page')}")
+    check("report: contact takes any text up to 120 characters", pg.get_attribute("#rp-contact", "type") == "text"
+          and pg.get_attribute("#rp-contact", "maxlength") == "120")
+    pg.click(".dock-item[data-app=music]")
+    pg.click("#music-src [data-src=apps]")
+    pg.wait_for_timeout(200)
+    check("music: switching to music apps shows the apps and hides the radio list",
+          pg.locator("#music-apps .m-app:visible").count() == 6 and not pg.is_visible("#tracks"))
+    pg.click("#music-src [data-src=radio]")
+    pg.wait_for_timeout(200)
+    check("music: back to FM radio", pg.is_visible("#tracks") and not pg.is_visible("#music-apps"))
     pg.close()
 
 
@@ -236,7 +269,7 @@ SIZES = [(1920, 1080), (1280, 720), (1024, 600), (800, 480), (844, 390), (1080, 
 
 def test_responsive(b, base):
     for w, h in SIZES:
-        for view in ["home", "player", "tv", "settings"]:
+        for view in ["home", "player", "tv", "settings", "profiles", "plans"]:
             pg = b.new_page(viewport={"width": w, "height": h})
             pg.errors = []
             pg.on("pageerror", lambda e, pg=pg: pg.errors.append(str(e)))
@@ -256,7 +289,7 @@ def main():
         with sync_playwright() as p:
             b = p.chromium.launch(channel="chrome")
             for t in (test_consent_gate, test_logos_and_covers, test_no_scroll, test_player_controls,
-                      test_clear_data, test_english, test_mockup_parity, test_tap_hides_controls, test_top_bar,
+                      test_clear_data, test_english, test_mockup_parity, test_tap_hides_controls, test_top_bar, test_report_and_music,
                       test_responsive):
                 t(b, base)
             b.close()

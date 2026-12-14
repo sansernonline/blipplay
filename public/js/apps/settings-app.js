@@ -231,7 +231,7 @@ export function createSettingsApp(os) {
           contact: rpContact?.value.trim() || '',
           deviceHash: getDeviceHash(),
           lastRequestId: getLastRequestId(),
-          diagnostics: getDiagnosticsSnapshot({ appVersion: '2.1.0-phase1' })
+          diagnostics: { ...getDiagnosticsSnapshot({ appVersion: '2.1.0-phase1' }), reportedPage: $('rp-page')?.value || 'unsure' }
         })
       });
       recordResponseRequestId(res);
@@ -259,6 +259,9 @@ export function createSettingsApp(os) {
       paintDisplayControls();
       if (opts?.pane) openPane(opts.pane);
       if (opts?.category) selectReportCat(opts.category);
+      // the page the driver came from is the likely place of the problem
+      const from = os.state.previousView === 'consent' ? '' : os.state.previousView;
+      if ($('rp-page')) $('rp-page').value = [...$('rp-page').options].some((o) => o.value === from) ? from : 'unsure';
       if (opts?.prefill && rpText) {
         reportPane?.classList.remove('sent');
         rpText.value = opts.prefill;

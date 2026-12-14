@@ -82,6 +82,16 @@ export function createMusicApp(os) {
     paintNowCard();
     renderTracks();
   });
+  // owner 2026-12-14: choose between online FM radio and a music app's web player
+  function setSource(src) {
+    $('v-music')?.classList.toggle('apps', src === 'apps');
+    document.querySelectorAll('#music-src .seg-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.src === src)));
+  }
+  document.querySelectorAll('#music-src .seg-tab').forEach((b) => b.addEventListener('click', () => setSource(b.dataset.src)));
+  document.querySelectorAll('#music-apps .m-app').forEach((b) => b.addEventListener('click', () => {
+    window.open(b.dataset.url, '_blank', 'noopener');
+  }));
+
   os.bus.on('view:changed', ({ view }) => {
     if (view === 'music') {
       paintNowCard();

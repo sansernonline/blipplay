@@ -406,8 +406,10 @@ export function createBlipOS() {
     $('btn-theme')?.addEventListener('click', () => cycleTheme());
     darkQuery?.addEventListener?.('change', () => { if (state.settings.theme === 'auto') applyTheme('auto'); });
     // Phase 1 has no accounts or paid plans: the chips match the mockup and explain that instead of opening pages
-    $('btn-plan')?.addEventListener('click', () => showToast(t('ระยะนี้ใช้ฟรีทุกอย่าง ยังไม่มีแพ็กเกจจ่ายเงิน', 'Everything is free for now, there are no paid plans yet')));
-    $('btn-me')?.addEventListener('click', () => showToast(t('ระยะนี้ใช้ได้เลยโดยไม่ต้องมีบัญชีหรือโปรไฟล์', 'No account or profile needed for now')));
+    // owner 2026-12-14: both open their own page; phase 1 shows one local profile and the Free plan only
+    $('btn-plan')?.addEventListener('click', () => openView('plans'));
+    $('btn-me')?.addEventListener('click', () => openView('profiles'));
+    $('btn-prof-data')?.addEventListener('click', () => openView('settings', { pane: 'privacy' }));
     $('btn-settings')?.addEventListener('click', () => openView('settings', { pane: 'display' }));
     $('dock-home-brand')?.addEventListener('click', () => openView('home'));
 
