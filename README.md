@@ -79,6 +79,7 @@ YouTube API: สร้างคีย์ได้ใน Google Cloud Console โ
 | `src/lib/` (`b2-s3.js`, `logger.js`, `store.js`, `http.js`, `notify.js`) | Backblaze B2 S3 client (SigV4), Structured logger, JSON store + B2 sync, Cookie Session/Rate limit และแจ้งเตือน Webhook |
 | `src/db/migrations/001_init.sql` | สคีมา PostgreSQL สำหรับย้ายขึ้นฐานข้อมูลจริงเมื่อพร้อมตั้ง `DATABASE_URL` |
 | `tests/` | ทดสอบตัวแยกลิงก์, การค้นหา YouTube, การค้นวิดีโอทุกเว็บ และค่าหน้าจอที่ต้องตรง mockup (`ui-parity.test.mjs`) |
+| `scripts/check-streams.mjs` | ตรวจว่าสตรีมวิทยุและทีวีสดทุกช่องยังตอบอยู่ และโหลดทันเล่นไหม (`npm run check:streams` ต้องต่อเน็ต) |
 | `tests/e2e/test_car_ui.py` | ทดสอบในเบราว์เซอร์จริงที่ 1360×826: หน้ายอมรับ โลโก้ ไม่มีหน้าไหนเลื่อน ปุ่มเครื่องเล่น การล้างข้อมูล ภาษาอังกฤษ และตำแหน่งกล่องเทียบ mockup |
 
 ## รันในเครื่อง

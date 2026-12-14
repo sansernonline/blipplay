@@ -192,7 +192,7 @@ export const PHASE1_TV_CHANNELS = [
   { id: 'th-one31', num: '31', name: 'one31', program: 'ละครค่ำ one31', badge: 'one', color: '#4338CA', cat: 'ent', url: 'https://lb1-live-mv.v2h-cdn.com/hls/ffba/yogvfi/yogvfi.m3u8' },
   { id: 'th-thairath', num: '32', name: 'ไทยรัฐทีวี', program: 'ไทยรัฐนิวส์โชว์', badge: 'TR', color: '#15803D', cat: 'news', url: 'https://live-us1.thaimomo.com/live-as/chthairathhd-3/playlist.m3u8' },
   { id: 'th-amarin', num: '34', name: 'Amarin TV', program: 'ทุบโต๊ะข่าว', badge: 'AM', color: '#7C3AED', cat: 'news', url: 'https://live-us1.thaimomo.com/live-as/chamarin-3/playlist.m3u8' },
-  { id: 'th-pptv', num: '36', name: 'PPTV HD', program: 'เข้มข่าวค่ำ', badge: 'PP', color: '#0284C7', cat: 'ent', url: 'https://live-us1.thaimomo.com/live-as/chmono29-2/playlist.m3u8' },
+  { id: 'th-pptv', num: '36', name: 'PPTV HD', program: 'เข้มข่าวค่ำ', badge: 'PP', color: '#0284C7', cat: 'ent', url: '' }, // no working PPTV source yet: it used to point at the MONO 29 feed
   { id: 'th-altv', num: '04', name: 'ALTV 4', program: 'สารคดีและครอบครัว', badge: 'AL', color: '#0D9488', cat: 'ent', url: 'https://thaipbs-ujxrch.cdn.byteark.com/live/playlist_1080p/index.m3u8' },
   { id: 'th-ch5', num: '05', name: 'ททบ.5 HD', program: 'ข่าวภาคค่ำ ททบ.5', badge: '5', color: '#B45309', cat: 'news', url: 'https://639bc5877c5fe.streamlock.net/tv5hdlive/tv5hdlive/playlist.m3u8' },
   { id: 'th-mcot', num: '30', name: 'MCOT HD', program: 'สำนักข่าวไทย', badge: 'MC', color: '#1D4ED8', cat: 'news', url: 'https://live-us1.thaimomo.com/live-as/chmcothd-3/playlist.m3u8' },

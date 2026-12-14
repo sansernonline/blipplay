@@ -84,8 +84,22 @@ export function createTvApp(os) {
     }
   }
 
+  function showNoSignal(ch) {
+    os.markTvChannelHealth(ch.id, 'bad');
+    stateEl?.classList.remove('hidden');
+    if ($('tv-state-title')) {
+      $('tv-state-title').textContent = os.t(`${ch.name} ยังไม่ส่งสัญญาณมา`, `${ch.name} isn't sending a signal yet`);
+    }
+    renderGuide();
+  }
+
   function playStream(ch, { useProxy = false } = {}) {
     if (!ch || !videoEl) return;
+    if (!ch.url) {
+      stopStream();
+      showNoSignal(ch);
+      return;
+    }
     os.pauseMusic();
     os.state.activeMediaSource = 'tv';
     stateEl?.classList.add('hidden');
@@ -114,13 +128,8 @@ export function createTvApp(os) {
           playStream(ch, { useProxy: true });
           return;
         }
-        os.markTvChannelHealth(ch.id, 'bad');
         reportClientError('tv_hls_error', 'tv', { channel: ch.name, type: data.type, details: data.details });
-        stateEl?.classList.remove('hidden');
-        if ($('tv-state-title')) {
-          $('tv-state-title').textContent = os.t(`${ch.name} ยังไม่ส่งสัญญาณมา`, `${ch.name} isn't sending a signal yet`);
-        }
-        renderGuide();
+        showNoSignal(ch);
       });
     } else if (videoEl.canPlayType('application/vnd.apple.mpegurl')) {
       videoEl.src = streamUrl;

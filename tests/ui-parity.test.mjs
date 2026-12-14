@@ -85,4 +85,11 @@ const LIABILITY = 'ความรับผิดของเรามีเพ�
   assert.match(html, /<img class="ph" src="\/img\/covers\/lofi-night-drive.jpg"/);
 }
 
+// 7. Each TV channel plays its own feed (PPTV once pointed at the MONO 29 stream)
+{
+  const { PHASE1_TV_CHANNELS } = await import('../public/js/apps/phase1-data.js');
+  const urls = PHASE1_TV_CHANNELS.map((c) => c.url).filter(Boolean);
+  assert.equal(new Set(urls).size, urls.length, 'two TV channels share one stream URL');
+}
+
 console.log('ui-parity tests passed');
