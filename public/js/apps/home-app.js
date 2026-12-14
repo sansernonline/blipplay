@@ -321,13 +321,27 @@ export function createHomeApp(os) {
       : PHASE1_TV_CHANNELS.slice(0, 8);
     const tvResults = matchedTv.length ? matchedTv : PHASE1_TV_CHANNELS.slice(0, 8);
 
-    const localVideos = qLower
+    const matchedVideos = qLower
       ? STARTER_VIDEOS.filter((v) => `${v.title} ${v.channelTitle}`.toLowerCase().includes(qLower))
       : STARTER_VIDEOS;
-    let ytResults = localVideos.length ? localVideos : STARTER_VIDEOS;
-    let radioResults = PHASE1_MUSIC_TRACKS.map((m) => ({
-      id: m.id, name: m.name, subtitle: m.subtitle, badge: m.badge, color: m.color, url: m.url
-    }));
+    const restVideos = STARTER_VIDEOS.filter((v) => !matchedVideos.includes(v));
+    let ytResults = [...matchedVideos, ...restVideos].slice(0, 8);
+
+    const localRadioPool = [
+      { id: 'rad-js100', name: 'จส.100', subtitle: 'วิทยุสด · ข่าวจราจร', badge: '100', color: '#B45309', url: 'https://ice1.somafm.com/dronezone-128-mp3' },
+      { id: 'rad-mcot1005', name: 'FM 100.5 อสมท', subtitle: 'วิทยุสด · ข่าวทั้งวัน', badge: 'MC', color: '#1D4ED8', url: 'https://ice1.somafm.com/defcon-128-mp3' },
+      { id: 'rad-bbc', name: 'BBC World Service', subtitle: 'วิทยุออนไลน์ · อังกฤษ · ข่าวโลก', badge: 'BBC', color: '#B91C1C', url: 'https://stream.live.vc.bbcmedia.co.uk/bbc_world_service' },
+      { id: 'rad-evpod', name: 'ข่าวรถ EV ประจำสัปดาห์', subtitle: 'พอดแคสต์ · 32 นาที', badge: 'EV', color: '#0F766E', url: 'https://ice1.somafm.com/deepspaceone-128-mp3' },
+      { id: 'rad-nhk', name: 'NHK World Radio Japan', subtitle: 'วิทยุออนไลน์ · ญี่ปุ่น · มีภาษาไทย', badge: 'NHK', color: '#B91C1C', url: 'https://nhkradioakr1-i.akamaihd.net/hls/live/511633/1-r1/1-r1-01.m3u8' },
+      ...PHASE1_MUSIC_TRACKS.map((m) => ({
+        id: m.id, name: m.name, subtitle: m.subtitle, badge: m.badge, color: m.color, url: m.url
+      }))
+    ];
+    const matchedRadio = qLower
+      ? localRadioPool.filter((r) => `${r.name} ${r.subtitle}`.toLowerCase().includes(qLower))
+      : localRadioPool;
+    const restRadio = localRadioPool.filter((r) => !matchedRadio.includes(r));
+    let radioResults = [...matchedRadio, ...restRadio].slice(0, 12);
     let banner = '';
 
     renderSearchResults({ videos: ytResults, radio: radioResults, tv: tvResults, banner });

@@ -86,18 +86,19 @@ html[lang="en"] .nw::before { content: ' '; }
 .sbtn .ic { color: var(--text-2); }
 .sbtn.active .ic { color: var(--accent-text); }
 
-/* Language switch pill (>= 44px touch target via box height + hit area) */
+/* Language switch pill: sleek 32px visual pill with 44px touch target via ::after */
 .lang-chip {
   position: relative;
-  height: 44px; min-width: 76px; padding: 4px;
+  height: 32px; padding: 0 4px;
   border-radius: 999px; border: 1px solid var(--line-strong);
   background: transparent;
   display: inline-flex; align-items: center; gap: 2px;
   font-size: var(--fs-xs); font-weight: 700; color: var(--text-3);
 }
+.lang-chip::after { content: ''; position: absolute; inset: -6px -4px; }
 .lang-chip:hover { background: var(--bg-raised); }
 .lang-chip span {
-  height: 34px; min-width: 34px; padding: 0 8px; border-radius: 999px;
+  height: 24px; min-width: 32px; padding: 0 6px; border-radius: 999px;
   display: flex; align-items: center; justify-content: center;
 }
 html[lang="th"] .lang-chip [data-l="th"],
@@ -105,13 +106,13 @@ html[lang="en"] .lang-chip [data-l="en"] {
   background: var(--text-1); color: var(--bg-page);
 }
 
-/* Consent Gate disables navigation until accepted */
+/* Consent Gate disables navigation until accepted (keeps brand logo crisp) */
 .car-display.gate .dock-item,
-.car-display.gate .dock-brand,
 .car-display.gate .sbtn {
   pointer-events: none;
   opacity: 0.35;
 }
+.car-display.gate .dock-brand { pointer-events: none; }
 
 /* ===== Viewport (690px at 1360x826, zero vertical scroll) ===== */
 .viewport {

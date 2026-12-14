@@ -381,6 +381,27 @@
         <div class="music">
           <div class="card music-now">
             <div class="cover" id="music-cover">
+              <svg class="ph" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true" style="position:absolute;inset:0">
+                <defs>
+                  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0C1022"/><stop offset="55%" stop-color="#1D1230"/><stop offset="100%" stop-color="#35141C"/></linearGradient>
+                  <linearGradient id="road" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#F59E0B" stop-opacity=".85"/><stop offset="100%" stop-color="#EF4444" stop-opacity=".95"/></linearGradient>
+                </defs>
+                <rect width="400" height="300" fill="url(#sky)"/>
+                <g fill="#111420" opacity=".92">
+                  <rect x="18" y="88" width="28" height="112"/><rect x="52" y="62" width="34" height="138"/><rect x="92" y="102" width="24" height="98"/>
+                  <rect x="126" y="48" width="38" height="152"/><rect x="172" y="76" width="30" height="124"/><rect x="210" y="38" width="42" height="162"/>
+                  <rect x="260" y="84" width="32" height="116"/><rect x="300" y="56" width="36" height="144"/><rect x="344" y="96" width="38" height="104"/>
+                </g>
+                <g fill="#FDE68A" opacity=".55">
+                  <rect x="60" y="74" width="4" height="6"/><rect x="70" y="74" width="4" height="6"/><rect x="60" y="90" width="4" height="6"/><rect x="74" y="90" width="4" height="6"/>
+                  <rect x="134" y="64" width="5" height="6"/><rect x="148" y="64" width="5" height="6"/><rect x="134" y="82" width="5" height="6"/><rect x="148" y="98" width="5" height="6"/>
+                  <rect x="220" y="54" width="5" height="7"/><rect x="234" y="54" width="5" height="7"/><rect x="220" y="74" width="5" height="7"/><rect x="234" y="92" width="5" height="7"/>
+                  <rect x="310" y="72" width="5" height="6"/><rect x="322" y="88" width="5" height="6"/>
+                </g>
+                <path d="M-10 250 Q120 190 230 225 T410 185" stroke="url(#road)" stroke-width="5" fill="none" opacity=".9"/>
+                <path d="M-10 264 Q130 206 242 238 T410 202" stroke="#FBBF24" stroke-width="2.5" fill="none" opacity=".75"/>
+                <path d="M-10 278 Q160 225 290 255 T410 232" stroke="#EF4444" stroke-width="3" fill="none" opacity=".8"/>
+              </svg>
               <div class="label">
                 <div class="eq paused" id="music-eq" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
                 <div class="t" id="music-now-title" style="margin-top:8px">Lo-Fi Night Drive Bangkok</div>
@@ -445,10 +466,7 @@
                 </div>
               </div>
               <div class="tv-hud">
-                <div class="hud-top">
-                  <span class="src-chip" id="tv-now-ch">01 · Thai PBS</span>
-                  <span class="tag live">LIVE</span>
-                </div>
+                <div class="hud-top"><span id="tv-now-ch" hidden>01 · Thai PBS</span><span></span></div>
                 <div class="lower-third">
                   <div class="k">กำลังออกอากาศ</div>
                   <div class="t" id="tv-now-prog">ข่าวค่ำ Thai PBS</div>
@@ -477,11 +495,11 @@
           <p class="soon-d">เรากำลังเตรียมทางเปิดบริการดูหนังและเว็บที่ใช้บ่อยจากจอนี้ ระหว่างนี้ดูคลิปจาก YouTube ทีวีสด และฟังเพลงได้ตามปกติ</p>
           <div class="soon-logos" aria-label="บริการที่วางแผนไว้">
             <span class="soon-logo" title="Netflix"><svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="m5.398 0 8.348 23.602c2.346.059 4.856.398 4.856.398L10.113 0H5.398zm8.489 0v9.172l4.715 13.33V0h-4.715zM5.398 1.5V24c1.873-.225 2.81-.312 4.715-.398V14.83L5.398 1.5z"/></svg></span>
-            <span class="soon-logo" title="Disney+">D+</span>
-            <span class="soon-logo" title="Prime Video">Prime</span>
+            <span class="soon-logo" title="Disney+"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 10.5C6.5 5 17.5 4.5 21 10.5"/><text x="10" y="18" font-size="9" font-family="Inter,sans-serif" font-weight="700" fill="currentColor" stroke="none" text-anchor="middle">D+</text></svg></span>
+            <span class="soon-logo" title="Prime Video"><svg viewBox="0 0 24 24" width="30" height="30"><path fill="currentColor" d="M3 14.2c3.8 2.4 9.7 2.8 14.7.8.5-.2.9.3.5.7-2.6 2.1-6.5 3.1-9.9 2.6-2.5-.3-4.6-1.4-5.7-3.3-.2-.4.1-.9.4-.8zm16.1-1.1c.6-.1 1.6-.2 2 .3.3.4-.1 1.9-.9 2.8-.2.2-.4.1-.3-.2.3-.7.7-1.9.5-2.2-.2-.3-1.2-.2-1.7-.1-.2 0-.2-.5.4-.6z"/><text x="11.5" y="12" font-size="7.5" font-family="Inter,sans-serif" font-weight="700" fill="currentColor" text-anchor="middle">prime</text></svg></span>
             <span class="soon-logo" title="Twitch"><svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg></span>
-            <span class="soon-logo" title="PlugShare">EV</span>
-            <span class="soon-logo" title="Windy">Windy</span>
+            <span class="soon-logo" title="PlugShare"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8zM12 17v4"/></svg></span>
+            <span class="soon-logo" title="Windy"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4.5 12L12 10l3.5 8L20 6"/></svg></span>
             <span class="soon-logo" title="Spotify"><svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg></span>
           </div>
           <div class="row-actions">
