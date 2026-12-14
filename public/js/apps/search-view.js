@@ -5,6 +5,7 @@ import {
   getMySubscriptions, getMyPlaylists, getMyPlaylistItems, getMyLikedVideos
 } from './search-client.js';
 import { formatCount } from '../youtube-api.js';
+import { logoFor } from './logos.js';
 
 const SKELETON_COUNT = 8;
 const YT_FAVICON = 'https://www.google.com/s2/favicons?sz=64&domain=youtube.com';
@@ -298,8 +299,17 @@ export function createSearchView({
     thumbBtn.addEventListener('click', play);
 
     const body = el('div', 'vid-body');
-    const av = el('span', 'ch-av', channelInitials(result.creator || result.host));
-    av.style.background = channelColor(result.creator || result.host);
+    const who = result.creator || result.host;
+    const logo = logoFor(who);
+    const av = el('span', logo ? 'ch-av img' : 'ch-av', logo ? '' : channelInitials(who));
+    if (logo) {
+      const img = el('img', 'logo-img');
+      img.src = logo;
+      img.alt = who;
+      av.appendChild(img);
+    } else {
+      av.style.background = channelColor(who);
+    }
 
     const text = el('div', 'vid-text');
     const titleBtn = el('button', 'vtitle-btn');

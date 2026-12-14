@@ -3,6 +3,7 @@
 // Right HLS stage with lower-third + zapper (< ช่องก่อนหน้า, ช่องถัดไป >, แจ้งช่องเสีย, เต็มจอ).
 import { PHASE1_TV_CHANNELS } from './phase1-data.js';
 import { $, showToast } from '../os/ui.js';
+import { badgeHtml } from './logos.js';
 import { reportClientError, trackUsage } from '../os/telemetry.js';
 
 export function createTvApp(os) {
@@ -54,7 +55,7 @@ export function createTvApp(os) {
 
       btn.innerHTML = `
         <span class="ch-num">${item.num}</span>
-        <span class="ch-logo" style="background:${item.color}">${item.badge}</span>
+        ${badgeHtml('ch-logo', item.name, item.badge, item.color)}
         <span style="min-width:0"><div class="ch-name"></div><div class="ch-prog"></div></span>
         ${statusTag}
       `;

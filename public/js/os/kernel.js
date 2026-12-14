@@ -15,6 +15,7 @@ import { initTelemetry, setActiveSection, trackUsage } from './telemetry.js';
 import { initI18n, setLang, getLang, t } from './i18n.js';
 import { loadConsent, clearConsent } from './consent.js';
 import { PHASE1_MUSIC_TRACKS, makeThumbFallback } from '../apps/phase1-data.js';
+import { logoFor } from '../apps/logos.js';
 import { $, showToast } from './ui.js';
 
 export function attachDragSlider(el, onSet) {
@@ -208,7 +209,8 @@ export function createBlipOS() {
     if (!trk) return;
     const art = $('mini-art');
     if (art) {
-      art.innerHTML = `<img class="ph" src="${makeThumbFallback(trk.color || '#6D28D9', trk.badge || 'FM')}" alt="">`;
+      const src = trk.thumb || logoFor(trk.name) || makeThumbFallback(trk.color || '#6D28D9', trk.badge || 'FM');
+      art.innerHTML = `<img class="ph" src="${src}" alt="">`;
     }
     if ($('mini-t')) $('mini-t').textContent = trk.name;
     if ($('mini-s')) {

@@ -150,12 +150,24 @@ export function createSettingsApp(os) {
     showToast(os.t('ดาวน์โหลดไฟล์ข้อมูลแล้ว', 'Downloaded data export'));
   });
 
-  $('btn-clear-data')?.addEventListener('click', () => $('clear-confirm')?.classList.add('open'));
+  // Irreversible: the red button unlocks only after the user types the word shown in the dialog.
+  const clearInput = $('clear-input');
+  const clearGo = $('btn-clear-go');
+  const clearWordOk = () => clearInput
+    && clearInput.value.trim().toLowerCase() === ($('clear-word')?.textContent || '').trim().toLowerCase();
+  clearInput?.addEventListener('input', () => { if (clearGo) clearGo.disabled = !clearWordOk(); });
+  $('btn-clear-data')?.addEventListener('click', () => {
+    if (clearInput) clearInput.value = '';
+    if (clearGo) clearGo.disabled = true;
+    $('clear-confirm')?.classList.add('open');
+    clearInput?.focus();
+  });
   $('btn-clear-cancel')?.addEventListener('click', () => $('clear-confirm')?.classList.remove('open'));
   $('clear-confirm')?.addEventListener('click', (e) => {
     if (e.target === $('clear-confirm')) $('clear-confirm').classList.remove('open');
   });
-  $('btn-clear-go')?.addEventListener('click', () => {
+  clearGo?.addEventListener('click', () => {
+    if (!clearWordOk()) return;
     $('clear-confirm')?.classList.remove('open');
     if (chkTerms) chkTerms.checked = false;
     if (chkPrivacy) chkPrivacy.checked = false;

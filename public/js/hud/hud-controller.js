@@ -11,6 +11,7 @@ import { attachDragSlider } from '../os/kernel.js';
 import { formatRelativeDate, formatViewCount } from '../youtube-api.js';
 import { STARTER_VIDEOS, makeThumbFallback } from '../apps/phase1-data.js';
 import { $, showToast } from '../os/ui.js';
+import { logoFor } from '../apps/logos.js';
 import { reportClientError, trackUsage } from '../os/telemetry.js';
 
 const YT_IFRAME_API = 'https://www.youtube.com/iframe_api';
@@ -199,8 +200,15 @@ export function createHudController(os) {
     const av = $('pinfo-av');
     if (av) {
       const badge = video.channelBadge || (video.channelTitle || 'YT').replace(/[^A-Za-z0-9ก-๙]/g, '').slice(0, 2).toUpperCase() || 'YT';
-      av.textContent = badge;
-      av.style.background = video.channelColor || '#B91C1C';
+      const logo = logoFor(video.channelTitle);
+      av.classList.toggle('img', Boolean(logo));
+      if (logo) {
+        av.innerHTML = `<img class="logo-img" src="${logo}" alt="">`;
+        av.style.background = '';
+      } else {
+        av.textContent = badge;
+        av.style.background = video.channelColor || '#B91C1C';
+      }
     }
 
     const sub = $('pv-sub');

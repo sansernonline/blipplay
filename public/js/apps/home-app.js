@@ -4,6 +4,7 @@ import { getPopularVideos, searchRadio, searchYouTube } from './search-client.js
 import { formatRelativeDate, formatViewCount } from '../youtube-api.js';
 import { PHASE1_MUSIC_TRACKS, PHASE1_TV_CHANNELS, STARTER_VIDEOS, makeThumbFallback } from './phase1-data.js';
 import { $, showToast } from '../os/ui.js';
+import { badgeHtml } from './logos.js';
 
 export function createHomeApp(os) {
   let currentScope = 'all';
@@ -68,11 +69,10 @@ export function createHomeApp(os) {
       btn.type = 'button';
       btn.dataset.pinId = p.id;
       btn.innerHTML = `
-        <span class="pin-av" style="background:${p.color || '#3F3F46'}"></span>
+        ${badgeHtml('pin-av', p.name, p.badge || p.name.slice(0, 2).toUpperCase(), p.color)}
         <span style="min-width:0"><div class="pin-name"></div><div class="pin-meta"></div></span>
         <span class="pin-x" role="button" tabindex="0" title="${os.t('เอาออกจากปักหมุด', 'Remove pin')}" aria-label="${os.t('เอาออกจากปักหมุด', 'Remove pin')}"><i><svg class="ic sm"><use href="#i-close"/></svg></i></span>
       `;
-      btn.querySelector('.pin-av').textContent = p.badge || p.name.slice(0, 2).toUpperCase();
       btn.querySelector('.pin-name').textContent = p.name;
       btn.querySelector('.pin-meta').textContent = p.meta || '';
 
@@ -194,11 +194,10 @@ export function createHomeApp(os) {
     card.innerHTML = `
       <div class="vid-thumb"><img class="ph" src="${thumbUrl}" alt="">${v.duration ? `<span class="dur">${v.duration}</span>` : ''}</div>
       <div class="vid-body">
-        <span class="ch-av" style="background:${v.channelColor || '#B91C1C'}"></span>
+        ${badgeHtml('ch-av', v.channelTitle, badge, v.channelColor || '#B91C1C')}
         <span style="min-width:0;flex:1"><div class="vid-title"></div><div class="vid-meta"></div></span>
       </div>
     `;
-    card.querySelector('.ch-av').textContent = badge;
     card.querySelector('.vid-title').textContent = v.title || '';
     card.querySelector('.vid-meta').textContent = meta;
     const img = card.querySelector('img');
@@ -256,10 +255,9 @@ export function createHomeApp(os) {
         btn.className = 'rs-card';
         btn.type = 'button';
         btn.innerHTML = `
-          <span class="trk-av" style="background:${st.color || '#0369A1'}"></span>
+          ${badgeHtml('trk-av', st.name, st.badge || 'FM', st.color || '#0369A1')}
           <span class="rs-txt"><div class="rs-t"></div><div class="rs-s"></div></span>
         `;
-        btn.querySelector('.trk-av').textContent = st.badge || 'FM';
         btn.querySelector('.rs-t').textContent = st.name;
         btn.querySelector('.rs-s').textContent = st.subtitle || '';
         btn.addEventListener('click', () => {
@@ -289,11 +287,10 @@ export function createHomeApp(os) {
         btn.className = 'rs-card';
         btn.type = 'button';
         btn.innerHTML = `
-          <span class="ch-logo" style="background:${ch.color || '#0369A1'}"></span>
+          ${badgeHtml('ch-logo', ch.name, ch.badge || ch.num, ch.color || '#0369A1')}
           <span class="rs-txt"><div class="rs-t"></div><div class="rs-s"></div></span>
           <span class="tag live">LIVE</span>
         `;
-        btn.querySelector('.ch-logo').textContent = ch.badge || ch.num;
         btn.querySelector('.rs-t').textContent = ch.name;
         btn.querySelector('.rs-s').textContent = ch.program;
         btn.addEventListener('click', () => {

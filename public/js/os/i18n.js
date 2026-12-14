@@ -37,7 +37,7 @@ export const EN_DICT = {
   'หาคลิปอื่นใน YouTube': 'Find other clips on YouTube',
   'ค้นหาใน YouTube': 'Search on YouTube',
   'เพลงและวิทยุ': 'Music and Radio',
-  'ค้นหาและดูคลิปบนจอรถ': 'Browse and watch clips on car display',
+  'ค้นหาและดูคลิปบนจอรถ': 'Watch clips on the car screen',
   'โรงหนังและเว็บ': 'Cinema and Web',
   'หนังและเว็บแอป': 'Movies and web apps',
   'ปักหมุดของฉัน': 'My pins',
@@ -142,6 +142,7 @@ export const EN_DICT = {
   'ห้ามคนขับดูวิดีโอขณะรถวิ่ง ให้ผู้โดยสารเป็นคนดูและเลือกคลิป': 'The driver must not watch video while the car moves. Let passengers watch and pick clips',
   'รุ่นแรก (ระยะที่ 1) ใช้งานฟรีในเครื่องนี้ ยังไม่มีระบบบัญชีหรือค่าใช้จ่าย': 'Phase 1 is free to use on this device with no account or payment required',
   'คลิป YouTube และช่องทีวีเป็นของเจ้าของช่อง การใช้แอปนี้ถือว่ายอมรับข้อกำหนดของ YouTube ด้วย': 'YouTube clips and TV channels belong to their owners. Using this app means you also agree to YouTube Terms of Service',
+  'ความรับผิดของเรามีเพดาน ยกเว้นเรื่องชีวิตและร่างกาย และผู้ที่ฝ่าฝืนข้อห้ามรับผิดในส่วนของตัวเอง': 'Our liability is capped, except for death or injury, and whoever breaks these rules is responsible for their own part',
   'เก็บปักหมุด คิว ภาษา และธีมไว้ในเบราว์เซอร์เครื่องนี้ ไม่เก็บรหัสผ่าน': 'Pins, queue, language and theme are stored locally in this browser; no passwords collected',
   'ไม่ขายข้อมูล และไม่ส่งข้อมูลส่วนตัวให้ผู้ลงโฆษณา': 'We never sell data or pass personal data to advertisers',
   'ส่งบันทึกข้อผิดพลาดแบบไม่ระบุตัวตนเพื่อแก้บั๊ก ดาวน์โหลดหรือลบข้อมูลในเครื่องได้เองในตั้งค่า': 'Anonymous error diagnostics help fix bugs; download or clear local data any time in Settings',
@@ -217,7 +218,10 @@ export const EN_DICT = {
   'รหัสคำขอล่าสุด': 'Latest request ID',
   'ไม่แนบชื่อ อีเมล ตำแหน่ง หรือคำที่คุณค้นหา': 'Does not attach your name, email, location or search queries',
   'ล้างข้อมูลทั้งหมดในเครื่องนี้?': 'Clear all local data?',
-  'ยืนยันล้างข้อมูล': 'Confirm clear',
+  'ล้างข้อมูล': 'Clear data',
+  'ภาพปกเพลง: "Highway interchange at night" โดย aotaro (CC BY 2.0) · "Wireless Road at Night" โดย Mark Fischer (CC BY-SA 2.0) · โลโก้ช่องและแอปเป็นของเจ้าของแต่ละราย': 'Music cover photos: "Highway interchange at night" by aotaro (CC BY 2.0) · "Wireless Road at Night" by Mark Fischer (CC BY-SA 2.0) · Channel and app logos belong to their owners',
+  'พิมพ์': 'Type',
+  'เพื่อยืนยัน': 'to confirm',
   'ขณะขับ ให้ผู้โดยสารเป็นคนเลือกคลิป': 'While driving, let a passenger pick clips'
 };
 

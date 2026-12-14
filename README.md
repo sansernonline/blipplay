@@ -78,7 +78,8 @@ YouTube API: สร้างคีย์ได้ใน Google Cloud Console โ
 | `public/pair.html` · `admin.html` · `legal.html` | หน้าจับคู่ QR บนมือถือ (`/pair`), แดชบอร์ดผู้ดูแล (`/admin`) และนโยบาย PDPA/ข้อกำหนด (`/legal`) |
 | `src/lib/` (`b2-s3.js`, `logger.js`, `store.js`, `http.js`, `notify.js`) | Backblaze B2 S3 client (SigV4), Structured logger, JSON store + B2 sync, Cookie Session/Rate limit และแจ้งเตือน Webhook |
 | `src/db/migrations/001_init.sql` | สคีมา PostgreSQL สำหรับย้ายขึ้นฐานข้อมูลจริงเมื่อพร้อมตั้ง `DATABASE_URL` |
-| `tests/` | ทดสอบตัวแยกลิงก์, การค้นหา YouTube และการค้นวิดีโอทุกเว็บ |
+| `tests/` | ทดสอบตัวแยกลิงก์, การค้นหา YouTube, การค้นวิดีโอทุกเว็บ และค่าหน้าจอที่ต้องตรง mockup (`ui-parity.test.mjs`) |
+| `tests/e2e/test_car_ui.py` | ทดสอบในเบราว์เซอร์จริงที่ 1360×826: หน้ายอมรับ โลโก้ ไม่มีหน้าไหนเลื่อน ปุ่มเครื่องเล่น การล้างข้อมูล ภาษาอังกฤษ และตำแหน่งกล่องเทียบ mockup |
 
 ## รันในเครื่อง
 
@@ -86,6 +87,7 @@ YouTube API: สร้างคีย์ได้ใน Google Cloud Console โ
 cd "C:\_DATA\Personal\Work\_KK\Blip Play - In-car web app hub and video player\blipplay"
 copy .env.example .env    # ครั้งแรกครั้งเดียว แล้วใส่คีย์ใน .env
 npm test
+npm run test:e2e        # ต้องมี Python, pip install playwright และ Google Chrome
 npm run dev
 ```
 

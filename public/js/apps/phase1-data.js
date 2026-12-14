@@ -123,6 +123,9 @@ export const PHASE1_MUSIC_TRACKS = [
     subtitle: 'เพลย์ลิสต์ · 42 เพลง',
     badge: 'LF',
     color: '#6D28D9',
+    // Photos as in the mockup; credits in public/img/CREDITS.md
+    cover: '/img/covers/lofi-night-drive.jpg',
+    thumb: '/img/covers/lofi-mini.jpg',
     category: 'drive',
     type: 'audio',
     url: 'https://ice1.somafm.com/dronezone-128-mp3'
