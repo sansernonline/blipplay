@@ -214,12 +214,24 @@ def test_top_bar(b, base):
         pg.wait_for_timeout(200)
         seen.append(pg.is_visible("#theme-lbl"))
     check("theme button shows Auto in exactly one of its 3 modes", seen.count(True) == 1, str(seen))
-    check("Auto mode is a half-filled circle with a small A", pg.inner_text("#theme-lbl").strip() == "A")
+    check("Auto mode is a sun with a small A", pg.inner_text("#theme-lbl").strip() == "A"
+          and pg.locator("#i-theme-auto circle").count() == 1 and pg.locator("#i-theme-auto path").count() == 1)
     # owner 2026-12-14: the profile and the Free chip open their own pages; phase 1 has one profile and one plan
     pg.click("#btn-me")
     pg.wait_for_timeout(200)
     check("profile page: one profile, no add button", pg.is_visible("#v-profiles")
           and pg.locator("#v-profiles .prof-t").count() == 1 and pg.locator("#v-profiles .add, #prof-add").count() == 0)
+    # owner 2026-12-14: more drawn pictures to pick from; the pick shows in the top bar and survives a reload
+    check("profile page offers 12 drawn pictures", pg.locator("#avatar-grid button").count() == 12)
+    pg.click("#avatar-grid [data-av=beard]")
+    pg.wait_for_timeout(200)
+    pg.reload()
+    pg.wait_for_timeout(900)
+    check("picked picture shows in the top bar after reload", pg.get_attribute("#btn-me img", "src") == "/img/avatars/beard.svg"
+          and pg.get_attribute("#avatar-grid [data-av=beard]", "aria-pressed") == "true")
+    pg.click("#btn-me")
+    pg.wait_for_timeout(200)
+    pg.click("#avatar-grid [data-av=driver]")
     pg.click("#btn-plan")
     pg.wait_for_timeout(200)
     check("plan page: Free is the only plan", pg.is_visible("#v-plans") and pg.locator("#v-plans .pl").count() == 1

@@ -24,7 +24,7 @@
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
-    <symbol id="i-theme-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-theme-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
     <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
     <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
     <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none"/></symbol>
@@ -66,7 +66,7 @@
         <span class="meta" id="topbar-device">เบราว์เซอร์รถ · พร้อมใช้งาน</span>
       </div>
       <div class="status-right">
-        <button class="me-btn" id="btn-me" type="button" title="โปรไฟล์ในเครื่องนี้" aria-label="โปรไฟล์ในเครื่องนี้"><span class="prof-av"><img src="/img/avatar-driver.svg" alt=""></span></button>
+        <button class="me-btn" id="btn-me" type="button" title="โปรไฟล์ในเครื่องนี้" aria-label="โปรไฟล์ในเครื่องนี้"><span class="prof-av"><img src="/img/avatars/driver.svg" alt=""></span></button>
         <button class="plan-chip" id="btn-plan" type="button" title="แพ็กเกจของคุณ" aria-label="แพ็กเกจของคุณ: Free"><b>Free</b></button>
         <button class="lang-chip" id="btn-lang" type="button" title="สลับภาษา ไทย / English" aria-label="สลับภาษา ไทย / English">
           <span data-l="th">TH</span>
@@ -489,7 +489,11 @@
         <div class="prof">
           <div class="prof-head"><div><h1>โปรไฟล์ในรถคันนี้</h1><p class="hint">ระยะนี้ใช้ได้ 1 โปรไฟล์ ไม่ต้องมีบัญชี ปักหมุด คิว และการตั้งค่าเก็บในเบราว์เซอร์ของรถคันนี้</p></div></div>
           <div class="prof-row">
-            <div class="prof-t on"><span class="prof-av"><img src="/img/avatar-driver.svg" alt=""></span><span class="prof-n">คนขับ</span><span class="prof-s"><span class="use-pill"><i></i>ใช้อยู่</span></span></div>
+            <div class="prof-t on"><span class="prof-av"><img src="/img/avatars/driver.svg" alt=""></span><span class="prof-n">คนขับ</span><span class="prof-s"><span class="use-pill"><i></i>ใช้อยู่</span></span></div>
+          </div>
+          <div class="card p1-pics">
+            <h3>เลือกรูปโปรไฟล์</h3>
+            <div class="p1-grid" id="avatar-grid"><button type="button" data-av="driver" title="คนขับ" aria-pressed="false"><img src="/img/avatars/driver.svg" alt="คนขับ"></button><button type="button" data-av="long" title="ผู้หญิงผมยาว" aria-pressed="false"><img src="/img/avatars/long.svg" alt="ผู้หญิงผมยาว"></button><button type="button" data-av="cap" title="เด็กใส่หมวก" aria-pressed="false"><img src="/img/avatars/cap.svg" alt="เด็กใส่หมวก"></button><button type="button" data-av="grandma" title="ยายใส่แว่น" aria-pressed="false"><img src="/img/avatars/grandma.svg" alt="ยายใส่แว่น"></button><button type="button" data-av="beard" title="ผู้ชายมีหนวด" aria-pressed="false"><img src="/img/avatars/beard.svg" alt="ผู้ชายมีหนวด"></button><button type="button" data-av="buns" title="เด็กผู้หญิงผมจุก" aria-pressed="false"><img src="/img/avatars/buns.svg" alt="เด็กผู้หญิงผมจุก"></button><button type="button" data-av="bob" title="ผู้หญิงผมบ๊อบ" aria-pressed="false"><img src="/img/avatars/bob.svg" alt="ผู้หญิงผมบ๊อบ"></button><button type="button" data-av="glasses" title="หนุ่มแว่น" aria-pressed="false"><img src="/img/avatars/glasses.svg" alt="หนุ่มแว่น"></button><button type="button" data-av="phones" title="วัยรุ่นใส่หูฟัง" aria-pressed="false"><img src="/img/avatars/phones.svg" alt="วัยรุ่นใส่หูฟัง"></button><button type="button" data-av="grandpa" title="ตามีหนวด" aria-pressed="false"><img src="/img/avatars/grandpa.svg" alt="ตามีหนวด"></button><button type="button" data-av="hijab" title="ผู้หญิงคลุมฮิญาบ" aria-pressed="false"><img src="/img/avatars/hijab.svg" alt="ผู้หญิงคลุมฮิญาบ"></button><button type="button" data-av="ponytail" title="ผู้หญิงหางม้า" aria-pressed="false"><img src="/img/avatars/ponytail.svg" alt="ผู้หญิงหางม้า"></button></div>
           </div>
           <div class="card p1-note">
             <h3>หลายโปรไฟล์และหลายคัน มาในระยะถัดไป</h3>

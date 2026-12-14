@@ -348,6 +348,15 @@ export function createBlipOS() {
     bus.emit('tv:health', state.tvHealth);
   }
 
+  // owner 2026-12-14: pick the profile picture from the drawn set; only keys from the grid are accepted
+  function paintAvatar() {
+    const keys = [...document.querySelectorAll('#avatar-grid button')].map((b) => b.dataset.av);
+    const key = keys.includes(state.settings.avatar) ? state.settings.avatar : 'driver';
+    const src = `/img/avatars/${key}.svg`;
+    document.querySelectorAll('#btn-me img, #v-profiles .prof-t.on img').forEach((img) => { img.src = src; });
+    document.querySelectorAll('#avatar-grid button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.av === key)));
+  }
+
   function applySettings(patch) {
     state.settings = { ...state.settings, ...patch };
     saveSettings(state.settings);
@@ -410,6 +419,9 @@ export function createBlipOS() {
     $('btn-plan')?.addEventListener('click', () => openView('plans'));
     $('btn-me')?.addEventListener('click', () => openView('profiles'));
     $('btn-prof-data')?.addEventListener('click', () => openView('settings', { pane: 'privacy' }));
+    document.querySelectorAll('#avatar-grid button').forEach((btn) => {
+      btn.addEventListener('click', () => { applySettings({ avatar: btn.dataset.av }); paintAvatar(); });
+    });
     $('btn-settings')?.addEventListener('click', () => openView('settings', { pane: 'display' }));
     $('dock-home-brand')?.addEventListener('click', () => openView('home'));
 
@@ -458,6 +470,7 @@ export function createBlipOS() {
     });
     applyAppearance();
     applyTheme(state.settings.theme || 'dark');
+    paintAvatar();
     bindGlobalChrome();
     updateClock();
     setInterval(updateClock, 15000);
