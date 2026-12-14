@@ -1,197 +1,188 @@
-// Thai Free TV & Live IPTV Zapper App (Layer 1 — Web App, Matched to car-06-tv.png):
-// Renders 360px Thai Free TV guide with 4 category tabs, colored channel logos, and zapper controls.
-import { THAI_FREE_TV_M3U_URL } from './default-config.js';
-import { DEFAULT_PROXY } from './settings-app.js';
-import { parseM3uPlaylist } from '../url-parser.js';
-import { $, el, showToast, openModal } from '../os/ui.js';
+// Live TV App (#v-tv) — Phase 1 exact match.
+// Left 360px guide (9 rows fitting 690px with zero scroll, shows amber 'สัญญาณไม่ดี' before clicking when degraded),
+// Right HLS stage with lower-third + zapper (< ช่องก่อนหน้า, ช่องถัดไป >, แจ้งช่องเสีย, เต็มจอ).
+import { PHASE1_TV_CHANNELS } from './phase1-data.js';
+import { $, showToast } from '../os/ui.js';
+import { reportClientError, trackUsage } from '../os/telemetry.js';
 
-const CHANNEL_STYLE = {
-  'th-thaipbs': { code: 'PBS', bg: '#0369A1' },
-  'th-altv': { code: 'AL4', bg: '#0E7490' },
-  'th-ch3': { code: '3HD', bg: '#1E293B' },
-  'th-ch5': { code: 'TV5', bg: '#1D4ED8' },
-  'th-ch7': { code: '7HD', bg: '#DC2626' },
-  'th-one31': { code: 'one', bg: '#334155' },
-  'th-thairath': { code: 'TR', bg: '#16A34A' },
-  'th-amarin': { code: '34', bg: '#7C3AED' },
-  'th-mono29': { code: 'M29', bg: '#EA580C' },
-  'th-mcot': { code: '30', bg: '#2563EB' },
-  'th-tnn16': { code: 'TNN', bg: '#EA580C' },
-  'th-nation': { code: 'N22', bg: '#1E40AF' },
-  'th-true4u': { code: '24', bg: '#BE123C' },
-  'th-gmm25': { code: 'G25', bg: '#9333EA' },
-  'th-nbt': { code: 'NBT', bg: '#0F766E' }
-};
+export function createTvApp(os) {
+  const videoEl = $('tv-video');
+  const stageEl = $('tv-stage');
+  const stateEl = $('tv-state');
 
-function channelBadge(ch) {
-  const preset = CHANNEL_STYLE[ch.id];
-  if (preset) return preset;
-  const palette = ['#0369A1', '#DC2626', '#16A34A', '#EA580C', '#7C3AED', '#2563EB'];
-  const s = String(ch.name || 'TV');
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = ((h << 5) - h) + s.charCodeAt(i);
-  return { code: s.slice(0, 3).toUpperCase(), bg: palette[Math.abs(h) % palette.length] };
-}
-
-function matchesTvCat(ch, cat) {
-  if (cat === 'all') return true;
-  const text = `${ch.group || ''} ${ch.name || ''}`;
-  if (cat === 'news') return /ข่าว|pbs|tnn|nation|ไทยรัฐ|อมรินทร์/i.test(text);
-  if (cat === 'ent') return /บันเทิง|ภาพยนตร์|one|mono|gmm|true4u/i.test(text);
-  if (cat === 'general') return /ทั่วไป|การศึกษา|ช่อง 3|ช่อง 7|ททบ|nbt|mcot/i.test(text);
-  return true;
-}
-
-export function createTvApp(os, { onOpenItemModal, onOpenManage } = {}) {
-  let filterText = '';
   let activeCat = 'all';
+  let activeIdx = 0;
+  let hls = null;
+  let triedProxy = false;
 
-  function getTvChannels() {
-    return os.state.items.filter((i) => i.type === 'hls');
+  function filteredChannels() {
+    if (activeCat === 'news') return PHASE1_TV_CHANNELS.filter((c) => c.cat === 'news');
+    if (activeCat === 'ent') return PHASE1_TV_CHANNELS.filter((c) => c.cat === 'ent');
+    if (activeCat === 'mine') {
+      const pinnedIds = new Set(os.state.pins.filter((p) => p.kind === 'tv').map((p) => p.channelId));
+      const mine = PHASE1_TV_CHANNELS.filter((c) => pinnedIds.has(c.id));
+      return mine.length ? mine : PHASE1_TV_CHANNELS.slice(0, 4);
+    }
+    return PHASE1_TV_CHANNELS;
   }
 
-  function render() {
-    const list = $('tv-channel-list');
-    const allChannels = getTvChannels();
-    if ($('home-tv-count')) $('home-tv-count').textContent = `ฟรีทีวีไทย ${allChannels.length} ช่อง`;
-    if ($('tv-guide-count')) $('tv-guide-count').textContent = `ฟรีทีวีไทย ${allChannels.length} ช่อง`;
-    if (!list) return;
-
-    const q = filterText.trim().toLowerCase();
-    const channels = allChannels.filter((c) =>
-      matchesTvCat(c, activeCat) && (!q || c.name.toLowerCase().includes(q) || (c.group || '').toLowerCase().includes(q))
-    );
-
-    list.innerHTML = '';
-    if (!channels.length) {
-      list.appendChild(el('div', 'empty', 'ไม่พบช่องทีวีในหมวดนี้ กด "อัปเดตฟรีทีวี" หรือ "+" เพื่อเพิ่มช่อง'));
-      return;
-    }
-
-    channels.forEach((ch, idx) => {
-      const isCurrent = ch.id === os.state.activeItemId;
-      const row = el('button', `tv-ch-row${isCurrent ? ' active' : ''}`);
-      row.type = 'button';
-
-      const badge = channelBadge(ch);
-      const logo = el('span', 'ch-logo', badge.code);
-      logo.style.background = badge.bg;
-      if (ch.icon && /^https?:\/\//i.test(ch.icon)) {
-        logo.textContent = '';
-        const img = el('img');
-        img.src = ch.icon;
-        img.alt = '';
-        img.referrerPolicy = 'no-referrer';
-        img.addEventListener('error', () => { logo.textContent = badge.code; });
-        logo.appendChild(img);
-      }
-
-      const info = el('div', 'tv-ch-info');
-      info.append(el('div', 'tv-ch-name', ch.name), el('div', 'tv-ch-group', ch.group || 'ทีวีสด'));
-      row.append(
-        el('span', 'tv-ch-num', String(idx + 1).padStart(2, '0')),
-        logo,
-        info,
-        isCurrent ? el('span', 'tv-live-pill', 'LIVE') : el('span', '', '')
-      );
-      row.addEventListener('click', () => os.media.play(ch, { openTarget: 'tv' }));
-      list.appendChild(row);
-    });
+  function currentChannel() {
+    return PHASE1_TV_CHANNELS[activeIdx] || PHASE1_TV_CHANNELS[0];
   }
 
-  function importM3uText(text) {
-    const parsed = parseM3uPlaylist(text);
-    if (!parsed.length) {
-      showToast('ไม่พบรายการช่อง (#EXTINF) หรือ URL สตรีมในเพลย์ลิสต์');
-      return;
+  function isDegraded(channelId) {
+    return os.state.tvHealth?.[channelId]?.status === 'bad';
+  }
+
+  function renderGuide() {
+    const listEl = $('channels');
+    if (!listEl) return;
+    const ch = currentChannel();
+    const list = filteredChannels().slice(0, 9); // 9 rows fit cleanly in 690px with ZERO vertical scroll
+
+    listEl.innerHTML = '';
+    for (const item of list) {
+      const isActive = item.id === ch.id;
+      const degraded = isDegraded(item.id);
+      const btn = document.createElement('button');
+      btn.className = `ch${isActive ? ' on' : ''}`;
+      btn.type = 'button';
+
+      const statusTag = degraded
+        ? `<span class="tag warn">${os.t('สัญญาณไม่ดี', 'Weak signal')}</span>`
+        : (isActive ? '<span class="tag live">LIVE</span>' : '');
+
+      btn.innerHTML = `
+        <span class="ch-num">${item.num}</span>
+        <span class="ch-logo" style="background:${item.color}">${item.badge}</span>
+        <span style="min-width:0"><div class="ch-name"></div><div class="ch-prog"></div></span>
+        ${statusTag}
+      `;
+      btn.querySelector('.ch-name').textContent = item.name;
+      btn.querySelector('.ch-prog').textContent = item.program;
+      btn.addEventListener('click', () => selectChannelById(item.id, { play: true }));
+      listEl.appendChild(btn);
     }
-    const existingUrls = new Set(os.state.items.map((i) => i.url));
-    const stamp = Date.now();
-    const fresh = parsed.filter((ch) => !existingUrls.has(ch.url));
-    fresh.forEach((ch, i) => {
-      os.state.items.push({
-        id: `m3u-${stamp}-${i}`,
-        name: ch.title,
-        url: ch.url,
-        type: ch.type,
-        openMode: 'embed',
-        group: ch.group || 'ทีวีสด',
-        icon: '',
-        pinned: false
+
+    if ($('tv-now-ch')) $('tv-now-ch').textContent = `${ch.num} · ${ch.name}`;
+    if ($('tv-now-prog')) $('tv-now-prog').textContent = ch.program;
+    if ($('tile-tv-sub')) {
+      $('tile-tv-sub').innerHTML = `<span class="dot"></span>${ch.name} · ${ch.program}`;
+    }
+  }
+
+  function stopStream() {
+    if (hls) {
+      hls.destroy();
+      hls = null;
+    }
+    if (videoEl) {
+      videoEl.pause();
+      videoEl.removeAttribute('src');
+      videoEl.load();
+    }
+  }
+
+  function playStream(ch, { useProxy = false } = {}) {
+    if (!ch || !videoEl) return;
+    os.pauseMusic();
+    os.state.activeMediaSource = 'tv';
+    stateEl?.classList.add('hidden');
+    stopStream();
+
+    const shouldProxy = Boolean(useProxy || os.state.settings.useCorsProxy);
+    if (shouldProxy) triedProxy = true;
+    const streamUrl = shouldProxy ? `/api/proxy?url=${encodeURIComponent(ch.url)}` : ch.url;
+
+    videoEl.volume = os.state.volume / 100;
+    videoEl.muted = os.state.muted;
+    trackUsage('play_tv', 'tv', { id: ch.id, name: ch.name, proxy: shouldProxy });
+
+    if (window.Hls && window.Hls.isSupported()) {
+      hls = new window.Hls({ enableWorker: true, lowLatencyMode: true, backBufferLength: 30 });
+      hls.loadSource(streamUrl);
+      hls.attachMedia(videoEl);
+      hls.on(window.Hls.Events.MANIFEST_PARSED, () => {
+        os.markTvChannelHealth(ch.id, 'ok');
+        videoEl.play().catch(() => {});
       });
-    });
-    os.system.persistData();
-    showToast(`นำเข้าช่องทีวี ${fresh.length} ช่องแล้ว`);
-  }
-
-  async function importM3uFromUrl(rawUrl, { forceProxy = false } = {}) {
-    const proxyUrl = (os.state.settings.proxyTemplate || DEFAULT_PROXY).replace('{url}', encodeURIComponent(rawUrl));
-    const urls = (forceProxy || os.state.settings.useCorsProxy) ? [proxyUrl] : [rawUrl, proxyUrl];
-    let lastErr = null;
-    for (const target of urls) {
-      try {
-        const res = await fetch(target);
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        importM3uText(await res.text());
-        return;
-      } catch (err) {
-        lastErr = err;
-      }
+      hls.on(window.Hls.Events.ERROR, (_ev, data) => {
+        if (!data?.fatal) return;
+        if (data.type === window.Hls.ErrorTypes.NETWORK_ERROR && !triedProxy) {
+          triedProxy = true;
+          playStream(ch, { useProxy: true });
+          return;
+        }
+        os.markTvChannelHealth(ch.id, 'bad');
+        reportClientError('tv_hls_error', 'tv', { channel: ch.name, type: data.type, details: data.details });
+        stateEl?.classList.remove('hidden');
+        if ($('tv-state-title')) {
+          $('tv-state-title').textContent = os.t(`${ch.name} ยังไม่ส่งสัญญาณมา`, `${ch.name} isn't sending a signal yet`);
+        }
+        renderGuide();
+      });
+    } else if (videoEl.canPlayType('application/vnd.apple.mpegurl')) {
+      videoEl.src = streamUrl;
+      videoEl.play().catch(() => {});
     }
-    os.system.reportClientError('m3u_import_failed', 'tv', { message: lastErr?.message || 'unknown' });
-    showToast(`ดึงเพลย์ลิสต์ไม่สำเร็จ (${lastErr?.message || 'network error'})`);
   }
 
-  os.bus.on('data:changed', render);
-  os.bus.on('media:loaded', render);
+  function selectChannelById(id, { play = true } = {}) {
+    const idx = PHASE1_TV_CHANNELS.findIndex((c) => c.id === id);
+    if (idx === -1) return;
+    activeIdx = idx;
+    triedProxy = false;
+    renderGuide();
+    if (play && os.state.activeView === 'tv') playStream(PHASE1_TV_CHANNELS[idx]);
+  }
 
-  for (const tab of document.querySelectorAll('#tv-cats .tv-cat')) {
+  function stepChannel(delta) {
+    activeIdx = (activeIdx + delta + PHASE1_TV_CHANNELS.length) % PHASE1_TV_CHANNELS.length;
+    triedProxy = false;
+    renderGuide();
+    playStream(currentChannel());
+  }
+
+  document.querySelectorAll('#tv-cats .tv-cat').forEach((tab) => {
     tab.addEventListener('click', () => {
-      activeCat = tab.dataset.tvCat || 'all';
-      for (const t of document.querySelectorAll('#tv-cats .tv-cat')) {
-        const on = t === tab;
-        t.classList.toggle('active', on);
-        t.setAttribute('aria-selected', String(on));
-      }
-      render();
+      activeCat = tab.dataset.tvcat || 'all';
+      document.querySelectorAll('#tv-cats .tv-cat').forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+      renderGuide();
     });
-  }
-
-  $('btn-tv-prev')?.addEventListener('click', () => os.media.step(-1));
-  $('btn-tv-play')?.addEventListener('click', () => os.media.togglePlay());
-  $('btn-tv-next')?.addEventListener('click', () => os.media.step(1));
-  $('btn-tv-fullscreen')?.addEventListener('click', () => os.hud.setMode('fullscreen'));
-  $('btn-tv-add')?.addEventListener('click', () => onOpenItemModal?.(null, 'hls'));
-  $('btn-tv-load-thai')?.addEventListener('click', async () => {
-    showToast('กำลังอัปเดตรายการฟรีทีวีไทยล่าสุด...');
-    await importM3uFromUrl(THAI_FREE_TV_M3U_URL);
-  });
-  $('btn-tv-import')?.addEventListener('click', () => {
-    onOpenManage?.();
-    if ($('details-m3u')) $('details-m3u').open = true;
-    openModal('modal-manage');
-  });
-  $('btn-tv-report')?.addEventListener('click', () => {
-    os.system.feedback.open('tv_error', `ช่องทีวีมีปัญหา: ${os.state.activeItem?.name || ''}`);
-  });
-  $('tv-filter-input')?.addEventListener('input', (e) => {
-    filterText = e.target.value;
-    render();
   });
 
-  const controller = {
-    onEnter: ({ skipAutoStart = false } = {}) => {
-      render();
-      if (!skipAutoStart && os.state.activeItem?.type !== 'hls') {
-        const channels = getTvChannels();
-        if (channels.length) os.media.play(channels[0], { openTarget: 'tv' });
-      }
-    },
-    render,
-    importM3uText,
-    importM3uFromUrl
+  $('btn-tv-prev')?.addEventListener('click', () => stepChannel(-1));
+  $('btn-tv-next')?.addEventListener('click', () => stepChannel(1));
+  $('btn-tv-fs')?.addEventListener('click', () => stageEl?.requestFullscreen?.().catch(() => {}));
+  $('btn-tv-proxy-retry')?.addEventListener('click', () => {
+    showToast(os.t('กำลังเชื่อมต่อผ่านเซิร์ฟเวอร์สำรอง...', 'Connecting via backup proxy...'));
+    playStream(currentChannel(), { useProxy: true });
+  });
+
+  const openBrokenChannelReport = () => {
+    const ch = currentChannel();
+    os.openView('settings', {
+      pane: 'report',
+      category: 'tv_error',
+      prefill: `${ch.name} (${ch.num}): `
+    });
   };
+  $('btn-tv-report')?.addEventListener('click', openBrokenChannelReport);
+  $('btn-tv-state-report')?.addEventListener('click', openBrokenChannelReport);
 
-  os.apps.register('tv', controller);
-  return controller;
+  os.bus.on('tv:select', (id) => selectChannelById(id, { play: true }));
+  os.bus.on('tv:health', renderGuide);
+  os.bus.on('media:stopVideo', stopStream);
+  os.bus.on('view:changed', ({ view }) => {
+    if (view === 'tv') {
+      renderGuide();
+      playStream(currentChannel());
+    } else {
+      stopStream();
+    }
+  });
+  os.bus.on('lang:changed', renderGuide);
+
+  renderGuide();
+  return { selectChannelById, stepChannel, renderGuide };
 }

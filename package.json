@@ -1,6 +1,6 @@
 {
   "name": "blipplay",
-  "version": "2.0.0-mvp",
+  "version": "2.1.0-phase1",
   "type": "module",
   "private": true,
   "description": "BlipPlay (Blip OS) — In-car web app hub, YouTube theater & live TV player for EV Chromium browsers",
@@ -10,6 +10,6 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "test": "node tests/url-parser.test.mjs && node tests/youtube-api.test.mjs && node tests/video-search-api.test.mjs && node tests/platform.test.mjs"
+    "test": "node tests/url-parser.test.mjs && node tests/youtube-api.test.mjs && node tests/video-search-api.test.mjs && node tests/platform.test.mjs && node tests/phase1.test.mjs"
   }
 }

@@ -1,51 +1,15 @@
-/* Design tokens — BlipPlay (Blip OS) v2
-   Matched to BlipPlay Cockpit Mockup v2:
-   Dark cockpit minimalism · Signal Red (#E52222) primary accent + gradient · Night & Day themes. */
-
+/* BlipPlay Design Tokens — Exact match to docs/DESIGN.md & mockup/BlipPlay-mockup.html (2026-12-14) */
 :root {
-  --font-sans: 'Inter', 'Noto Sans Thai', -apple-system, 'Segoe UI', Roboto, sans-serif;
-
-  /* Car type scale */
-  --text-xs: 13px;
-  --text-sm: 14px;
-  --text-base: 15px;
-  --text-md: 16px;
-  --text-lg: 20px;
-  --text-xl: 28px;
-
-  --sp-1: 4px;
-  --sp-2: 8px;
-  --sp-3: 12px;
-  --sp-4: 16px;
-  --sp-5: 24px;
-  --sp-6: 32px;
-  --sp-7: 48px;
-
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 16px;
-  --r-xl: 18px;
-  --r-2xl: 24px;
-  --r-pill: 999px;
-
-  --topbar-height: 58px;
-  --dock-height: 76px;
-  --drawer-width: 356px;
-  --touch-min: 46px;
-  --ease: 140ms ease-out;
-
-  /* Brand — BlipPlay Signal Red + White Dot */
+  --font: 'Inter', 'Noto Sans Thai', -apple-system, 'Segoe UI', sans-serif;
   --brand-red: #E52222;
   --brand-dot: #FFFFFF;
 
-  /* Night (Default) */
+  /* Dark Carbon (Default for EV display) */
   --bg-page: #0E0F11;
   --bg-bar: #131519;
   --bg-surface: #17191E;
   --bg-raised: #1F2229;
   --bg-hover: #272B33;
-  --bg-stage: #000000;
-  --bg-overlay: rgba(0, 0, 0, 0.72);
 
   --line: rgba(255, 255, 255, 0.08);
   --line-strong: rgba(255, 255, 255, 0.16);
@@ -54,92 +18,83 @@
   --text-2: #B2B6BE;
   --text-3: #858994;
 
-  /* Signal Red Accent System */
   --accent: #E52222;
   --accent-hover: #C81B1B;
-  --accent-grad: linear-gradient(135deg, #E52222 0%, #C8102E 55%, #A50E1F 100%);
+  --on-accent: #FFFFFF;
   --accent-soft: rgba(229, 34, 34, 0.14);
   --accent-text: #FF6B6B;
-  --on-accent: #FFFFFF;
+  --accent-grad: linear-gradient(135deg, #E52222 0%, #C8102E 55%, #A50E1F 100%);
 
-  --yt-red: #E11D48;
-  --tv-teal: #0EA5E9;
   --live: #EF4444;
+  --tv: #0EA5E9;
   --ok: #22C55E;
   --warn: #F59E0B;
-  --danger: #F87171;
 
   --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4), 0 4px 12px rgba(0, 0, 0, 0.28);
-  --shadow-2: 0 12px 32px rgba(0, 0, 0, 0.52);
-  --shadow: var(--shadow-2);
-  --focus-ring: 0 0 0 2px var(--bg-page), 0 0 0 4px var(--accent-text);
+  --shadow-2: 0 12px 32px rgba(0, 0, 0, 0.5);
+  --ease: 140ms ease-out;
+
+  /* Car type scale: max 5 sizes per screen */
+  --fs-xs: 13px;
+  --fs-sm: 14px;
+  --fs-md: 16px;
+  --fs-lg: 20px;
+  --fs-xl: 28px;
+}
+
+[data-font-size="large"] {
+  --fs-xs: 14px;
+  --fs-sm: 15px;
+  --fs-md: 17px;
+  --fs-lg: 22px;
+  --fs-xl: 30px;
+}
+
+[data-accent="blue"] {
+  --accent: #2F6BEA;
+  --accent-hover: #2559C9;
+  --accent-soft: rgba(47, 107, 234, 0.16);
+  --accent-text: #7FA8FF;
+  --accent-grad: linear-gradient(135deg, #2F6BEA 0%, #2152C9 55%, #1A3FA6 100%);
+}
+
+[data-accent="white"] {
+  --accent: #F2F3F5;
+  --accent-hover: #FFFFFF;
+  --on-accent: #0E0F11;
+  --accent-soft: rgba(255, 255, 255, 0.10);
+  --accent-text: #F2F3F5;
+  --accent-grad: linear-gradient(180deg, #FFFFFF 0%, #E4E6EA 100%);
 }
 
 [data-theme="light"] {
-  --brand-red: #DC2626;
   --brand-dot: #18181B;
-
   --bg-page: #F4F4F5;
   --bg-bar: #FFFFFF;
   --bg-surface: #FFFFFF;
   --bg-raised: #EFEFF2;
   --bg-hover: #E4E4E8;
-  --bg-overlay: rgba(20, 20, 24, 0.52);
-
   --line: #E4E4E7;
   --line-strong: #D0D0D5;
-
   --text-1: #18181B;
   --text-2: #52525B;
   --text-3: #6B7280;
-
   --accent: #DC2626;
   --accent-hover: #B91C1C;
-  --accent-grad: linear-gradient(135deg, #DC2626 0%, #B91C1C 100%);
-  --accent-soft: rgba(220, 38, 38, 0.12);
   --accent-text: #B91C1C;
-  --danger: #DC2626;
-
+  --accent-grad: linear-gradient(135deg, #DC2626 0%, #B91C1C 100%);
   --shadow-1: 0 1px 2px rgba(20, 20, 24, 0.06), 0 4px 12px rgba(20, 20, 24, 0.08);
-  --shadow-2: 0 12px 28px rgba(20, 20, 24, 0.16);
-  --shadow: var(--shadow-2);
+  --shadow-2: 0 12px 28px rgba(20, 20, 24, 0.14);
 }
 
-/* Swappable Accent Directions (car-direction-blue / car-direction-white) */
-[data-accent="blue"] {
-  --accent: #2F6BEA;
-  --accent-hover: #2559C9;
-  --accent-grad: linear-gradient(135deg, #2F6BEA 0%, #2152C9 55%, #1A3FA6 100%);
-  --accent-soft: rgba(47, 107, 234, 0.16);
-  --accent-text: #7FA8FF;
-}
-[data-accent="white"] {
-  --accent: #F2F3F5;
-  --accent-hover: #FFFFFF;
-  --accent-grad: linear-gradient(180deg, #FFFFFF 0%, #E4E6EA 100%);
-  --accent-soft: rgba(255, 255, 255, 0.12);
-  --accent-text: #F2F3F5;
-  --on-accent: #0E0F11;
-}
-[data-theme="light"][data-accent="blue"] {
-  --accent: #2559C9;
-  --accent-grad: linear-gradient(135deg, #2F6BEA 0%, #1D4ED8 100%);
-  --accent-text: #2559C9;
-}
 [data-theme="light"][data-accent="white"] {
   --accent: #18181B;
   --accent-hover: #000000;
-  --accent-grad: linear-gradient(180deg, #27272A 0%, #18181B 100%);
-  --accent-text: #18181B;
   --on-accent: #FFFFFF;
+  --accent-text: #18181B;
 }
 
-/* Font Size Scale Toggle (Normal / Large) */
-[data-font-size="large"] {
-  --text-xs: 14px;
-  --text-sm: 15px;
-  --text-base: 17px;
-  --text-md: 18px;
-  --text-lg: 22px;
-  --text-xl: 30px;
+[data-theme="light"][data-accent="blue"] {
+  --accent: #2559C9;
+  --accent-text: #2559C9;
 }

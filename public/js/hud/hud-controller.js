@@ -1,316 +1,609 @@
-// Independent Blip HUD Player Controller (Layer 2):
-// Owns the player engine, Expanded Car HUD, Live Interactive Mini HUD & Dock Volume Slider,
-// TV Zapper transport mirror, and Player Queue Drawer.
-// Communicates strictly through BlipOS Core (os.bus & os.media).
-import { DrivePlayer } from './player-engine.js';
-import { TYPE_LABELS } from '../os/kernel.js';
-import { $, el, showToast, openInNewTab } from '../os/ui.js';
+// Layer 2: BlipPlay Car HUD Player Controller (#v-player)
+// Implements Phase 1 tasks #3, #4, #5, #6:
+// - Real YouTube IFrame API (controls=0) + HTML5/HLS fallback
+// - 3-second HUD auto-hide while playing, center 40%x50% play/pause tap, outer edge HUD toggle
+// - 248x136 bottom-right cutout in YouTube mode for Skip Ad button
+// - Custom seek drag slider, Speed menu (0.75x-2x), Quality menu (HLS levels / YouTube auto note)
+// - Clickable underlined channel name -> YouTube search + real view count & published date + Pin Channel toggle
+// - Hold-to-edit (550ms) Queue Rail persisted to localStorage + auto-play next switch
+import { createHoldEdit } from '../os/edit-mode.js';
+import { attachDragSlider } from '../os/kernel.js';
+import { formatRelativeDate, formatViewCount } from '../youtube-api.js';
+import { STARTER_VIDEOS, makeThumbFallback } from '../apps/phase1-data.js';
+import { $, showToast } from '../os/ui.js';
+import { reportClientError, trackUsage } from '../os/telemetry.js';
 
-function formatHudTime(sec) {
-  const total = Math.max(0, Math.floor(Number(sec) || 0));
-  const h = Math.floor(total / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const s = String(total % 60).padStart(2, '0');
-  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+const YT_IFRAME_API = 'https://www.youtube.com/iframe_api';
+let ytApiPromise = null;
+
+function loadYouTubeApi() {
+  if (window.YT?.Player) return Promise.resolve(window.YT);
+  if (!ytApiPromise) {
+    ytApiPromise = new Promise((resolve, reject) => {
+      const prev = window.onYouTubeIframeAPIReady;
+      window.onYouTubeIframeAPIReady = () => {
+        prev?.();
+        resolve(window.YT);
+      };
+      const script = document.createElement('script');
+      script.src = YT_IFRAME_API;
+      script.async = true;
+      script.onerror = () => {
+        ytApiPromise = null;
+        reject(new Error('YouTube IFrame API failed'));
+      };
+      document.head.appendChild(script);
+    });
+  }
+  return ytApiPromise;
 }
 
-function itemBadgeText(item) {
-  const name = String(item?.name || 'BP').trim();
-  const words = name.replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/).filter(Boolean);
-  if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
-  return name.slice(0, 3).toUpperCase();
+function fmtTime(sec) {
+  const s = Math.max(0, Math.floor(sec || 0));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = String(s % 60).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${r}` : `${m}:${r}`;
 }
 
-function itemBadgeBg(item) {
-  const palette = ['#E52222', '#0369A1', '#6D28D9', '#0F766E', '#C2410C', '#1D4ED8', '#BE123C'];
-  const key = String(item?.id || item?.name || 'a');
-  let hash = 0;
-  for (let i = 0; i < key.length; i++) hash = ((hash << 5) - hash) + key.charCodeAt(i);
-  return palette[Math.abs(hash) % palette.length];
-}
+export function createHudController(os) {
+  const stageEl = $('player-stage');
+  const ytHost = $('yt-host');
+  const videoEl = $('player-video');
+  const posterEl = $('player-poster');
+  const stateEl = $('player-state');
+  const qEl = $('queue');
+  const qRail = $('queue-rail');
 
-export function createHudController(os, { onAddChannel } = {}) {
-  let drawerFilter = '';
-  let lastResumableItem = null;
+  let currentVideo = os.state.nowHero?.video || STARTER_VIDEOS[0];
+  let playedHistory = [];
+  let ytPlayer = null;
+  let ytReady = false;
+  let ytToken = 0;
+  let isPlaying = false;
+  let playbackRate = 1;
+  let hudTimer = null;
+  let tickTimer = null;
+  let activeMode = 'youtube'; // 'youtube' | 'video'
 
-  const engine = new DrivePlayer(
-    {
-      viewport: $('main-stage-host'),
-      iframeHost: $('iframe-host'),
-      videoEl: $('video-player'),
-      hudEl: $('video-hud'),
-      stateEl: $('stage-state'),
-      bannerEl: $('iframe-banner')
+  // ---------- Unified Engine Facade ----------
+  const E = {
+    paused: () => {
+      if (activeMode === 'youtube') {
+        try { return !(ytReady && ytPlayer?.getPlayerState?.() === 1); } catch { return !isPlaying; }
+      }
+      return videoEl ? videoEl.paused : true;
     },
-    os.media.engineHooks
-  );
-  os.media.attachEngine(engine);
+    play: () => {
+      if (activeMode === 'youtube' && ytReady) ytPlayer?.playVideo?.();
+      else if (activeMode === 'video' && videoEl) videoEl.play().catch(() => {});
+      isPlaying = true;
+    },
+    pause: () => {
+      if (activeMode === 'youtube' && ytReady) ytPlayer?.pauseVideo?.();
+      else if (activeMode === 'video' && videoEl) videoEl.pause();
+      isPlaying = false;
+    },
+    time: () => {
+      if (activeMode === 'youtube' && ytReady) {
+        try { return Number(ytPlayer?.getCurrentTime?.() || 0); } catch { return 0; }
+      }
+      return Number(videoEl?.currentTime || 0);
+    },
+    dur: () => {
+      if (activeMode === 'youtube' && ytReady) {
+        try { return Number(ytPlayer?.getDuration?.() || currentVideo?.durationSec || 0); } catch { return currentVideo?.durationSec || 0; }
+      }
+      return Number(videoEl?.duration || currentVideo?.durationSec || 0);
+    },
+    seek: (t) => {
+      const clamped = Math.max(0, Math.min(t, E.dur() || t));
+      if (activeMode === 'youtube' && ytReady) ytPlayer?.seekTo?.(clamped, true);
+      else if (activeMode === 'video' && videoEl) videoEl.currentTime = clamped;
+    },
+    setRate: (r) => {
+      playbackRate = r;
+      if (activeMode === 'youtube' && ytReady) ytPlayer?.setPlaybackRate?.(r);
+      else if (activeMode === 'video' && videoEl) videoEl.playbackRate = r;
+    },
+    setVolume: (v) => {
+      if (activeMode === 'youtube' && ytReady) ytPlayer?.setVolume?.(v);
+      else if (activeMode === 'video' && videoEl) videoEl.volume = v / 100;
+    },
+    setMuted: (m) => {
+      if (activeMode === 'youtube' && ytReady) m ? ytPlayer?.mute?.() : ytPlayer?.unMute?.();
+      else if (activeMode === 'video' && videoEl) videoEl.muted = m;
+    }
+  };
 
-  function mountStageInto(targetEl) {
-    const stage = $('main-stage-host');
-    if (stage && targetEl && stage.parentElement !== targetEl) {
-      if (targetEl.classList.contains('stage-column')) targetEl.prepend(stage);
-      else targetEl.appendChild(stage);
+  os.registerEngine({ setVolume: E.setVolume, setMuted: E.setMuted, pause: E.pause });
+
+  // ---------- HUD Auto-Hide (3s while playing) ----------
+  function closePopovers() {
+    $('speed-menu').hidden = true;
+    $('quality-menu').hidden = true;
+  }
+
+  function hudShow() {
+    stageEl?.classList.remove('hud-off');
+    clearTimeout(hudTimer);
+    hudTimer = setTimeout(hudAutoHide, 3000);
+  }
+
+  function hudAutoHide() {
+    const menuOpen = !$('speed-menu').hidden || !$('quality-menu').hidden;
+    if (E.paused() || menuOpen || os.state.activeView !== 'player') {
+      hudTimer = setTimeout(hudAutoHide, 3000);
+      return;
+    }
+    stageEl?.classList.add('hud-off');
+  }
+
+  function paintTime() {
+    const cur = E.time();
+    const dur = E.dur();
+    const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
+    const fill = document.querySelector('#pv-track i');
+    const knob = document.querySelector('#pv-track b');
+    if (fill) fill.style.width = `${pct}%`;
+    if (knob) knob.style.left = `${pct}%`;
+    $('pv-track')?.setAttribute('aria-valuenow', String(Math.round(pct)));
+    if ($('pv-time')) $('pv-time').textContent = `${fmtTime(cur)} / ${fmtTime(dur)}`;
+    const playUse = document.querySelector('#hud-play use');
+    if (playUse) playUse.setAttribute('href', E.paused() ? '#i-play' : '#i-pause');
+
+    if (dur > 0 && currentVideo) {
+      const rem = Math.max(0, dur - cur);
+      os.state.nowHero.progressPct = Math.round(pct);
+      os.state.nowHero.remainingText = fmtTime(rem);
     }
   }
 
-  function defaultFeaturedItem() {
-    return os.state.items.find((i) => i.type === 'audio' || i.musicCategory)
-      || os.state.items.find((i) => i.type === 'hls')
-      || os.state.items[0]
-      || null;
-  }
-
-  function expandActiveMedia() {
-    const target = os.state.activeItem || lastResumableItem || defaultFeaturedItem();
-    if (!target) return;
-    if (os.state.activeItemId === target.id) {
-      const dest = target.type === 'hls' ? 'tv' : (target.type === 'audio' || target.musicCategory ? 'music' : 'player');
-      os.apps.open(dest);
-    } else {
-      os.media.play(target);
+  function showStageState(title, detail, externalUrl) {
+    if (!stateEl) return;
+    stateEl.classList.remove('hidden');
+    stateEl.querySelector('[data-state-title]').textContent = title;
+    stateEl.querySelector('[data-state-desc]').textContent = detail;
+    const openBtn = stateEl.querySelector('[data-state-open]');
+    const retryBtn = stateEl.querySelector('[data-state-retry]');
+    if (openBtn) {
+      openBtn.classList.toggle('hidden', !externalUrl);
+      openBtn.onclick = () => window.open(externalUrl, '_blank', 'noopener');
+    }
+    if (retryBtn) {
+      retryBtn.classList.remove('hidden');
+      retryBtn.onclick = () => loadVideo(currentVideo, { autoplay: true });
     }
   }
 
-  function updateMiniHud(item, isResumeOnly = false) {
-    const target = item || defaultFeaturedItem();
-    if (!target) return;
-    lastResumableItem = target;
+  function hideStageState() {
+    stateEl?.classList.add('hidden');
+  }
 
-    if ($('dock-mini-title')) $('dock-mini-title').textContent = target.name;
-    if ($('dock-mini-sub')) {
-      const label = TYPE_LABELS[target.type] || 'สื่อ';
-      $('dock-mini-sub').textContent = isResumeOnly
-        ? `${label} · แตะเพื่อเล่นต่อ`
-        : `${label} · เล่นอยู่เบื้องหลัง`;
+  // ---------- Info Bar (Channel Link + Real Views/Date + Pin Channel) ----------
+  function paintPinButton() {
+    const btn = $('pin-btn');
+    if (!btn || !currentVideo) return;
+    const ch = currentVideo.channelTitle || 'YouTube';
+    const isPinned = os.state.pins.some((p) => p.name.toLowerCase() === ch.toLowerCase());
+    btn.setAttribute('aria-pressed', String(isPinned));
+    const span = btn.querySelector('span');
+    if (span) span.textContent = isPinned ? os.t('ปักหมุดแล้ว', 'Pinned') : os.t('ปักหมุดช่อง', 'Pin channel');
+  }
+
+  function paintVideoInfo(video) {
+    if (!video) return;
+    const lang = os.getLang();
+    if ($('pv-title')) $('pv-title').textContent = video.title || '';
+
+    const av = $('pinfo-av');
+    if (av) {
+      const badge = video.channelBadge || (video.channelTitle || 'YT').replace(/[^A-Za-z0-9ก-๙]/g, '').slice(0, 2).toUpperCase() || 'YT';
+      av.textContent = badge;
+      av.style.background = video.channelColor || '#B91C1C';
     }
-    const art = $('dock-mini-art');
-    if (art) {
-      art.innerHTML = '';
-      if (target.icon && /^https?:\/\//i.test(target.icon)) {
-        const img = el('img');
-        img.src = target.icon;
-        img.alt = '';
-        img.referrerPolicy = 'no-referrer';
-        img.addEventListener('error', () => {
-          art.textContent = itemBadgeText(target);
-          art.style.background = itemBadgeBg(target);
-        });
-        art.appendChild(img);
-      } else {
-        art.textContent = itemBadgeText(target);
-        art.style.background = itemBadgeBg(target);
+
+    const sub = $('pv-sub');
+    if (sub) {
+      sub.innerHTML = '';
+      const chBtn = document.createElement('button');
+      chBtn.className = 'ch-link';
+      chBtn.type = 'button';
+      chBtn.title = os.t('ค้นหาคลิปจากช่องนี้', "Search this channel's clips");
+      chBtn.textContent = video.channelTitle || 'YouTube';
+      chBtn.onclick = () => {
+        os.bus.emit('search:open', { query: `ช่อง ${chBtn.textContent}`, scope: 'yt' });
+      };
+      sub.appendChild(chBtn);
+
+      const parts = [];
+      const views = formatViewCount(video.viewCount, lang);
+      const rel = formatRelativeDate(video.publishedAt, lang);
+      if (views) parts.push(views);
+      if (rel) parts.push(rel);
+      if (parts.length) {
+        const dot = document.createElement('span');
+        dot.textContent = '·';
+        const meta = document.createElement('span');
+        meta.textContent = parts.join(' · ');
+        sub.append(dot, meta);
       }
     }
-    syncDockRightSlot();
+
+    if (posterEl) {
+      posterEl.src = video.thumb || makeThumbFallback(video.channelColor || '#1F2229', video.channelTitle);
+      posterEl.onerror = () => {
+        posterEl.src = makeThumbFallback(video.channelColor || '#1F2229', video.channelTitle);
+      };
+    }
+    paintPinButton();
   }
 
-  function syncDockRightSlot() {
-    const isPlayingView = os.state.activeApp === 'player' || os.state.activeApp === 'tv' || os.state.activeApp === 'music';
-    const hasMiniTarget = Boolean(os.state.activeItem || lastResumableItem || defaultFeaturedItem());
-    $('dock-mini')?.classList.toggle('hidden', isPlayingView || !hasMiniTarget);
-    $('dock-vol')?.classList.toggle('hidden', !isPlayingView);
+  // ---------- Load Video into YouTube IFrame API ----------
+  function loadVideo(video, { autoplay = true } = {}) {
+    if (!video || !video.id) return;
+    os.pauseMusic();
+    os.state.activeMediaSource = 'player';
+    currentVideo = video;
+    activeMode = 'youtube';
+    stageEl?.classList.add('yt');
+    hideStageState();
+    paintVideoInfo(video);
+    os.setNowHero({ app: 'player', video, progressPct: 0, remainingText: video.duration || '' });
+    if ($('pv-src')) $('pv-src').textContent = 'YouTube';
+    trackUsage('play_video', 'player', { id: video.id, channel: video.channelTitle });
+
+    const token = ++ytToken;
+    videoEl?.classList.add('hidden');
+    ytHost?.classList.remove('hidden');
+
+    // If existing YouTube player is ready, reuse loadVideoById seamlessly!
+    if (ytReady && ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
+      try {
+        if (autoplay) ytPlayer.loadVideoById(video.id);
+        else ytPlayer.cueVideoById(video.id);
+        hudShow();
+        return;
+      } catch {
+        // Recreate below
+      }
+    }
+
+    if (ytHost) {
+      ytHost.innerHTML = '<div id="yt-player-mount"></div>';
+    }
+    ytReady = false;
+
+    loadYouTubeApi()
+      .then((YT) => {
+        if (token !== ytToken) return;
+        ytPlayer = new YT.Player('yt-player-mount', {
+          videoId: video.id,
+          playerVars: {
+            controls: 0,
+            rel: 0,
+            playsinline: 1,
+            iv_load_policy: 3,
+            modestbranding: 1,
+            autoplay: autoplay ? 1 : 0,
+            origin: window.location.origin
+          },
+          events: {
+            onReady: (e) => {
+              if (token !== ytToken) return;
+              ytReady = true;
+              try {
+                e.target.setVolume(os.state.volume);
+                if (os.state.muted) e.target.mute();
+                if (playbackRate !== 1) e.target.setPlaybackRate(playbackRate);
+              } catch { /* ignore */ }
+              paintTime();
+              hudShow();
+            },
+            onStateChange: (e) => {
+              if (token !== ytToken) return;
+              if (e.data === 1) {
+                isPlaying = true;
+                posterEl?.classList.add('hidden');
+                hudShow();
+              } else if (e.data === 2) {
+                isPlaying = false;
+                stageEl?.classList.remove('hud-off');
+              } else if (e.data === 0) {
+                isPlaying = false;
+                const autoNext = $('sw-autoplay')?.getAttribute('aria-checked') === 'true';
+                if (autoNext) nextClip();
+              }
+              paintTime();
+            },
+            onError: (e) => {
+              if (token !== ytToken) return;
+              reportClientError(`yt_error_${e.data}`, 'player', { videoId: video.id, code: e.data });
+              if (e.data === 101 || e.data === 150) {
+                showStageState(
+                  os.t('เจ้าของคลิปไม่อนุญาตให้เล่นนอก YouTube', 'Owner disabled embedding for this clip'),
+                  os.t('กดเปิดในแท็บใหม่ หรือเลือกคลิปถัดไปในคิว', 'Open in a new tab or pick the next clip in queue'),
+                  `https://www.youtube.com/watch?v=${video.id}`
+                );
+              }
+            }
+          }
+        });
+      })
+      .catch(() => {
+        // Offline / iframe API blocked — keep poster + HUD usable gracefully
+        ytReady = false;
+      });
   }
 
-  function renderDrawer() {
-    const list = $('drawer-list');
-    if (!list) return;
-    const isQueue = os.media.isPlayingFromQueue();
-    const source = isQueue ? os.state.queue : os.state.items;
-    if ($('drawer-title')) $('drawer-title').textContent = isQueue ? (os.state.queueTitle || 'ถัดไป') : 'ถัดไป · ช่องของฉัน';
-    if ($('drawer-count')) $('drawer-count').textContent = `${source.length} รายการ`;
+  // ---------- Queue Management + Hold-to-Edit (550ms) ----------
+  const qEdit = createHoldEdit(qRail, '.q-item', {
+    onChange: () => paintQueueLabel(),
+    onReorder: () => syncQueueOrderFromDom()
+  });
 
-    const q = drawerFilter.trim().toLowerCase();
-    const visible = source.filter((i) => !q || i.name.toLowerCase().includes(q) || (i.group || '').toLowerCase().includes(q));
-    list.innerHTML = '';
-    if (!visible.length) {
-      list.appendChild(el('div', 'empty', source.length ? 'ไม่พบรายการที่ค้นหา' : 'ยังไม่มีช่อง กด + เพื่อเพิ่ม'));
+  function paintQueueLabel() {
+    const n = os.state.queue.length;
+    const label = $('q-label');
+    if (!label) return;
+    if (!n) {
+      label.textContent = os.t('ถัดไป', 'Next');
+    } else if (qRail?.classList.contains('editing')) {
+      label.textContent = os.t(
+        `${n} คลิป · ลากเพื่อสลับ แตะ × เพื่อเอาออก`,
+        `${n} clips · Drag to reorder, tap × to remove`
+      );
+    } else {
+      label.textContent = os.t(
+        `ถัดไป ${n} คลิป · แตะเพื่อเล่นเลย`,
+        `Next ${n} clips · Tap to play now`
+      );
+    }
+  }
+
+  function syncQueueOrderFromDom() {
+    const ids = [...qEl.querySelectorAll('.q-item')].map((el) => el.dataset.vid);
+    const byId = new Map(os.state.queue.map((v) => [v.id, v]));
+    const reordered = ids.map((id) => byId.get(id)).filter(Boolean);
+    os.setQueue(reordered);
+  }
+
+  function renderQueue() {
+    if (!qEl) return;
+    const list = os.state.queue.slice(0, 5); // Max 5 visible -> fits 690px with ZERO vertical scroll
+    if (!list.length) {
+      qEl.innerHTML = `<div class="q-empty">${os.t('คิวว่าง กด "ต่อคิว" จากหน้าค้นหาหรือหน้า YouTube', 'Queue is empty. Tap "Add to queue" from Search or YouTube')}</div>`;
+      paintQueueLabel();
       return;
     }
 
-    for (const item of visible) {
-      const isCurrent = item.id === os.state.activeItemId;
-      const row = el('button', `drawer-row${isCurrent ? ' active' : ''}`);
-      row.type = 'button';
+    qEl.innerHTML = '';
+    for (const v of list) {
+      const item = document.createElement('div');
+      item.className = 'q-item';
+      item.dataset.vid = v.id;
+      const thumbUrl = v.thumb || makeThumbFallback(v.channelColor || '#1F2229', v.channelTitle);
+      item.innerHTML = `
+        <span class="q-grip" title="${os.t('ลากเพื่อสลับลำดับ', 'Drag to reorder')}"><svg class="ic sm"><use href="#i-grip"/></svg></span>
+        <span class="q-thumb"><img class="ph" src="${thumbUrl}" alt=""><span class="dur">${v.duration || ''}</span></span>
+        <span class="q-text"><div class="q-title"></div><div class="q-sub"></div></span>
+        <button class="q-del" type="button" title="${os.t('เอาออกจากคิว', 'Remove from queue')}" aria-label="${os.t('เอาออกจากคิว', 'Remove from queue')}"><svg class="ic sm"><use href="#i-close"/></svg></button>
+      `;
+      item.querySelector('.q-title').textContent = v.title;
+      item.querySelector('.q-sub').textContent = v.channelTitle || 'YouTube';
+      const img = item.querySelector('img');
+      img.onerror = () => { img.src = makeThumbFallback(v.channelColor || '#1F2229', v.channelTitle); };
 
-      const thumb = el('div', 'drawer-thumb');
-      if (item.icon && /^https?:\/\//i.test(item.icon)) {
-        const img = el('img');
-        img.src = item.icon;
-        img.alt = '';
-        img.referrerPolicy = 'no-referrer';
-        img.addEventListener('error', () => {
-          thumb.textContent = itemBadgeText(item);
-          thumb.style.background = itemBadgeBg(item);
-          thumb.style.color = '#FFFFFF';
-        });
-        thumb.appendChild(img);
-      } else {
-        thumb.textContent = itemBadgeText(item);
-        thumb.style.background = itemBadgeBg(item);
-        thumb.style.color = '#FFFFFF';
-      }
+      item.addEventListener('click', () => {
+        if (qEdit.isEditing()) return;
+        playFromQueue(v.id);
+      });
+      item.querySelector('.q-del').addEventListener('click', (e) => {
+        e.stopPropagation();
+        os.setQueue(os.state.queue.filter((x) => x.id !== v.id));
+        qEdit.bump();
+      });
+      qEl.appendChild(item);
+    }
+    paintQueueLabel();
+  }
 
-      const info = el('div', 'drawer-row-info');
-      const sub = isCurrent
-        ? `กำลังเล่น · ${TYPE_LABELS[item.type] || item.type}`
-        : [TYPE_LABELS[item.type] || item.type, item.group].filter(Boolean).join(' · ');
-      info.append(el('div', 'drawer-row-title', item.name), el('div', 'drawer-row-sub', sub));
-      row.append(thumb, info);
-      row.addEventListener('click', () => os.media.play(item));
-      list.appendChild(row);
+  function playFromQueue(videoId) {
+    const idx = os.state.queue.findIndex((x) => x.id === videoId);
+    if (idx === -1) return;
+    const picked = os.state.queue[idx];
+    if (currentVideo) playedHistory.push(currentVideo);
+    const remaining = os.state.queue.filter((x) => x.id !== videoId);
+    os.setQueue(remaining);
+    loadVideo(picked, { autoplay: true });
+  }
+
+  function nextClip() {
+    if (!os.state.queue.length) {
+      showToast(os.t('ไม่มีคลิปถัดไปในคิว', 'No more clips in queue'));
+      return;
+    }
+    playFromQueue(os.state.queue[0].id);
+  }
+
+  function prevClip() {
+    if (!playedHistory.length) {
+      E.seek(0);
+      paintTime();
+      return;
+    }
+    const prev = playedHistory.pop();
+    if (currentVideo) os.setQueue([currentVideo, ...os.state.queue]);
+    loadVideo(prev, { autoplay: true });
+  }
+
+  // ---------- Popovers: Quality & Speed ----------
+  function paintQualityMenu() {
+    const menu = $('quality-menu');
+    if (!menu) return;
+    const now = ytReady && ytPlayer?.getPlaybackQuality ? ytPlayer.getPlaybackQuality() : '';
+    const map = { hd2160: '2160p', hd1440: '1440p', hd1080: '1080p', hd720: '720p', large: '480p', medium: '360p', small: '240p', tiny: '144p' };
+    const lbl = map[now] ? ` · ${map[now]}` : '';
+    menu.innerHTML = `
+      <button type="button" aria-pressed="true">${os.t('อัตโนมัติ', 'Auto')}${lbl}</button>
+      <div class="menu-note">${os.t('YouTube เลือกความชัดให้เองตามความเร็วเน็ต แอปภายนอกเลือกเองไม่ได้', 'YouTube chooses quality automatically based on connection speed; external apps cannot override it')}</div>
+    `;
+    menu.querySelector('button').onclick = () => { menu.hidden = true; };
+  }
+
+  function toggleMenu(id) {
+    const target = $(id);
+    const willOpen = target.hidden;
+    closePopovers();
+    if (willOpen) {
+      if (id === 'quality-menu') paintQualityMenu();
+      target.hidden = false;
+      hudShow();
     }
   }
 
-  // ---------- Subscribe to BlipOS Bus ----------
-  os.bus.on('hud:mode', ({ mode, target }) => {
-    if (mode === 'expanded') {
-      if (target === 'tv') {
-        mountStageInto($('tv-stage-mount'));
-        $('tv-empty-hint')?.classList.toggle('hidden', Boolean(os.state.activeItem?.type === 'hls'));
-      } else if (target === 'player') {
-        mountStageInto(document.querySelector('.stage-column'));
-        renderDrawer();
-      }
+  // ---------- Bind Player Controls ----------
+  $('tap-layer')?.addEventListener('click', (e) => {
+    const r = stageEl.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width;
+    const y = (e.clientY - r.top) / r.height;
+    closePopovers();
+    // Center 40% x 50% toggles play/pause; outer edges toggle HUD
+    if (x > 0.3 && x < 0.7 && y > 0.25 && y < 0.75) {
+      E.paused() ? E.play() : E.pause();
+      paintTime();
+      hudShow();
+      return;
     }
-    syncDockRightSlot();
-  });
-
-  os.bus.on('app:changed', () => {
-    if (!lastResumableItem) updateMiniHud(defaultFeaturedItem(), true);
-    syncDockRightSlot();
-  });
-
-  os.bus.on('media:loaded', ({ item, resolved }) => {
-    if ($('stage-title')) $('stage-title').textContent = item.name;
-    if ($('stage-type-pill')) $('stage-type-pill').textContent = TYPE_LABELS[resolved.type] || resolved.type;
-    if ($('now-bar-title')) $('now-bar-title').textContent = item.name;
-    if ($('now-bar-sub')) {
-      $('now-bar-sub').textContent = [TYPE_LABELS[resolved.type] || resolved.type, item.group].filter(Boolean).join(' · ');
-    }
-
-    const extBtn = $('btn-open-external');
-    if (extBtn) {
-      extBtn.classList.toggle('hidden', !resolved.externalUrl);
-      extBtn.onclick = () => openInNewTab(resolved.externalUrl);
-    }
-    $('btn-reload-page')?.classList.toggle('hidden', resolved.type !== 'web');
-    updateMiniHud(item, false);
-    renderDrawer();
-  });
-
-  os.bus.on('media:resume_available', (item) => {
-    updateMiniHud(item, true);
-  });
-
-  os.bus.on('media:playstate', (isPlaying) => {
-    const iconRef = isPlaying ? '#i-pause' : '#i-play';
-    $('hud-play-icon')?.setAttribute('href', iconRef);
-    $('tv-play-icon')?.setAttribute('href', iconRef);
-    $('dock-mini-play-icon')?.setAttribute('href', iconRef);
-  });
-
-  os.bus.on('media:mute', (isMuted) => {
-    const iconRef = isMuted ? '#i-mute' : '#i-volume';
-    $('hud-mute-icon')?.setAttribute('href', iconRef);
-    $('dock-vol-icon')?.setAttribute('href', iconRef);
-  });
-
-  os.bus.on('media:volume', ({ volume, muted }) => {
-    const num = muted ? 0 : Math.round(Number(volume) || 0);
-    if ($('hud-volume')) $('hud-volume').value = String(num);
-    if ($('dock-vol-slider')) $('dock-vol-slider').value = String(num);
-    if ($('dock-vol-pct')) $('dock-vol-pct').textContent = `${num}%`;
-  });
-
-  os.bus.on('media:speed', (rate) => {
-    if ($('hud-speed')) $('hud-speed').textContent = `${rate}x`;
-  });
-
-  os.bus.on('media:time', ({ current, duration, isLive }) => {
-    const seek = $('hud-seek');
-    if (!seek) return;
-    seek.classList.toggle('hidden', isLive);
-    $('hud-time-cur')?.classList.toggle('hidden', isLive);
-    $('hud-time-dur')?.classList.toggle('hidden', isLive);
-    $('hud-live-indicator')?.classList.toggle('hidden', !isLive);
-    if (!isLive) {
-      if ($('hud-time-cur')) $('hud-time-cur').textContent = formatHudTime(current);
-      if ($('hud-time-dur')) $('hud-time-dur').textContent = formatHudTime(duration);
-      if (duration > 0 && document.activeElement !== seek) {
-        seek.value = String(Math.round((current / duration) * 1000));
-      }
+    if (stageEl.classList.contains('hud-off')) {
+      hudShow();
+    } else {
+      clearTimeout(hudTimer);
+      if (!E.paused()) stageEl.classList.add('hud-off');
     }
   });
 
-  os.bus.on('media:live', (isLive) => {
-    $('live-badge')?.classList.toggle('hidden', !isLive);
-    for (const id of ['hud-back10', 'hud-fwd10', 'hud-speed']) $(id)?.classList.toggle('hidden', isLive);
+  $('player-hud')?.addEventListener('pointerdown', () => {
+    if (!stageEl.classList.contains('hud-off')) hudShow();
   });
 
-  os.bus.on('data:changed', () => {
-    renderDrawer();
-    if (!os.state.activeItem) updateMiniHud(defaultFeaturedItem(), true);
+  $('btn-hud-collapse')?.addEventListener('click', () => os.openView('youtube'));
+  $('btn-hud-close')?.addEventListener('click', () => {
+    E.pause();
+    os.openView('home');
   });
-  os.bus.on('media:queue', renderDrawer);
+  $('btn-hud-prev')?.addEventListener('click', () => { prevClip(); hudShow(); });
+  $('btn-hud-next')?.addEventListener('click', () => { nextClip(); hudShow(); });
+  $('btn-hud-back10')?.addEventListener('click', () => { E.seek(E.time() - 10); paintTime(); hudShow(); });
+  $('btn-hud-fwd10')?.addEventListener('click', () => { E.seek(E.time() + 10); paintTime(); hudShow(); });
+  $('hud-play')?.addEventListener('click', () => {
+    E.paused() ? E.play() : E.pause();
+    paintTime();
+    hudShow();
+  });
+  $('pv-mute')?.addEventListener('click', () => { os.toggleMute(); hudShow(); });
+  $('pv-quality')?.addEventListener('click', () => toggleMenu('quality-menu'));
+  $('pv-speed')?.addEventListener('click', () => toggleMenu('speed-menu'));
 
-  // ---------- Bind HUD & Dock Volume Controls ----------
-  $('hud-prev')?.addEventListener('click', () => os.media.step(-1));
-  $('hud-play')?.addEventListener('click', () => os.media.togglePlay());
-  $('hud-back10')?.addEventListener('click', () => os.media.seekBy(-10));
-  $('hud-fwd10')?.addEventListener('click', () => os.media.seekBy(10));
-  $('hud-next')?.addEventListener('click', () => os.media.step(1));
-  $('hud-speed')?.addEventListener('click', () => {
-    const rate = os.media.cycleSpeed();
-    if (rate) showToast(`ความเร็ว ${rate}x`);
-  });
-  $('hud-mute')?.addEventListener('click', () => os.media.toggleMute());
-  $('hud-volume')?.addEventListener('input', (e) => os.media.setVolume(e.target.value));
-  $('hud-seek')?.addEventListener('input', (e) => os.media.seekToRatio(Number(e.target.value) / 1000));
-  $('hud-fullscreen')?.addEventListener('click', () => os.hud.setMode('fullscreen'));
-  $('btn-player-fs')?.addEventListener('click', () => os.hud.setMode('fullscreen'));
-  $('btn-player-report')?.addEventListener('click', () => {
-    os.system.feedback.open('video_error', `พบปัญหากับ: ${os.state.activeItem?.name || ''}`);
-  });
-
-  $('dock-vol-mute')?.addEventListener('click', () => os.media.toggleMute());
-  $('dock-vol-slider')?.addEventListener('input', (e) => os.media.setVolume(e.target.value));
-
-  // Topbar player controls & fullscreen exit
-  $('btn-prev-item')?.addEventListener('click', () => os.media.step(-1));
-  $('btn-next-item')?.addEventListener('click', () => os.media.step(1));
-  $('btn-reload-page')?.addEventListener('click', () => os.media.reload());
-  $('btn-theater-toggle')?.addEventListener('click', () => os.hud.setMode('fullscreen'));
-  $('theater-exit-fab')?.addEventListener('click', () => os.hud.setMode('expanded'));
-  $('btn-toggle-drawer')?.addEventListener('click', () => {
-    const isHidden = $('player-layout')?.classList.toggle('drawer-hidden');
-    $('btn-toggle-drawer')?.setAttribute('aria-pressed', String(!isHidden));
-  });
-  $('btn-drawer-add')?.addEventListener('click', () => onAddChannel?.());
-  $('drawer-filter-input')?.addEventListener('input', (e) => {
-    drawerFilter = e.target.value;
-    renderDrawer();
+  document.querySelectorAll('#speed-menu button').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const r = Number(btn.dataset.rate) || 1;
+      E.setRate(r);
+      if ($('pv-speed-val')) $('pv-speed-val').textContent = `${r}x`;
+      document.querySelectorAll('#speed-menu button').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b === btn));
+      });
+      closePopovers();
+      hudShow();
+    });
   });
 
-  // Live Interactive Mini HUD in Bottom Dock + Home Resume Hero
-  $('btn-resume-stage')?.addEventListener('click', expandActiveMedia);
-  $('dock-mini-expand')?.addEventListener('click', expandActiveMedia);
-  $('dock-mini-play')?.addEventListener('click', () => {
-    if (os.state.activeItem) os.media.togglePlay();
-    else expandActiveMedia();
-  });
-  $('dock-mini-next')?.addEventListener('click', () => os.media.step(1));
-
-  // Error stage 1-tap ticket report
-  $('btn-stage-report')?.addEventListener('click', () => {
-    os.system.feedback.open(
-      os.state.activeItem?.type === 'hls' ? 'tv_error' : 'video_error',
-      `พบปัญหากับ: ${os.state.activeItem?.name || ''}`
-    );
+  attachDragSlider($('pv-track'), (ratio) => {
+    E.seek(ratio * E.dur());
+    paintTime();
+    hudShow();
   });
 
-  // Initialize dock mini pill immediately so bottom-right slot matches mockup on first paint
-  updateMiniHud(defaultFeaturedItem(), true);
+  $('pin-btn')?.addEventListener('click', () => {
+    if (!currentVideo) return;
+    const ch = currentVideo.channelTitle || 'YouTube';
+    const exists = os.state.pins.some((p) => p.name.toLowerCase() === ch.toLowerCase());
+    if (exists) {
+      os.setPins(os.state.pins.filter((p) => p.name.toLowerCase() !== ch.toLowerCase()));
+      showToast(os.t(`เอา ${ch} ออกจากปักหมุดแล้ว`, `Removed ${ch} from pins`));
+    } else {
+      const nextPin = {
+        id: `pin-ch-${Date.now().toString(36)}`,
+        name: ch,
+        meta: 'ช่อง YouTube',
+        badge: ch.replace(/[^A-Za-z0-9ก-๙]/g, '').slice(0, 2).toUpperCase() || 'YT',
+        color: currentVideo.channelColor || '#B91C1C',
+        kind: 'youtube-channel',
+        query: ch
+      };
+      os.setPins([...os.state.pins.slice(0, 5), nextPin]);
+      showToast(os.t(`ปักหมุดช่อง ${ch} แล้ว`, `Pinned channel ${ch}`));
+    }
+    paintPinButton();
+  });
 
-  return { renderDrawer, expandActiveMedia };
+  $('btn-player-fs')?.addEventListener('click', () => {
+    stageEl?.requestFullscreen?.().catch(() => {});
+  });
+
+  $('btn-q-clear')?.addEventListener('click', () => {
+    os.setQueue([]);
+    qEdit.bump();
+  });
+  $('btn-q-done')?.addEventListener('click', () => qEdit.exit());
+  $('sw-autoplay')?.addEventListener('click', (e) => {
+    const b = e.currentTarget;
+    b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true'));
+  });
+
+  // ---------- OS Bus Hooks ----------
+  os.bus.on('player:playVideo', (video) => {
+    os.openView('player');
+    loadVideo(video, { autoplay: true });
+  });
+
+  os.bus.on('media:stopVideo', () => {
+    E.pause();
+  });
+
+  os.bus.on('view:changed', ({ view }) => {
+    if (view === 'player') {
+      paintVideoInfo(currentVideo);
+      renderQueue();
+      hudShow();
+      if (!ytPlayer && currentVideo) loadVideo(currentVideo, { autoplay: false });
+    } else {
+      closePopovers();
+      qEdit.exit();
+      if (!E.paused()) E.pause();
+    }
+  });
+
+  os.bus.on('queue:changed', renderQueue);
+  os.bus.on('pins:changed', paintPinButton);
+  os.bus.on('lang:changed', () => {
+    paintVideoInfo(currentVideo);
+    renderQueue();
+  });
+
+  tickTimer = setInterval(() => {
+    if (os.state.activeView === 'player') paintTime();
+  }, 500);
+
+  // Initial paint
+  paintVideoInfo(currentVideo);
+  renderQueue();
+
+  return {
+    loadVideo,
+    qEdit,
+    enterQueueEdit: () => qEdit.enter(),
+    hideHudForPreview: () => { clearTimeout(hudTimer); stageEl?.classList.add('hud-off'); },
+    destroy: () => clearInterval(tickTimer)
+  };
 }

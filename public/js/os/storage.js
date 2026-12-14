@@ -1,5 +1,6 @@
 // LocalStorage persistence for channels, apps, settings, and playback history.
 import { DEFAULT_APPS, DEFAULT_ITEMS, DEFAULT_SETTINGS, MUSIC_PRESETS, PIN_ON_UPGRADE, REMOVE_ON_UPGRADE, REPLACE_ON_UPGRADE, SCHEMA_VERSION, THAI_FREE_TV_CHANNELS } from '../apps/default-config.js';
+import { DEFAULT_PINS, STARTER_VIDEOS } from '../apps/phase1-data.js';
 
 const KEYS = {
   apps: 'drivecast_v1_apps',
@@ -7,7 +8,12 @@ const KEYS = {
   settings: 'drivecast_v1_settings',
   lastId: 'drivecast_v1_last_item',
   recent: 'drivecast_v1_recent_searches',
-  schema: 'drivecast_v1_schema'
+  schema: 'drivecast_v1_schema',
+  pins: 'blipplay_pins_v1',
+  queue: 'blipplay_queue_v1',
+  nowHero: 'blipplay_now_hero_v1',
+  tvHealth: 'blipplay_tv_health_v1',
+  theaterNotify: 'blipplay_theater_notify_v1'
 };
 
 function readJson(key, fallback) {
@@ -139,21 +145,68 @@ export function addRecentSearch(query) {
   writeJson(KEYS.recent, [q, ...rest].slice(0, MAX_RECENT_SEARCHES));
 }
 
+export function loadPins() {
+  const stored = readJson(KEYS.pins, null);
+  return Array.isArray(stored) ? stored : structuredClone(DEFAULT_PINS);
+}
+
+export function savePins(pins) {
+  return writeJson(KEYS.pins, Array.isArray(pins) ? pins : []);
+}
+
+export function loadQueue() {
+  const stored = readJson(KEYS.queue, null);
+  return Array.isArray(stored) ? stored : structuredClone(STARTER_VIDEOS.slice(1, 6));
+}
+
+export function saveQueue(queue) {
+  return writeJson(KEYS.queue, Array.isArray(queue) ? queue : []);
+}
+
+export function loadNowHero() {
+  return readJson(KEYS.nowHero, {
+    app: 'player',
+    video: STARTER_VIDEOS[0],
+    progressPct: 38,
+    remainingText: '10:46'
+  });
+}
+
+export function saveNowHero(hero) {
+  return writeJson(KEYS.nowHero, hero);
+}
+
+export function loadTvHealth() {
+  return readJson(KEYS.tvHealth, {});
+}
+
+export function saveTvHealth(health) {
+  return writeJson(KEYS.tvHealth, health || {});
+}
+
+export function loadTheaterNotify() {
+  try { return localStorage.getItem(KEYS.theaterNotify) === '1'; } catch { return false; }
+}
+
+export function saveTheaterNotify(val) {
+  try { localStorage.setItem(KEYS.theaterNotify, val ? '1' : '0'); } catch { /* ignore */ }
+}
+
 export function resetAllData() {
-  localStorage.removeItem(KEYS.apps);
-  localStorage.removeItem(KEYS.items);
-  localStorage.removeItem(KEYS.settings);
-  localStorage.removeItem(KEYS.lastId);
-  localStorage.removeItem(KEYS.recent);
-  localStorage.setItem(KEYS.schema, String(SCHEMA_VERSION));
+  Object.values(KEYS).forEach((k) => {
+    try { localStorage.removeItem(k); } catch { /* ignore */ }
+  });
+  try { localStorage.setItem(KEYS.schema, String(SCHEMA_VERSION)); } catch { /* ignore */ }
 }
 
 export function exportBackupPayload() {
   return {
-    version: 1,
+    version: 2,
+    phase: 1,
     exportedAt: new Date().toISOString(),
-    apps: loadApps(),
-    items: loadItems(),
+    pins: loadPins(),
+    queue: loadQueue(),
+    nowHero: loadNowHero(),
     settings: loadSettings()
   };
 }

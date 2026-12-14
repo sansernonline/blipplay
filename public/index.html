@@ -1,971 +1,708 @@
 <!DOCTYPE html>
-<html lang="th" data-theme="dark">
+<html lang="th" data-theme="dark" data-accent="red">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="referrer" content="strict-origin-when-cross-origin">
-  <meta name="theme-color" content="#0E0F11">
-  <title>BlipPlay — ศูนย์รวมแอปและเครื่องเล่นวิดีโอในรถ</title>
-  <link rel="icon" type="image/svg+xml" href="./favicon.svg">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>BlipPlay — In-Car Entertainment Hub</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/tokens.css">
-  <link rel="stylesheet" href="./css/styles.css">
-  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js" integrity="sha384-9v3HcdYrO3D+OPDTjZ40RXocgE4GtXVCd3/mCS62JsM93JXgI1afJVuwjFvsu6ni" crossorigin="anonymous" defer></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/css/tokens.css">
+  <link rel="stylesheet" href="/css/styles.css">
+  <script defer src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
 </head>
 <body>
   <!-- Icon sprite (24px grid, stroke 1.75) -->
   <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <defs>
-      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
-      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
-      <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5"/><path d="M9 3h6l-1 6 3 3v2H7v-2l3-3z"/></symbol>
-      <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 11 13"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
-      <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12"/><circle cx="4" cy="6" r=".6"/><circle cx="4" cy="12" r=".6"/><circle cx="4" cy="18" r=".6"/></symbol>
-      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
-      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
-      <symbol id="i-theme-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 4v16a8 8 0 0 0 0-16z" fill="currentColor" stroke="none"/></symbol>
-      <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
-      <symbol id="i-shrink" viewBox="0 0 24 24"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></symbol>
-      <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
-      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
-      <symbol id="i-reload" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7L20 8.6"/><path d="M20 3v5.6h-5.6"/></symbol>
-      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
-      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-      <symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 5v14L8 12z" fill="currentColor" stroke="none"/><path d="M5 5v14" stroke-width="2.4"/></symbol>
-      <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 5v14l11-7z" fill="currentColor" stroke="none"/><path d="M19 5v14" stroke-width="2.4"/></symbol>
-      <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 18 9 12l6-6"/></symbol>
-      <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none"/></symbol>
-      <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/></symbol>
-      <symbol id="i-rewind" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/></symbol>
-      <symbol id="i-forward" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4h-4"/></symbol>
-      <symbol id="i-volume" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
-      <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m22 9-6 6M16 9l6 6"/></symbol>
-      <symbol id="i-yt" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="M10 9v6l5-3z"/></symbol>
-      <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="m8 2 4 4 4-4"/></symbol>
-      <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4"/></symbol>
-      <symbol id="i-radio" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7"/></symbol>
-      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
-      <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
-      <symbol id="i-qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 20h4v-3"/></symbol>
-      <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4h13l-2.5 5L18 14H5"/></symbol>
-      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></symbol>
-      <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
-      <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="2.5" width="10" height="19" rx="2"/><path d="M11 18h2"/></symbol>
-      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></symbol>
-      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6.5V12c0 5 3.5 8.5 8 9.5 4.5-1 8-4.5 8-9.5V6.5z"/></symbol>
-      <symbol id="i-display" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></symbol>
-    </defs>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/></symbol>
+    <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+    <symbol id="i-yt" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/></symbol>
+    <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="m8 2 4 4 4-4"/></symbol>
+    <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+    <symbol id="i-theme-auto" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none" opacity=".32"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></symbol>
+    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4.5v15l12.5-7.5z" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/><rect x="14" y="4.5" width="4" height="15" rx="1" fill="currentColor" stroke="none"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M19 5v14L8 12z" fill="currentColor" stroke="none"/><path d="M5 5v14" stroke-width="2.4"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M5 5v14l11-7z" fill="currentColor" stroke="none"/><path d="M19 5v14" stroke-width="2.4"/></symbol>
+    <symbol id="i-back10" viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v4h4"/><text x="12" y="15.5" font-size="7" font-family="Inter,sans-serif" font-weight="700" fill="currentColor" stroke="none" text-anchor="middle">10</text></symbol>
+    <symbol id="i-fwd10" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4h-4"/><text x="12" y="15.5" font-size="7" font-family="Inter,sans-serif" font-weight="700" fill="currentColor" stroke="none" text-anchor="middle">10</text></symbol>
+    <symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 6 6M22 9l-6 6"/></symbol>
+    <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 17h14M3 13l2-5.5A2 2 0 0 1 6.9 6h10.2a2 2 0 0 1 1.9 1.5L21 13v4H3z"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.01"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 5 5 9-10"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M9 4h6l-1 5 4 3v2H6v-2l4-3z"/><path d="M12 14v7"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></symbol>
+    <symbol id="i-display" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+    <symbol id="i-radio" viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="m7 8 10-4"/><circle cx="8" cy="14" r="2"/><path d="M14 12h4M14 16h4"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 20h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r=".9"/><circle cx="15" cy="6" r=".9"/><circle cx="9" cy="12" r=".9"/><circle cx="15" cy="12" r=".9"/><circle cx="9" cy="18" r=".9"/><circle cx="15" cy="18" r=".9"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
   </svg>
 
-  <div id="app-shell" class="app-shell">
-    <button id="theater-exit-fab" class="btn theater-exit-fab" type="button">
-      <svg class="ic ic-sm"><use href="#i-shrink"/></svg><span>ออกจากเต็มจอ</span>
-    </button>
+  <!-- Hidden background audio engine for Music & Online Radio -->
+  <audio id="bg-audio" preload="none"></audio>
 
-    <!-- COCKPIT STATUS TOPBAR (Big clock + Parked status + QR Sync + 3-mode Theme + Settings Gear) -->
-    <header class="topbar">
-      <div class="topbar-left">
-        <span id="topbar-clock" class="topbar-clock">--:--</span>
-        <span id="topbar-online-pill" class="gear-pill"><span class="gear-dot"></span> <span id="topbar-online-text">ออนไลน์ · พร้อมรับชม</span></span>
-        <button id="btn-back-home" class="sbtn hidden" type="button">
-          <svg class="ic ic-sm"><use href="#i-back"/></svg><span>กลับ</span>
-        </button>
+  <div class="car-display" id="car-display">
+    <!-- TOP STATUS BAR (60px) — Phase 1: Clock + Online status | TH/EN + Theme + Settings -->
+    <header class="status-bar">
+      <div class="status-left">
+        <span class="clock" id="topbar-clock">--:--</span>
+        <span class="state-pill" id="state-pill"><i></i><span id="state-text">ออนไลน์ · พร้อมรับชม</span></span>
+        <span class="meta" id="topbar-device">เบราว์เซอร์รถ · พร้อมใช้งาน</span>
       </div>
-
-      <div id="topbar-now-playing" class="now-playing hidden">
-        <span id="stage-type-pill" class="tag">-</span>
-        <span id="stage-title" class="now-playing-title">-</span>
-        <button id="btn-prev-item" class="icon-btn" type="button" title="ก่อนหน้า"><svg class="ic ic-sm"><use href="#i-prev"/></svg></button>
-        <button id="btn-next-item" class="icon-btn" type="button" title="ถัดไป"><svg class="ic ic-sm"><use href="#i-next"/></svg></button>
-        <button id="btn-reload-page" class="icon-btn hidden" type="button" title="โหลดใหม่"><svg class="ic ic-sm"><use href="#i-reload"/></svg></button>
-        <button id="btn-open-external" class="icon-btn hidden" type="button" title="เปิดในแท็บใหม่"><svg class="ic ic-sm"><use href="#i-external"/></svg></button>
-        <button id="btn-toggle-drawer" class="icon-btn" type="button" title="ซ่อน/แสดงคิวถัดไป" aria-pressed="true"><svg class="ic ic-sm"><use href="#i-list"/></svg></button>
-        <button id="btn-theater-toggle" class="icon-btn" type="button" title="เต็มจอ"><svg class="ic ic-sm"><use href="#i-expand"/></svg></button>
-      </div>
-
-      <div class="topbar-actions">
-        <button id="btn-open-qr" class="sbtn" type="button" title="ซิงก์มือถือด้วยคิวอาร์โค้ด">
-          <svg class="ic ic-sm"><use href="#i-qr"/></svg><span>ซิงก์มือถือ</span>
+      <div class="status-right">
+        <button class="lang-chip" id="btn-lang" type="button" title="สลับภาษา ไทย / English" aria-label="สลับภาษา ไทย / English">
+          <span data-l="th">TH</span>
+          <span data-l="en">EN</span>
         </button>
-        <button id="btn-theme-toggle" class="sbtn" type="button" title="โหมดจอ: อัตโนมัติ / กลางวัน / กลางคืน">
-          <svg class="ic ic-sm"><use id="theme-icon" href="#i-theme-auto"/></svg><span id="theme-label">อัตโนมัติ</span>
+        <button class="sbtn icon" id="btn-theme" type="button" title="โหมดจอ กลางวัน / กลางคืน / อัตโนมัติ" aria-label="โหมดจอ กลางวัน / กลางคืน / อัตโนมัติ">
+          <svg class="ic sm"><use id="theme-icon" href="#i-sun"/></svg>
         </button>
-        <button id="btn-open-settings" class="sbtn" type="button" title="ตั้งค่าและบัญชี">
-          <svg class="ic ic-sm"><use href="#i-gear"/></svg><span>ตั้งค่า</span>
+        <button class="sbtn icon" id="btn-settings" type="button" title="ตั้งค่า" aria-label="ตั้งค่า">
+          <svg class="ic sm"><use href="#i-gear"/></svg>
         </button>
       </div>
     </header>
 
-    <!-- VIEW: FIRST-RUN WELCOME (Matched to car-13-welcome.png) -->
-    <section id="view-welcome" class="welcome-view hidden" aria-label="ยินดีต้อนรับสู่ BlipPlay">
-      <div class="welcome-grid">
-        <div class="welcome-hero">
-          <div style="display:inline-flex;align-items:center;gap:12px;">
-            <svg viewBox="0 0 48 48" width="44" height="44" fill="none" aria-hidden="true">
-              <path class="brand-b" fill-rule="evenodd" clip-rule="evenodd" d="M11 8C11 6.895 11.895 6 13 6H17.5C18.605 6 19.5 6.895 19.5 8V18.4C21.2 16.9 23.5 16 26.2 16C33 16 38 21.1 38 28.5C38 35.9 33 41 26.2 41C18.5 41 11 35.5 11 26.5V8ZM25.4 23.2C22.2 23.2 19.8 25.4 19.8 28.5C19.8 31.6 22.2 33.8 25.4 33.8C28.5 33.8 30.8 31.6 30.8 28.5C30.8 25.4 28.5 23.2 25.4 23.2Z"/>
-              <circle class="brand-dot" cx="35.5" cy="10.5" r="4.8"/>
-            </svg>
-            <span class="brand-wordmark" style="font-size:28px;"><strong class="brand-blip">Blip</strong><span class="brand-play">Play</span></span>
-          </div>
-          <h1 class="welcome-title">ดูคลิป ทีวีสด และฟังเพลงบนจอรถ</h1>
-          <p class="welcome-sub">เริ่มได้ใน 3 ขั้น ใช้เวลาไม่กี่นาที</p>
-          <div class="row-actions" style="margin-top:8px;">
-            <button id="btn-welcome-pair" class="btn btn-primary btn-lg" type="button"><svg class="ic ic-sm"><use href="#i-qr"/></svg> เชื่อมมือถือ</button>
-            <button id="btn-welcome-skip" class="btn btn-ghost btn-lg" type="button">ใช้แบบไม่มีบัญชี</button>
-          </div>
-        </div>
-
-        <div class="card welcome-card">
-          <div class="welcome-step">
-            <span class="welcome-step-ico"><svg class="ic ic-sm"><use href="#i-qr"/></svg></span>
-            <div>
-              <div class="welcome-step-t">เชื่อมมือถือด้วย QR</div>
-              <div class="welcome-step-d">สแกนครั้งเดียว ไม่ต้องพิมพ์รหัสผ่านบนจอรถ</div>
-            </div>
-          </div>
-          <div class="welcome-step">
-            <span class="welcome-step-ico"><svg class="ic ic-sm"><use href="#i-pin"/></svg></span>
-            <div>
-              <div class="welcome-step-t">ปักหมุดช่องที่ดูบ่อย</div>
-              <div class="welcome-step-d">จัดจากมือถือ ขึ้นจอรถใน 3 วินาที</div>
-            </div>
-          </div>
-          <div class="welcome-step">
-            <span class="welcome-step-ico"><svg class="ic ic-sm"><use href="#i-play"/></svg></span>
-            <div>
-              <div class="welcome-step-t">เริ่มดู</div>
-              <div class="welcome-step-d">เลือกคลิป ทีวีสด หรือเพลง เล่นต่อได้ทุกหน้า</div>
-            </div>
-          </div>
-          <div class="welcome-notice">
-            <svg class="ic ic-sm"><use href="#i-info"/></svg>
-            <span>ขณะขับ ให้ผู้โดยสารเป็นคนเลือกคลิป</span>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- VIEW: HOME + YOUTUBE BROWSE/SEARCH -->
-    <main id="view-home" class="home">
-      <div class="home-inner">
-        <!-- Full-width Search Bar -->
-        <section class="search" aria-label="ค้นหาวิดีโอ หรือวางลิงก์">
-          <form id="omnibox-form" class="search-bar">
-            <svg class="ic search-icon"><use href="#i-search"/></svg>
-            <input id="omnibox-input" class="search-input" aria-label="ค้นหาวิดีโอ หรือวางลิงก์" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest" type="text" autocomplete="off" enterkeyhint="search"
-                   placeholder="ค้นหาคลิป ชื่อช่อง หรือวางลิงก์วิดีโอ / ช่องทีวี (.m3u8)">
-            <button id="btn-omnibox-clear" class="icon-btn hidden" type="button" title="ล้าง"><svg class="ic ic-sm"><use href="#i-x"/></svg></button>
-            <button class="search-submit" type="submit">ค้นหา</button>
-          </form>
-          <div id="suggest" class="suggest hidden" role="listbox" aria-label="รายการแนะนำ"></div>
-        </section>
-
-        <!-- DEDICATED YOUTUBE BROWSE & SEARCH VIEW (Matched to car-03-youtube.png) -->
-        <section id="results" class="results hidden" aria-live="polite">
-          <div class="yt-subhead">
-            <button id="btn-results-back" class="icon-btn hidden" type="button" title="กลับ"><svg class="ic"><use href="#i-back"/></svg></button>
-            <div class="yt-brand-title">
-              <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><path fill="#FF0000" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
-              <span id="results-title">YouTube</span>
-            </div>
-            <div id="search-source-tabs" class="segmented hidden" role="tablist" aria-label="แหล่งผลค้นหา">
-              <button class="seg active" type="button" role="tab" aria-selected="true" data-src="all">ทั้งหมด</button>
-              <button class="seg" type="button" role="tab" aria-selected="false" data-src="youtube">YouTube</button>
-              <button class="seg" type="button" role="tab" aria-selected="false" data-src="web">วิดีโอจากเว็บ</button>
-              <button class="seg" type="button" role="tab" aria-selected="false" data-src="tv">ช่องทีวี</button>
-            </div>
-            <div id="yt-tabs" class="segmented hidden" role="radiogroup" aria-label="หมวด YouTube">
-              <button class="seg active" type="button" role="radio" data-tab="popular">มาแรง</button>
-              <button class="seg" type="button" role="radio" data-tab="subs">ช่องที่ติดตาม</button>
-              <button class="seg" type="button" role="radio" data-tab="playlists">เพลย์ลิสต์</button>
-              <button class="seg" type="button" role="radio" data-tab="liked">ถูกใจ</button>
-            </div>
-            <div class="yt-subhead-actions">
-              <button id="btn-results-google" class="btn btn-sm btn-ghost hidden" type="button">เปิดใน Google Video <svg class="ic ic-sm"><use href="#i-external"/></svg></button>
-              <button id="btn-results-close" class="icon-btn" type="button" title="กลับหน้าหลัก"><svg class="ic"><use href="#i-x"/></svg></button>
-            </div>
-          </div>
-
-          <div id="yt-chips" class="chips" aria-label="หมวดวิดีโอแนะนำ">
-            <button class="chip" type="button" aria-pressed="true" data-yt-q="">ทั้งหมด</button>
-            <button class="chip" type="button" aria-pressed="false" data-yt-q="รีวิวรถไฟฟ้า EV ไทย">รถไฟฟ้า EV</button>
-            <button class="chip" type="button" aria-pressed="false" data-yt-q="ข่าววันนี้ ไทย">ข่าววันนี้</button>
-            <button class="chip" type="button" aria-pressed="false" data-yt-q="เพลงขับรถชิลๆ lofi">เพลงขับรถ</button>
-            <button class="chip" type="button" aria-pressed="false" data-yt-q="พอดแคสต์ ไทย">พอดแคสต์</button>
-            <button class="chip" type="button" aria-pressed="false" data-yt-q="ท่องเที่ยว ไทย roadtrip">ท่องเที่ยว</button>
-          </div>
-
-          <div id="channel-head" class="channel-head hidden">
-            <img data-channel-avatar class="channel-avatar" alt="">
-            <div class="channel-meta">
-              <h3 data-channel-name></h3>
-              <p data-channel-subs class="hint"></p>
-            </div>
-            <button data-channel-pin class="btn btn-sm" type="button" aria-pressed="false"><svg class="ic ic-sm"><use href="#i-pin"/></svg> <span>ปักหมุดช่องไว้หน้าหลัก</span></button>
-          </div>
-
-          <div id="results-grid" class="yt-grid"></div>
-
-          <div id="results-state" class="results-state hidden">
-            <p data-results-msg></p>
-            <div class="row-actions">
-              <button data-results-settings class="btn btn-sm hidden" type="button">เปิดตั้งค่า</button>
-              <button data-results-retry class="btn btn-sm hidden" type="button">ลองใหม่</button>
-              <button data-results-google class="btn btn-sm hidden" type="button">ค้นใน Google Video</button>
-              <button id="btn-results-report" class="btn btn-sm" type="button">แจ้งปัญหานี้</button>
-            </div>
-          </div>
-          <div class="results-more">
-            <button id="btn-results-more" class="btn hidden" type="button">โหลดเพิ่ม</button>
-          </div>
-        </section>
-
-        <!-- HOME SECTIONS (Matched to car-01-home.png: Hero Row + 4 App Tiles + 6 Pinned Pills) -->
-        <div id="home-sections" style="display:flex;flex-direction:column;gap:22px;">
-          <!-- Hero Row: Resume Card + Next in Queue -->
-          <section class="hero-row" aria-label="ดูค้างไว้และถัดไปในคิว">
-            <div class="card resume-hero">
-              <div class="resume-art" id="hero-resume-art">
-                <img id="hero-resume-img" class="hidden" alt="">
-                <span id="hero-resume-type" class="resume-art-badge">พร้อมเล่น</span>
-                <div id="hero-resume-short" class="resume-art-label">BlipPlay</div>
-                <div class="resume-progress"><i id="hero-resume-bar"></i></div>
+    <main class="viewport">
+      <!-- ============ CONSENT GATE (First Run) ============ -->
+      <section class="view" id="v-consent">
+        <div class="cs">
+          <div class="cs-left">
+            <div class="cs-who">
+              <span class="cs-brand" aria-hidden="true">
+                <svg viewBox="0 0 48 48" fill="none"><path fill-rule="evenodd" clip-rule="evenodd" d="M11 8C11 6.895 11.895 6 13 6H17.5C18.605 6 19.5 6.895 19.5 8V18.4C21.2 16.9 23.5 16 26.2 16C33 16 38 21.1 38 28.5C38 35.9 33 41 26.2 41C18.5 41 11 35.5 11 26.5V8ZM25.4 23.2C22.2 23.2 19.8 25.4 19.8 28.5C19.8 31.6 22.2 33.8 25.4 33.8C28.5 33.8 30.8 31.6 30.8 28.5C30.8 25.4 28.5 23.2 25.4 23.2Z" fill="#E52222"/><circle cx="35.5" cy="10.5" r="4.8" fill="var(--brand-dot)"/></svg>
+              </span>
+              <div>
+                <div class="hint">ก่อนเริ่มใช้ครั้งแรก</div>
+                <div class="cs-name">BlipPlay</div>
               </div>
-              <div class="resume-body">
+            </div>
+            <h1>อ่านข้อตกลงและวิธีดูแลข้อมูลก่อนเริ่มใช้</h1>
+            <div class="cs-docs">
+              <div class="card cs-doc">
+                <h3>ข้อกำหนดการใช้งาน <span class="tag">ฉบับ 1.0</span></h3>
+                <ul>
+                  <li>ห้ามคนขับดูวิดีโอขณะรถวิ่ง ให้ผู้โดยสารเป็นคนดูและเลือกคลิป</li>
+                  <li>รุ่นแรก (ระยะที่ 1) ใช้งานฟรีในเครื่องนี้ ยังไม่มีระบบบัญชีหรือค่าใช้จ่าย</li>
+                  <li>คลิป YouTube และช่องทีวีเป็นของเจ้าของช่อง การใช้แอปนี้ถือว่ายอมรับข้อกำหนดของ YouTube ด้วย</li>
+                </ul>
+              </div>
+              <div class="card cs-doc">
+                <h3>นโยบายความเป็นส่วนตัว <span class="tag">ฉบับ 1.0</span></h3>
+                <ul>
+                  <li>เก็บปักหมุด คิว ภาษา และธีมไว้ในเบราว์เซอร์เครื่องนี้ ไม่เก็บรหัสผ่าน</li>
+                  <li>ไม่ขายข้อมูล และไม่ส่งข้อมูลส่วนตัวให้ผู้ลงโฆษณา</li>
+                  <li>ส่งบันทึกข้อผิดพลาดแบบไม่ระบุตัวตนเพื่อแก้บั๊ก ดาวน์โหลดหรือลบข้อมูลในเครื่องได้เองในตั้งค่า</li>
+                </ul>
+              </div>
+            </div>
+            <div class="cs-full">
+              <span class="cs-qr" aria-hidden="true">
+                <svg viewBox="0 0 120 120" fill="#0E0F11">
+                  <rect x="8" y="8" width="32" height="32" rx="4" fill="none" stroke="#0E0F11" stroke-width="6"/><rect x="17" y="17" width="14" height="14" rx="2"/>
+                  <rect x="80" y="8" width="32" height="32" rx="4" fill="none" stroke="#0E0F11" stroke-width="6"/><rect x="89" y="17" width="14" height="14" rx="2"/>
+                  <rect x="8" y="80" width="32" height="32" rx="4" fill="none" stroke="#0E0F11" stroke-width="6"/><rect x="17" y="89" width="14" height="14" rx="2"/>
+                  <rect x="52" y="12" width="8" height="8"/><rect x="64" y="24" width="8" height="8"/><rect x="48" y="36" width="8" height="8"/>
+                  <rect x="50" y="50" width="20" height="20" rx="5" fill="#E52222"/>
+                  <rect x="12" y="52" width="10" height="10"/><rect x="30" y="56" width="12" height="8"/>
+                  <rect x="76" y="52" width="10" height="16"/><rect x="94" y="56" width="14" height="8"/>
+                  <rect x="52" y="76" width="10" height="12"/><rect x="68" y="84" width="14" height="10"/>
+                  <rect x="88" y="78" width="20" height="10"/><rect x="52" y="100" width="24" height="8"/><rect x="86" y="96" width="18" height="14"/>
+                </svg>
+              </span>
+              <span>สแกนเพื่ออ่านฉบับเต็มบนมือถือ หรือเปิดภายหลังที่ ตั้งค่า &gt; ข้อมูลส่วนตัว</span>
+            </div>
+          </div>
+          <div class="card cs-card">
+            <label class="cs-chk"><input type="checkbox" id="cs-terms"><span><b>ฉันยอมรับข้อกำหนดการใช้งาน</b><em>จำเป็น</em></span></label>
+            <label class="cs-chk"><input type="checkbox" id="cs-privacy"><span><b>ฉันรับทราบนโยบายความเป็นส่วนตัว</b><em>จำเป็น</em></span></label>
+            <label class="cs-chk"><input type="checkbox" id="cs-reco"><span><b>ใช้ประวัติการดูในเครื่องเพื่อแนะนำคลิป</b><em>ไม่บังคับ · ถอนได้ทุกเมื่อในตั้งค่า</em></span></label>
+            <button class="btn primary lg" type="button" id="cs-go" disabled>ยอมรับและเริ่มใช้</button>
+            <div class="hint cs-log">เราจะบันทึกฉบับและเวลาที่คุณยอมรับไว้ในเครื่องนี้ ดูย้อนหลังหรือถอนได้ในหน้าข้อมูลส่วนตัว</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ HOME ============ -->
+      <section class="view home" id="v-home">
+        <div class="home-search">
+          <label class="search-box big">
+            <svg class="ic"><use href="#i-search"/></svg>
+            <input id="home-search-input" type="text" placeholder="ค้นหาเพลง วิทยุ คลิป YouTube หรือช่องทีวี" autocomplete="off">
+            <button class="btn primary" id="home-search-btn" type="button">ค้นหา</button>
+          </label>
+        </div>
+
+        <div class="card now-hero" id="now-hero-card" role="button" tabindex="0" aria-label="เปิดคลิปที่ดูค้างไว้ในเครื่องเล่น YouTube">
+          <div class="now-art">
+            <img class="ph" id="hero-thumb" src="" alt="">
+            <span class="now-app" id="hero-badge">
+              <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="#FF0000" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+              <span>YouTube</span>
+            </span>
+            <div class="bar"><i id="hero-progress"></i></div>
+          </div>
+          <div class="now-body">
+            <div>
+              <div class="eyebrow" id="hero-eyebrow">ดูค้างไว้</div>
+              <div class="now-hero-title" id="hero-title"></div>
+              <div class="resume-meta" id="hero-meta"></div>
+            </div>
+            <div class="now-actions">
+              <button class="btn primary lg" id="hero-resume-btn" type="button"><svg class="ic sm"><use href="#i-play"/></svg>เล่นต่อ</button>
+              <label class="scoped-box" id="hero-scoped-wrap">
+                <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="#FF0000" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+                <input id="hero-scoped-input" type="text" placeholder="หาคลิปอื่นใน YouTube" autocomplete="off">
+                <button class="btn ghost" id="hero-scoped-btn" type="button" title="ค้นหาใน YouTube" aria-label="ค้นหาใน YouTube"><svg class="ic sm"><use href="#i-search"/></svg></button>
+              </label>
+            </div>
+            <button class="up-next" id="hero-up-next" type="button">
+              <span class="k">ถัดไป</span>
+              <span class="t" id="hero-next-title"></span>
+              <span class="d" id="hero-next-dur"></span>
+            </button>
+          </div>
+        </div>
+
+        <div class="apps-row">
+          <button class="app-tile" type="button" data-go="music">
+            <span class="app-logo"><svg class="ic" style="color:var(--text-2)"><use href="#i-music"/></svg></span>
+            <span style="min-width:0"><div class="app-name">เพลงและวิทยุ</div><div class="app-sub" id="tile-music-sub">Lo-Fi Night Drive Bangkok</div></span>
+          </button>
+          <button class="app-tile" type="button" data-go="youtube">
+            <span class="app-logo"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="#FF0000" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></span>
+            <span style="min-width:0"><div class="app-name">YouTube</div><div class="app-sub">ค้นหาและดูคลิปบนจอรถ</div></span>
+          </button>
+          <button class="app-tile" type="button" data-go="tv">
+            <span class="app-logo"><svg class="ic" style="color:var(--text-2)"><use href="#i-tv"/></svg></span>
+            <span style="min-width:0"><div class="app-name">ทีวีสด</div><div class="app-sub" id="tile-tv-sub"><span class="dot"></span>Thai PBS · ข่าวค่ำ Thai PBS</div></span>
+          </button>
+          <button class="app-tile" type="button" data-go="theater">
+            <span class="app-logo stack" aria-hidden="true">
+              <span><svg viewBox="0 0 24 24" width="16" height="16"><path fill="#E50914" d="m5.398 0 8.348 23.602c2.346.059 4.856.398 4.856.398L10.113 0H5.398zm8.489 0v9.172l4.715 13.33V0h-4.715zM5.398 1.5V24c1.873-.225 2.81-.312 4.715-.398V14.83L5.398 1.5z"/></svg></span>
+              <span style="color:#60A5FA;font-size:11px;font-weight:700">D+</span>
+              <span style="color:#1ED760;font-size:11px;font-weight:700">SP</span>
+            </span>
+            <span style="min-width:0"><div class="app-name">โรงหนังและเว็บ</div><div class="app-sub">หนังและเว็บแอป</div></span>
+          </button>
+        </div>
+
+        <div id="pins-section">
+          <div class="sec-head">
+            <h2 class="sec-title">ปักหมุดของฉัน</h2>
+            <span class="hint ed-hide">กดค้างเพื่อแก้ไข</span>
+            <span class="hint ed-only">ลากเพื่อสลับ แตะ × เพื่อเอาออก · แตะที่อื่นเพื่อเสร็จ</span>
+          </div>
+          <div class="pin-row" id="pins"></div>
+        </div>
+      </section>
+
+      <!-- ============ UNIFIED SEARCH ============ -->
+      <section class="view" id="v-search" data-scope="all">
+        <div class="app-head">
+          <button class="btn ghost" id="search-back-btn" type="button" style="padding:0 12px" title="กลับ" aria-label="กลับ"><svg class="ic"><use href="#i-back"/></svg></button>
+          <label class="head-search" style="margin-left:0;width:420px">
+            <svg class="ic sm" style="color:var(--text-3)"><use href="#i-search"/></svg>
+            <input id="search-input" type="text" placeholder="พิมพ์คำค้นหา เช่น ข่าว เพลง หรือชื่อช่อง" autocomplete="off">
+          </label>
+          <div class="seg-tabs" role="tablist" id="scope-tabs">
+            <button class="seg-tab" role="tab" aria-selected="true" data-scope="all">ทั้งหมด</button>
+            <button class="seg-tab" role="tab" aria-selected="false" data-scope="yt">YouTube</button>
+            <button class="seg-tab" role="tab" aria-selected="false" data-scope="music">เพลงและวิทยุ</button>
+            <button class="seg-tab" role="tab" aria-selected="false" data-scope="tv">ข่าวและทีวี</button>
+          </div>
+        </div>
+        <div class="rs">
+          <div class="search-banner hidden" id="search-banner"></div>
+          <div class="rs-sec" data-k="yt">
+            <div class="sec-head"><h2 class="sec-title">YouTube</h2><button class="more" type="button" data-more="yt">ดูทั้งหมด</button></div>
+            <div class="rs-wrap" id="wrap-yt">
+              <button class="rs-arrow l" type="button" aria-label="เลื่อนไปทางซ้าย"><i><svg class="ic sm"><use href="#i-back"/></svg></i></button>
+              <div class="rs-row" id="rs-yt"></div>
+              <button class="rs-arrow r" type="button" aria-label="ดูเพิ่มทางขวา"><i><svg class="ic sm"><use href="#i-back"/></svg></i></button>
+            </div>
+          </div>
+          <div class="rs-sec" data-k="music">
+            <div class="sec-head"><h2 class="sec-title">เพลงและวิทยุออนไลน์ <span class="hint src-note">· รายชื่อสถานีจาก Radio Browser</span></h2><button class="more" type="button" data-more="music">ดูทั้งหมด</button></div>
+            <div class="rs-wrap" id="wrap-audio">
+              <button class="rs-arrow l" type="button" aria-label="เลื่อนไปทางซ้าย"><i><svg class="ic sm"><use href="#i-back"/></svg></i></button>
+              <div class="rs-row" id="rs-audio"></div>
+              <button class="rs-arrow r" type="button" aria-label="ดูเพิ่มทางขวา"><i><svg class="ic sm"><use href="#i-back"/></svg></i></button>
+            </div>
+          </div>
+          <div class="rs-sec" data-k="tv">
+            <div class="sec-head"><h2 class="sec-title">ข่าวและทีวีสด</h2><button class="more" type="button" data-more="tv">ดูทั้งหมด</button></div>
+            <div class="rs-wrap" id="wrap-tv">
+              <button class="rs-arrow l" type="button" aria-label="เลื่อนไปทางซ้าย"><i><svg class="ic sm"><use href="#i-back"/></svg></i></button>
+              <div class="rs-row" id="rs-tv"></div>
+              <button class="rs-arrow r" type="button" aria-label="ดูเพิ่มทางขวา"><i><svg class="ic sm"><use href="#i-back"/></svg></i></button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ YOUTUBE BROWSE ============ -->
+      <section class="view" id="v-youtube">
+        <div class="app-head">
+          <div class="title">
+            <svg viewBox="0 0 24 24" width="32" height="32" aria-hidden="true"><path fill="#FF0000" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
+            YouTube
+          </div>
+          <div class="seg-tabs" role="tablist" id="yt-tabs" style="margin-left:20px">
+            <button class="seg-tab" role="tab" aria-selected="true" data-yttab="home">หน้าแรก</button>
+            <button class="seg-tab" role="tab" aria-selected="false" data-yttab="popular">ยอดนิยม</button>
+            <button class="seg-tab" role="tab" aria-selected="false" data-yttab="pinned">ช่องที่ปักหมุด</button>
+            <button class="seg-tab" role="tab" aria-selected="false" data-yttab="queue">ดูภายหลัง</button>
+          </div>
+          <label class="head-search">
+            <svg class="ic sm" style="color:var(--text-3)"><use href="#i-search"/></svg>
+            <input id="yt-head-search" type="text" placeholder="ค้นหาใน YouTube" autocomplete="off">
+          </label>
+        </div>
+        <div class="chips" id="yt-chips">
+          <button class="chip" type="button" aria-pressed="true" data-ytcat="all">ทั้งหมด</button>
+          <button class="chip" type="button" aria-pressed="false" data-ytcat="ev">รถไฟฟ้า EV</button>
+          <button class="chip" type="button" aria-pressed="false" data-ytcat="news">ข่าววันนี้</button>
+          <button class="chip" type="button" aria-pressed="false" data-ytcat="music">เพลงขับรถ</button>
+          <button class="chip" type="button" aria-pressed="false" data-ytcat="podcast">พอดแคสต์</button>
+          <button class="chip" type="button" aria-pressed="false" data-ytcat="travel">ท่องเที่ยว</button>
+          <button class="chip" type="button" aria-pressed="false" data-ytcat="short">สั้นกว่า 15 นาที</button>
+        </div>
+        <div class="yt-grid" id="yt-grid"></div>
+      </section>
+
+      <!-- ============ PLAYER HUD ============ -->
+      <section class="view" id="v-player">
+        <div class="player">
+          <div class="stage-col">
+            <div class="pcard">
+              <div class="stage yt" id="player-stage">
+                <img class="stage-poster" id="player-poster" src="" alt="">
+                <video id="player-video" class="hidden" playsinline preload="auto"></video>
+                <div id="yt-host" class="hidden"></div>
+                <div class="stage-state hidden" id="player-state">
+                  <h3 data-state-title></h3>
+                  <p data-state-desc></p>
+                  <div class="row-actions">
+                    <button class="btn primary hidden" type="button" data-state-retry><svg class="ic sm"><use href="#i-refresh"/></svg>ลองใหม่</button>
+                    <button class="btn hidden" type="button" data-state-open><svg class="ic sm"><use href="#i-ext"/></svg>เปิดในแท็บใหม่</button>
+                  </div>
+                </div>
+                <div class="tap-layer" id="tap-layer"></div>
+                <div class="hud" id="player-hud">
+                  <div class="hud-top">
+                    <button class="hud-chip" id="btn-hud-collapse" type="button" title="ย่อ เล่นต่อในแถบล่าง"><svg class="ic sm"><use href="#i-back"/></svg>ย่อ</button>
+                    <span class="src-chip" id="pv-src">YouTube</span>
+                    <button class="hud-chip" id="btn-hud-close" type="button" title="ปิดเครื่องเล่น"><svg class="ic sm"><use href="#i-close"/></svg>ปิด</button>
+                  </div>
+                  <div class="hud-center">
+                    <button class="hud-btn" id="btn-hud-prev" type="button" title="คลิปก่อนหน้า" aria-label="คลิปก่อนหน้า"><svg class="ic lg"><use href="#i-prev"/></svg></button>
+                    <button class="hud-btn" id="btn-hud-back10" type="button" title="ย้อน 10 วินาที" aria-label="ย้อน 10 วินาที"><svg class="ic lg"><use href="#i-back10"/></svg></button>
+                    <button class="hud-btn play" id="hud-play" type="button" title="เล่น / หยุด" aria-label="เล่น / หยุด"><svg class="ic lg"><use href="#i-play"/></svg></button>
+                    <button class="hud-btn" id="btn-hud-fwd10" type="button" title="ข้าม 10 วินาที" aria-label="ข้าม 10 วินาที"><svg class="ic lg"><use href="#i-fwd10"/></svg></button>
+                    <button class="hud-btn" id="btn-hud-next" type="button" title="คลิปถัดไป" aria-label="คลิปถัดไป"><svg class="ic lg"><use href="#i-next"/></svg></button>
+                  </div>
+                  <div class="progress">
+                    <div class="track" id="pv-track" role="slider" tabindex="0" aria-label="ตำแหน่งคลิป" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i><b></b></div>
+                    <div class="p-row">
+                      <span class="p-time" id="pv-time">0:00 / 0:00</span>
+                      <div class="p-ctl">
+                        <button class="hud-chip" id="pv-mute" type="button" title="ปิด / เปิดเสียง" aria-label="ปิด / เปิดเสียง"><svg class="ic sm"><use href="#i-vol"/></svg></button>
+                        <div class="speed-wrap">
+                          <button class="hud-chip" id="pv-quality" type="button" aria-haspopup="true">ความชัด <b id="pv-quality-val">อัตโนมัติ</b></button>
+                          <div class="speed-menu" id="quality-menu" hidden></div>
+                        </div>
+                        <div class="speed-wrap">
+                          <button class="hud-chip" id="pv-speed" type="button" aria-haspopup="true">ความเร็ว <b id="pv-speed-val">1x</b></button>
+                          <div class="speed-menu" id="speed-menu" hidden>
+                            <button type="button" data-rate="0.75">0.75x</button>
+                            <button type="button" data-rate="1" aria-pressed="true">1x ปกติ</button>
+                            <button type="button" data-rate="1.25">1.25x</button>
+                            <button type="button" data-rate="1.5">1.5x</button>
+                            <button type="button" data-rate="2">2x</button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div class="pinfo">
+                <span class="ch-av big" id="pinfo-av" style="background:#B91C1C">S9</span>
+                <div style="min-width:0;flex:1">
+                  <div class="now-title" id="pv-title"></div>
+                  <div class="now-sub" id="pv-sub"></div>
+                </div>
+                <div class="row-actions">
+                  <button class="btn" id="pin-btn" type="button" aria-pressed="false"><svg class="ic sm"><use href="#i-pin"/></svg><span>ปักหมุดช่อง</span></button>
+                  <button class="btn primary" id="btn-player-fs" type="button"><svg class="ic sm"><use href="#i-expand"/></svg>เต็มจอ</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <aside class="rail" id="queue-rail">
+            <div class="rail-head">
+              <span class="sec-title">คิวของฉัน</span>
+              <span class="hint ed-hide">กดค้างเพื่อแก้ไข</span>
+              <span class="ed-only" style="gap:8px">
+                <button class="btn ghost" id="btn-q-clear" type="button" style="height:44px;padding:0 12px">ล้างคิว</button>
+                <button class="btn primary" id="btn-q-done" type="button" style="height:44px;padding:0 16px">เสร็จ</button>
+              </span>
+            </div>
+            <div class="rail-list">
+              <div class="rail-label" id="q-label">ถัดไป</div>
+              <div class="q-list" id="queue"></div>
+            </div>
+            <div class="rail-foot">
+              <span>เล่นต่ออัตโนมัติ</span>
+              <button class="switch" id="sw-autoplay" type="button" role="switch" aria-checked="true" aria-label="เล่นต่ออัตโนมัติ"></button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ============ MUSIC & RADIO ============ -->
+      <section class="view" id="v-music">
+        <div class="music">
+          <div class="card music-now">
+            <div class="cover" id="music-cover">
+              <div class="label">
+                <div class="eq paused" id="music-eq" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+                <div class="t" id="music-now-title" style="margin-top:8px">Lo-Fi Night Drive Bangkok</div>
+                <div class="s" id="music-now-sub">เพลย์ลิสต์ · 42 เพลง</div>
+              </div>
+            </div>
+            <div class="m-controls">
+              <button class="round" id="btn-music-prev" type="button" title="ก่อนหน้า" aria-label="ก่อนหน้า"><svg class="ic"><use href="#i-prev"/></svg></button>
+              <button class="round play" id="btn-music-play" type="button" title="เล่น / หยุด" aria-label="เล่น / หยุด"><svg class="ic lg"><use id="music-play-ic" href="#i-play"/></svg></button>
+              <button class="round" id="btn-music-next" type="button" title="ถัดไป" aria-label="ถัดไป"><svg class="ic"><use href="#i-next"/></svg></button>
+            </div>
+          </div>
+          <div class="m-right">
+            <div class="m-head">
+              <h2 class="sec-title" style="font-size:var(--fs-lg)">เพลงและวิทยุ</h2>
+              <span class="hint">สลับไปหน้าอื่นได้ เพลงยังเล่นต่อในแถบล่าง</span>
+            </div>
+            <label class="search-box radio-search">
+              <svg class="ic"><use href="#i-radio"/></svg>
+              <input id="radio-search-input" type="text" placeholder="ค้นหาวิทยุออนไลน์ ชื่อสถานี แนวเพลง หรือประเทศ" autocomplete="off">
+              <button class="btn" id="radio-search-btn" type="button">ค้นหา</button>
+            </label>
+            <div class="chips" id="music-chips" style="padding:0">
+              <button class="chip" type="button" aria-pressed="true" data-mcat="all">ทั้งหมด</button>
+              <button class="chip" type="button" aria-pressed="false" data-mcat="radio">วิทยุสด</button>
+              <button class="chip" type="button" aria-pressed="false" data-mcat="drive">ขับรถ / Lo-Fi</button>
+              <button class="chip" type="button" aria-pressed="false" data-mcat="yt">เพลงจาก YouTube</button>
+              <button class="chip" type="button" aria-pressed="false" data-mcat="podcast">พอดแคสต์</button>
+            </div>
+            <div class="track-list" id="tracks"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ LIVE TV ============ -->
+      <section class="view" id="v-tv">
+        <div class="tv">
+          <aside class="guide">
+            <div class="guide-head">
+              <div class="top">
+                <span class="sec-title" style="font-size:var(--fs-lg)">ทีวีสด</span>
+                <span class="hint">ฟรีทีวีไทย 15 ช่อง</span>
+              </div>
+              <div class="tv-cats" role="tablist" id="tv-cats">
+                <button class="tv-cat" role="tab" aria-selected="true" data-tvcat="all">ทั้งหมด</button>
+                <button class="tv-cat" role="tab" aria-selected="false" data-tvcat="news">ข่าว</button>
+                <button class="tv-cat" role="tab" aria-selected="false" data-tvcat="ent">บันเทิง</button>
+                <button class="tv-cat" role="tab" aria-selected="false" data-tvcat="mine">ของฉัน</button>
+              </div>
+            </div>
+            <div class="ch-list" id="channels"></div>
+          </aside>
+          <div class="tv-stage-col">
+            <div class="stage" id="tv-stage">
+              <video id="tv-video" playsinline autoplay></video>
+              <div class="stage-state hidden" id="tv-state">
+                <h3 id="tv-state-title">ช่องนี้ยังไม่ส่งสัญญาณมา</h3>
+                <p id="tv-state-desc">ลองผ่านเซิร์ฟเวอร์สำรองของเรา หรือแจ้งเราให้ตรวจช่องนี้</p>
+                <div class="row-actions">
+                  <button class="btn primary" id="btn-tv-proxy-retry" type="button">ลองเซิร์ฟเวอร์สำรอง</button>
+                  <button class="btn ghost" id="btn-tv-state-report" type="button">แจ้งช่องเสีย</button>
+                </div>
+              </div>
+              <div class="tv-hud">
+                <div class="hud-top">
+                  <span class="src-chip" id="tv-now-ch">01 · Thai PBS</span>
+                  <span class="tag live">LIVE</span>
+                </div>
+                <div class="lower-third">
+                  <div class="k">กำลังออกอากาศ</div>
+                  <div class="t" id="tv-now-prog">ข่าวค่ำ Thai PBS</div>
+                </div>
+              </div>
+            </div>
+            <div class="zapper">
+              <div class="zap-group">
+                <button class="btn lg" id="btn-tv-prev" type="button"><svg class="ic sm"><use href="#i-back"/></svg>ช่องก่อนหน้า</button>
+                <button class="btn lg" id="btn-tv-next" type="button">ช่องถัดไป<svg class="ic sm" style="transform:rotate(180deg)"><use href="#i-back"/></svg></button>
+              </div>
+              <div class="zap-group">
+                <button class="btn ghost" id="btn-tv-report" type="button"><svg class="ic sm"><use href="#i-flag"/></svg>แจ้งช่องเสีย</button>
+                <button class="btn primary lg" id="btn-tv-fs" type="button"><svg class="ic sm"><use href="#i-expand"/></svg>เต็มจอ</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ CINEMA (COMING SOON — Phase 1) ============ -->
+      <section class="view theater" id="v-theater">
+        <div class="card soon-card">
+          <span class="soon-tag">เร็ว ๆ นี้</span>
+          <h2 class="soon-t">โรงหนังและเว็บแอป</h2>
+          <p class="soon-d">เรากำลังเตรียมทางเปิดบริการดูหนังและเว็บที่ใช้บ่อยจากจอนี้ ระหว่างนี้ดูคลิปจาก YouTube ทีวีสด และฟังเพลงได้ตามปกติ</p>
+          <div class="soon-logos" aria-label="บริการที่วางแผนไว้">
+            <span class="soon-logo" title="Netflix"><svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="m5.398 0 8.348 23.602c2.346.059 4.856.398 4.856.398L10.113 0H5.398zm8.489 0v9.172l4.715 13.33V0h-4.715zM5.398 1.5V24c1.873-.225 2.81-.312 4.715-.398V14.83L5.398 1.5z"/></svg></span>
+            <span class="soon-logo" title="Disney+">D+</span>
+            <span class="soon-logo" title="Prime Video">Prime</span>
+            <span class="soon-logo" title="Twitch"><svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M11.571 4.714h1.715v5.143H11.57zm4.715 0H18v5.143h-1.714zM6 0L1.714 4.286v15.428h5.143V24l4.286-4.286h3.428L22.286 12V0zm14.571 11.143l-3.428 3.428h-3.429l-3 3v-3H6.857V1.714h13.714Z"/></svg></span>
+            <span class="soon-logo" title="PlugShare">EV</span>
+            <span class="soon-logo" title="Windy">Windy</span>
+            <span class="soon-logo" title="Spotify"><svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z"/></svg></span>
+          </div>
+          <div class="row-actions">
+            <button class="btn primary lg" id="notify-btn" type="button"><svg class="ic sm"><use href="#i-bell"/></svg><span>แจ้งเตือนเมื่อเปิดใช้</span></button>
+            <button class="btn lg" type="button" data-go="youtube">ไปที่ YouTube</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ SETTINGS (Display · PDPA · Report · About) ============ -->
+      <section class="view" id="v-settings">
+        <div class="settings">
+          <nav class="set-nav" id="set-nav" aria-label="หมวดตั้งค่า">
+            <button class="set-link" type="button" data-pane="display" aria-selected="true"><svg class="ic sm"><use href="#i-display"/></svg>หน้าจอและเสียง</button>
+            <button class="set-link" type="button" data-pane="privacy" aria-selected="false"><svg class="ic sm"><use href="#i-shield"/></svg>ข้อมูลส่วนตัว (PDPA)</button>
+            <button class="set-link" type="button" data-pane="report" aria-selected="false"><svg class="ic sm"><use href="#i-flag"/></svg>แจ้งปัญหา</button>
+            <button class="set-link" type="button" data-pane="about" aria-selected="false"><svg class="ic sm"><use href="#i-info"/></svg>เกี่ยวกับ BlipPlay</button>
+          </nav>
+
+          <!-- Pane 1: Display & Connection -->
+          <div class="set-pane active" id="pane-display">
+            <div class="card set-card">
+              <h3>หน้าจอและเสียง</h3>
+              <div class="set-row">
+                <span class="l">โหมดจอ</span>
+                <span class="seg-sm" id="theme-seg">
+                  <button type="button" data-theme-mode="auto" aria-pressed="true">อัตโนมัติ</button>
+                  <button type="button" data-theme-mode="light" aria-pressed="false">กลางวัน</button>
+                  <button type="button" data-theme-mode="dark" aria-pressed="false">กลางคืน</button>
+                </span>
+              </div>
+              <div class="set-row">
+                <span class="l">ภาษา</span>
+                <span class="seg-sm" id="lang-seg">
+                  <button type="button" data-l="th" aria-pressed="true">ไทย</button>
+                  <button type="button" data-l="en" aria-pressed="false">English</button>
+                </span>
+              </div>
+              <div class="set-row">
+                <span class="l">ขนาดตัวอักษร</span>
+                <span class="seg-sm" id="font-seg">
+                  <button type="button" data-font="normal" aria-pressed="true">ปกติ</button>
+                  <button type="button" data-font="large" aria-pressed="false">ใหญ่</button>
+                </span>
+              </div>
+              <div class="set-row">
                 <div>
-                  <div class="eyebrow" id="hero-resume-eyebrow">พร้อมรับชมทันที</div>
-                  <div class="resume-title" id="hero-resume-title">เลือกดู YouTube, ทีวีสด หรือเปิดเพลงขับรถ</div>
-                  <div class="resume-meta" id="hero-resume-meta">Thai PBS · YouTube · วิทยุออนไลน์</div>
+                  <div class="l">กันจอดับขณะเล่น</div>
+                  <div class="d">ใช้ Wake Lock ของเบราว์เซอร์</div>
                 </div>
-                <div class="row-actions" style="margin-top:8px;">
-                  <button id="btn-resume-stage" class="btn btn-primary btn-lg" type="button">
-                    <svg class="ic ic-sm"><use href="#i-play"/></svg><span id="btn-resume-label">เล่นต่อ</span>
-                  </button>
-                  <button id="btn-hero-restart" class="btn btn-ghost" type="button">เลือกช่องอื่น</button>
-                </div>
+                <button class="switch" id="sw-wakelock" type="button" role="switch" aria-checked="true" aria-label="กันจอดับขณะเล่น"></button>
               </div>
             </div>
 
-            <div class="card queue-card">
-              <div class="queue-head">
-                <span class="section-title">ถัดไปในคิว</span>
-                <button id="btn-home-see-queue" class="link-btn" type="button">ดูทั้งหมด</button>
+            <div class="card set-card">
+              <h3>YouTube และการเชื่อมต่อ</h3>
+              <div class="set-row">
+                <span class="l">คีย์ค้นหา YouTube ส่วนกลาง</span>
+                <span class="tag" id="server-yt-badge">ยังไม่ได้ตั้งค่า</span>
               </div>
-              <div id="home-queue-list" class="fit-list"></div>
-            </div>
-          </section>
-
-          <!-- Apps Row: 4 Compact Horizontal Tiles -->
-          <section class="section">
-            <div class="section-head">
-              <h2 class="section-title">แอปในรถ</h2>
-              <span class="hint">สลับจากแถบล่างได้ทุกหน้า เสียงไม่ขาด</span>
-            </div>
-            <div class="apps-row">
-              <button class="app-tile" type="button" data-launch-app="music">
-                <span class="app-ico"><svg class="ic"><use href="#i-music"/></svg></span>
-                <span class="app-tile-text">
-                  <div class="app-name">เพลงและวิทยุ</div>
-                  <div class="app-sub" id="home-music-count">วิทยุสด · Lo-Fi ขับรถกลางคืน</div>
-                </span>
-              </button>
-
-              <button class="app-tile" type="button" data-launch-app="youtube">
-                <span class="app-ico">
-                  <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path fill="#FF0000" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg>
-                </span>
-                <span class="app-tile-text">
-                  <div class="app-name">YouTube</div>
-                  <div class="app-sub">มาแรง · ค้นหา · คลิปในรถ</div>
-                </span>
-              </button>
-
-              <button class="app-tile" type="button" data-launch-app="tv">
-                <span class="app-ico"><svg class="ic"><use href="#i-tv"/></svg></span>
-                <span class="app-tile-text">
-                  <div class="app-name">ทีวีสด</div>
-                  <div class="app-sub"><i class="dot"></i><span id="home-tv-count">ฟรีทีวีไทย 15 ช่อง</span></div>
-                </span>
-              </button>
-
-              <button class="app-tile" type="button" data-launch-app="theater">
-                <span class="app-ico-stack" aria-hidden="true">
-                  <span style="background:#E50914;">N</span>
-                  <span style="background:#113CCF;">D+</span>
-                  <span style="background:#00A8E1;">P</span>
-                </span>
-                <span class="app-tile-text">
-                  <div class="app-name">โรงหนังและเว็บ</div>
-                  <div class="app-sub">Netflix · Disney+ · Windy</div>
-                </span>
-              </button>
-            </div>
-          </section>
-
-          <!-- Pinned Row: Compact 6-Column Pill Cards + Subtle Free Sponsor Tile -->
-          <section class="section">
-            <div class="section-head">
-              <h2 class="section-title">ปักหมุดของฉัน</h2>
+              <div style="display:flex;flex-direction:column;gap:8px">
+                <label class="lbl" for="set-yt-key">YouTube API Key ของฉัน (สำรอง)</label>
+                <div style="display:flex;gap:8px">
+                  <input class="field" id="set-yt-key" type="password" placeholder="ใส่เฉพาะเมื่อโควตาส่วนกลางเต็ม" autocomplete="off">
+                  <button class="btn" id="btn-save-yt-key" type="button">บันทึก</button>
+                </div>
+              </div>
+              <div class="set-row">
+                <div>
+                  <div class="l">เปิด Proxy สำหรับทีวีสด</div>
+                  <div class="d">ช่วยเปิดช่องทีวีที่ติดข้อจำกัด CORS</div>
+                </div>
+                <button class="switch" id="sw-proxy" type="button" role="switch" aria-checked="false" aria-label="เปิด Proxy สำหรับทีวีสด"></button>
+              </div>
               <div class="row-actions">
-                <span class="hint">จัดจากมือถือ ซิงก์ขึ้นจอใน 3 วินาที</span>
-                <button id="btn-open-manage" class="btn btn-sm" type="button"><svg class="ic ic-sm"><use href="#i-sliders"/></svg> จัดการ</button>
+                <button class="btn ghost" id="btn-reset-defaults" type="button">รีเซ็ตค่าเริ่มต้น</button>
               </div>
             </div>
-            <div id="pinned-grid" class="pin-row"></div>
-          </section>
+          </div>
+
+          <!-- Pane 2: Privacy (PDPA) -->
+          <div class="set-pane" id="pane-privacy">
+            <div class="card set-card">
+              <h3>ข้อมูลที่เก็บในเครื่องนี้</h3>
+              <ul class="data-list">
+                <li><svg class="ic sm"><use href="#i-pin"/></svg><div><div class="t">ปักหมุดและคิว</div><div class="d">ช่อง YouTube ช่องทีวี และรายการคิวในเบราว์เซอร์นี้</div></div></li>
+                <li><svg class="ic sm"><use href="#i-display"/></svg><div><div class="t">การตั้งค่าและภาษา</div><div class="d">ธีม ภาษา ขนาดตัวอักษร และบันทึกข้อตกลง</div></div></li>
+                <li><svg class="ic sm"><use href="#i-shield"/></svg><div><div class="t">รายงานข้อผิดพลาดไม่ระบุตัวตน</div><div class="d">ส่งรหัสเครื่องสุ่มเมื่อเกิดปัญหา ไม่ส่งชื่อ อีเมล หรือคำค้นหา</div></div></li>
+              </ul>
+            </div>
+
+            <div class="card set-card">
+              <h3>จัดการข้อมูลของคุณ</h3>
+              <button class="btn" id="btn-export-data" type="button" style="align-self:flex-start"><svg class="ic sm"><use href="#i-download"/></svg>ดาวน์โหลดข้อมูลของฉัน</button>
+              <div style="border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:10px">
+                <div class="st-d">ลบแล้วกู้คืนไม่ได้ ค่าปักหมุด คิว และข้อตกลงจะถูกลบออกจากเบราว์เซอร์นี้</div>
+                <button class="btn danger" id="btn-clear-data" type="button" style="align-self:flex-start">ล้างข้อมูลทั้งหมดในเครื่องนี้</button>
+              </div>
+              <a class="lnk" href="/legal" target="_blank" rel="noopener">อ่านนโยบายและเงื่อนไขที่ /legal<svg class="ic sm"><use href="#i-ext"/></svg></a>
+            </div>
+
+            <div class="card set-card span2">
+              <h3>การยอมรับข้อตกลงของเครื่องนี้</h3>
+              <div id="consent-record-box"></div>
+            </div>
+          </div>
+
+          <!-- Pane 3: Report Issue -->
+          <div class="set-pane report-pane" id="pane-report">
+            <div class="card set-card">
+              <div class="rp-form">
+                <h3>แจ้งปัญหา / เสนอฟีเจอร์</h3>
+                <div class="lbl">เรื่องอะไร</div>
+                <div class="chips tight" id="rp-cats" role="group" aria-label="หมวดเรื่อง">
+                  <button class="chip" type="button" data-cat="play_error" aria-pressed="false">เล่นไม่ได้</button>
+                  <button class="chip" type="button" data-cat="av_error" aria-pressed="true">ภาพ/เสียง</button>
+                  <button class="chip" type="button" data-cat="tv_error" aria-pressed="false">ทีวีสด</button>
+                  <button class="chip" type="button" data-cat="search_error" aria-pressed="false">ค้นหา</button>
+                  <button class="chip" type="button" data-cat="feature" aria-pressed="false">เสนอฟีเจอร์</button>
+                </div>
+                <label class="lbl" for="rp-text">เล่าสั้น ๆ <span class="hint" id="rp-count" style="font-variant-numeric:tabular-nums">0 / 500</span></label>
+                <textarea class="field" id="rp-text" maxlength="500" placeholder="เช่น ช่อง 3 HD ภาพค้างหลังเปลี่ยนช่อง"></textarea>
+                <label class="lbl" for="rp-contact">ให้ติดต่อกลับ <span class="hint">ไม่บังคับ</span></label>
+                <input class="field" id="rp-contact" type="text" placeholder="อีเมลหรือ LINE ID">
+                <div class="row-actions">
+                  <button class="btn primary lg" id="rp-submit" type="button" style="min-width:160px">ส่ง</button>
+                  <button class="btn ghost" id="rp-cancel" type="button">ยกเลิก</button>
+                </div>
+              </div>
+              <div class="rp-done">
+                <h3>ส่งให้ทีมแล้ว</h3>
+                <div class="st-d">เก็บเลขนี้ไว้ถ้าต้องถามเรื่องนี้อีก</div>
+                <div class="ticket" id="rp-ticket-code">BP-000000-0000</div>
+                <div class="row-actions">
+                  <button class="btn primary" id="rp-back-set" type="button">กลับไปตั้งค่า</button>
+                  <button class="btn ghost" id="rp-new" type="button">แจ้งเรื่องใหม่</button>
+                </div>
+              </div>
+            </div>
+            <div class="card set-card">
+              <h3><svg class="ic sm"><use href="#i-info"/></svg>แนบให้ทีมอัตโนมัติ</h3>
+              <ul class="attach">
+                <li><span>หน้าจอและเบราว์เซอร์</span><span id="rp-att-screen">-</span></li>
+                <li><span>รุ่นแอป</span><span>2.1.0 (Phase 1)</span></li>
+                <li><span>รหัสคำขอล่าสุด</span><span id="rp-att-req">-</span></li>
+              </ul>
+              <div class="hint" style="line-height:1.6">ไม่แนบชื่อ อีเมล ตำแหน่ง หรือคำที่คุณค้นหา</div>
+            </div>
+          </div>
+
+          <!-- Pane 4: About -->
+          <div class="set-pane" id="pane-about">
+            <div class="card set-card span2">
+              <h3>เกี่ยวกับ BlipPlay</h3>
+              <div class="st-d">BlipPlay รุ่น 2.1.0 (Phase 1 — ฟรีทั้งหมดในเบราว์เซอร์รถ) · YouTube, เพลงและวิทยุออนไลน์, ฟรีทีวีไทย 15 ช่อง</div>
+              <div class="set-row">
+                <div class="hint"><svg class="ic sm" style="vertical-align:middle;margin-right:6px"><use href="#i-car"/></svg>ขณะขับ ให้ผู้โดยสารเป็นคนเลือกคลิป</div>
+                <div class="row-actions">
+                  <a class="lnk" href="/legal" target="_blank" rel="noopener">อ่านนโยบายและเงื่อนไขที่ /legal<svg class="ic sm"><use href="#i-ext"/></svg></a>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+      </section>
     </main>
 
-    <!-- VIEW: DEDICATED BLIP MUSIC & RADIO DECK (Matched to car-05-music.png) -->
-    <section id="view-music" class="music-view hidden" aria-label="เพลงและวิทยุ">
-      <div class="music-layout">
-        <div class="music-now-card">
-          <div class="music-cover">
-            <div class="music-cover-top">
-              <span id="music-now-badge" class="tag tag-music-live">AUDIO LIVE</span>
-              <div id="music-eq" class="music-eq" aria-hidden="true">
-                <span></span><span></span><span></span><span></span><span></span>
-              </div>
-            </div>
-            <div>
-              <div id="music-now-title" class="music-now-title">เลือกเพลงหรือสถานีวิทยุ</div>
-              <div id="music-now-sub" class="music-now-sub">BlipPlay Audio Engine</div>
-            </div>
-          </div>
-
-          <div class="music-controls">
-            <button id="music-prev" class="round-ctrl" type="button" title="ก่อนหน้า"><svg class="ic"><use href="#i-prev"/></svg></button>
-            <button id="music-play" class="round-ctrl play" type="button" title="เล่น / หยุด"><svg class="ic ic-lg"><use id="music-play-icon" href="#i-play"/></svg></button>
-            <button id="music-next" class="round-ctrl" type="button" title="ถัดไป"><svg class="ic"><use href="#i-next"/></svg></button>
-          </div>
-
-          <div class="music-foot-bar">
-            <button id="btn-music-dim" class="btn btn-sm btn-ghost" type="button">โหมดจอมืดขับรถ</button>
-            <button id="btn-music-video" class="btn btn-sm hidden" type="button">เปิดดูวิดีโอเต็มจอ</button>
-          </div>
-        </div>
-
-        <div class="music-right">
-          <div class="section-head" style="margin:0;">
-            <div>
-              <h2 class="section-title" style="font-size:var(--text-lg);">เพลงและวิทยุ</h2>
-              <div class="hint" style="margin-top:2px;">สลับไปหน้าอื่นได้ เพลงยังเล่นต่อในแถบล่าง</div>
-            </div>
-            <button id="btn-music-add" class="btn btn-sm" type="button"><svg class="ic ic-sm"><use href="#i-plus"/></svg> เพิ่มสถานี</button>
-          </div>
-          <div id="music-cats" class="chips">
-            <button class="chip active" type="button" aria-pressed="true" data-cat="all">ทั้งหมด</button>
-            <button class="chip" type="button" aria-pressed="false" data-cat="radio">วิทยุสด</button>
-            <button class="chip" type="button" aria-pressed="false" data-cat="drive">ขับรถ / Lo-Fi</button>
-            <button class="chip" type="button" aria-pressed="false" data-cat="yt">เพลงจาก YouTube</button>
-          </div>
-          <div id="music-track-list" class="music-track-list"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- VIEW: DEDICATED LIVE TV ZAPPER (Matched to car-06-tv.png) -->
-    <section id="view-tv" class="tv-view hidden" aria-label="ทีวีสด">
-      <aside class="tv-guide">
-        <div class="tv-guide-head">
-          <div class="tv-guide-top">
-            <h2 class="section-title" style="font-size:var(--text-lg);">ทีวีสด</h2>
-            <span id="tv-guide-count" class="hint">ฟรีทีวีไทย 15 ช่อง</span>
-          </div>
-          <div id="tv-cats" class="tv-cats" role="tablist">
-            <button class="tv-cat active" type="button" role="tab" aria-selected="true" data-tv-cat="all">ทั้งหมด</button>
-            <button class="tv-cat" type="button" role="tab" aria-selected="false" data-tv-cat="news">ข่าว</button>
-            <button class="tv-cat" type="button" role="tab" aria-selected="false" data-tv-cat="ent">บันเทิง</button>
-            <button class="tv-cat" type="button" role="tab" aria-selected="false" data-tv-cat="general">ทั่วไป</button>
-          </div>
-          <div class="inline-form">
-            <input id="tv-filter-input" class="input" style="min-height:40px;" type="search" aria-label="ค้นหาชื่อช่องทีวี" placeholder="ค้นหาชื่อช่องทีวี">
-            <button id="btn-tv-add" class="icon-btn" style="width:40px;height:40px;" type="button" title="เพิ่มช่องทีวี"><svg class="ic ic-sm"><use href="#i-plus"/></svg></button>
-          </div>
-        </div>
-        <div id="tv-channel-list" class="tv-list"></div>
-      </aside>
-      <div class="tv-stage-wrap">
-        <div id="tv-stage-mount" class="tv-stage-box">
-          <div id="tv-empty-hint" class="empty" style="border:0;">แตะเลือกช่องทีวีด้านซ้ายเพื่อเริ่มรับชมสด</div>
-        </div>
-        <div class="tv-zapper">
-          <div class="tv-zapper-group">
-            <button id="btn-tv-prev" class="btn btn-sm" type="button">‹ ช่องก่อนหน้า</button>
-            <button id="btn-tv-play" class="btn btn-sm" type="button" title="เล่น / หยุด"><svg class="ic ic-sm"><use id="tv-play-icon" href="#i-pause"/></svg></button>
-            <button id="btn-tv-next" class="btn btn-sm" type="button">ช่องถัดไป ›</button>
-          </div>
-          <div class="tv-zapper-group">
-            <button id="btn-tv-load-thai" class="btn btn-sm btn-ghost" type="button">อัปเดตฟรีทีวี</button>
-            <button id="btn-tv-import" class="btn btn-sm btn-ghost" type="button">+ .m3u</button>
-            <button id="btn-tv-report" class="btn btn-sm btn-ghost" type="button"><svg class="ic ic-sm"><use href="#i-flag"/></svg> แจ้งช่องเสีย</button>
-            <button id="btn-tv-fullscreen" class="btn btn-primary btn-sm" type="button"><svg class="ic ic-sm"><use href="#i-expand"/></svg> เต็มจอ</button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- VIEW: STREAMING THEATER & WEB APPS (Matched to car-07-theater.png) -->
-    <section id="view-theater" class="theater-view hidden" aria-label="โรงหนังและเว็บแอป">
-      <div class="theater-inner">
-        <div class="section-head">
-          <div>
-            <h2 class="section-title" style="font-size:var(--text-lg);">โรงหนังและเว็บแอป</h2>
-            <p class="hint" style="margin-top:2px;">เว็บที่ฝังได้เปิดในจอนี้ เสียงคุมจากแถบล่าง</p>
-          </div>
-          <button id="btn-theater-add" class="btn btn-primary btn-sm" type="button"><svg class="ic ic-sm"><use href="#i-plus"/></svg> เพิ่มเว็บแอป</button>
-        </div>
-        <div class="drm-note">
-          <svg class="ic ic-sm"><use href="#i-info"/></svg>
-          <span>Netflix, Disney+ และ Prime Video เปิดในแท็บใหม่ของเบราว์เซอร์รถ เพราะระบบป้องกันลิขสิทธิ์ (DRM) ไม่ยอมให้เล่นในหน้าเว็บอื่น</span>
-        </div>
-        <div id="theater-grid" class="theater-grid"></div>
-      </div>
-    </section>
-
-    <!-- VIEW: EMBEDDED WEB APP FRAME (Matched to car-14-webapp.png) -->
-    <section id="view-webapp" class="webapp-view hidden" aria-label="เว็บแอปในกรอบ BlipPlay">
-      <div class="webapp-bar">
-        <span id="webapp-ico" class="webapp-ico">W</span>
-        <div class="webapp-meta">
-          <div id="webapp-title" class="webapp-title">Web App</div>
-          <div id="webapp-sub" class="webapp-sub">เว็บแอปในกรอบ BlipPlay · เสียงเพลงยังเล่นต่อจากแถบล่าง</div>
-        </div>
-        <button id="btn-webapp-reload" class="icon-btn" style="width:40px;height:40px;" type="button" title="โหลดใหม่"><svg class="ic ic-sm"><use href="#i-reload"/></svg></button>
-        <button id="btn-webapp-external" class="btn btn-sm" type="button"><svg class="ic ic-sm"><use href="#i-external"/></svg> เปิดในแท็บใหม่</button>
-        <button id="btn-webapp-close" class="icon-btn" style="width:40px;height:40px;" type="button" title="ปิด"><svg class="ic ic-sm"><use href="#i-x"/></svg></button>
-      </div>
-      <div id="webapp-stage" class="webapp-stage"></div>
-    </section>
-
-    <!-- VIEW: VIDEO / YOUTUBE / WEB PLAYER STAGE (Matched to car-04-player.png) -->
-    <section id="view-player" class="player hidden">
-      <div id="player-layout" class="player-layout">
-        <div class="stage-column">
-          <div class="stage" id="main-stage-host">
-            <div id="iframe-host" class="stage-frame hidden"></div>
-            <video id="video-player" class="stage-video hidden" playsinline></video>
-            <span id="live-badge" class="live-badge hidden">LIVE</span>
-
-            <div id="stage-state" class="stage-state hidden">
-              <h2 data-state-title></h2>
-              <p data-state-desc></p>
-              <div class="row-actions">
-                <button data-state-retry class="btn hidden" type="button">ลองใหม่</button>
-                <button data-state-open class="btn btn-primary hidden" type="button">เปิดในแท็บใหม่</button>
-                <button id="btn-stage-report" class="btn" type="button">แจ้งปัญหานี้</button>
-                <button data-state-home class="btn" type="button">กลับหน้าหลัก</button>
-              </div>
-            </div>
-
-            <div id="iframe-banner" class="stage-banner hidden">
-              <span data-banner-text></span>
-              <button data-banner-open class="btn btn-sm" type="button">แท็บใหม่</button>
-              <button data-banner-close class="icon-btn" type="button" title="ซ่อน"><svg class="ic ic-sm"><use href="#i-x"/></svg></button>
-            </div>
-          </div>
-
-          <div id="video-hud" class="hud-unified hidden">
-            <div class="hud-progress-row">
-              <span id="hud-time-cur" class="hud-time">0:00</span>
-              <input id="hud-seek" class="hud-seek" type="range" min="0" max="1000" value="0" aria-label="ตำแหน่งเวลาวิดีโอ">
-              <span id="hud-live-indicator" class="hud-live-tag hidden"><span class="hud-live-dot"></span>ถ่ายทอดสด LIVE</span>
-              <span id="hud-time-dur" class="hud-time">0:00</span>
-            </div>
-            <div class="hud-controls-row">
-              <div class="hud-group">
-                <button id="hud-prev" class="icon-btn" type="button" title="รายการก่อนหน้า"><svg class="ic ic-sm"><use href="#i-prev"/></svg></button>
-                <button id="hud-back10" class="hud-btn" type="button" title="ย้อน 10 วินาที"><svg class="ic ic-sm"><use href="#i-rewind"/></svg>10</button>
-                <button id="hud-play" class="hud-play-primary" type="button" title="เล่น / หยุด"><svg class="ic"><use id="hud-play-icon" href="#i-pause"/></svg></button>
-                <button id="hud-fwd10" class="hud-btn" type="button" title="ข้าม 10 วินาที"><svg class="ic ic-sm"><use href="#i-forward"/></svg>10</button>
-                <button id="hud-next" class="icon-btn" type="button" title="รายการถัดไป"><svg class="ic ic-sm"><use href="#i-next"/></svg></button>
-              </div>
-              <div class="hud-group">
-                <button id="hud-speed" class="btn btn-sm hud-speed-btn" type="button" title="ความเร็วในการเล่น">1x</button>
-                <button id="hud-mute" class="icon-btn" type="button" title="เปิด / ปิดเสียง"><svg class="ic ic-sm"><use id="hud-mute-icon" href="#i-volume"/></svg></button>
-                <input id="hud-volume" class="hud-vol-slider" type="range" min="0" max="100" value="100" aria-label="ระดับเสียง">
-                <button id="hud-fullscreen" class="btn btn-primary btn-sm" type="button" title="เต็มจอ"><svg class="ic ic-sm"><use href="#i-expand"/></svg> เต็มจอ</button>
-              </div>
-            </div>
-          </div>
-
-          <div class="now-bar" id="player-now-bar">
-            <div class="now-bar-info">
-              <div id="now-bar-title" class="now-bar-title">-</div>
-              <div id="now-bar-sub" class="now-bar-sub">BlipPlay Engine</div>
-            </div>
-            <div class="row-actions">
-              <button id="btn-player-report" class="btn btn-sm btn-ghost" type="button"><svg class="ic ic-sm"><use href="#i-flag"/></svg> แจ้งปัญหา</button>
-              <button id="btn-player-fs" class="btn btn-primary btn-sm" type="button"><svg class="ic ic-sm"><use href="#i-expand"/></svg> เต็มจอ</button>
-            </div>
-          </div>
-        </div>
-
-        <aside class="drawer" aria-label="รายการถัดไป">
-          <div class="drawer-head">
-            <div>
-              <span id="drawer-title" class="section-title">ถัดไป</span>
-              <span id="drawer-count" class="count">0</span>
-            </div>
-            <button id="btn-drawer-add" class="icon-btn" style="width:38px;height:38px;" type="button" title="เพิ่มช่อง"><svg class="ic ic-sm"><use href="#i-plus"/></svg></button>
-          </div>
-          <div class="drawer-search">
-            <input id="drawer-filter-input" class="input" style="min-height:40px;" type="search" aria-label="กรองชื่อช่อง" placeholder="กรองรายการในคิว">
-          </div>
-          <div id="drawer-list" class="drawer-list"></div>
-        </aside>
-      </div>
-    </section>
-
-    <!-- VIEW: FULL-VIEWPORT SETTINGS & ACCOUNT (Matched to car-08/12/15/16/17; ZERO .env API key fields!) -->
-    <section id="view-settings" class="settings-view hidden" aria-label="ตั้งค่าและบัญชี">
-      <nav class="set-nav" id="settings-nav" role="tablist">
-        <button class="set-link" type="button" role="tab" aria-selected="true" data-set-tab="account"><svg class="ic ic-sm"><use href="#i-user"/></svg>บัญชีและแผน</button>
-        <button class="set-link" type="button" role="tab" aria-selected="false" data-set-tab="display"><svg class="ic ic-sm"><use href="#i-display"/></svg>หน้าจอและเสียง</button>
-        <button class="set-link" type="button" role="tab" aria-selected="false" data-set-tab="devices"><svg class="ic ic-sm"><use href="#i-phone"/></svg>มือถือที่เชื่อมไว้</button>
-        <button class="set-link" type="button" role="tab" aria-selected="false" data-set-tab="privacy"><svg class="ic ic-sm"><use href="#i-shield"/></svg>ข้อมูลส่วนตัว (PDPA)</button>
-        <button class="set-link" type="button" role="tab" aria-selected="false" data-set-tab="report"><svg class="ic ic-sm"><use href="#i-flag"/></svg>แจ้งปัญหา</button>
-        <button class="set-link" type="button" role="tab" aria-selected="false" data-set-tab="about"><svg class="ic ic-sm"><use href="#i-info"/></svg>เกี่ยวกับ BlipPlay</button>
-      </nav>
-
-      <div class="set-body" id="settings-cards">
-        <!-- Card 1: Plan & Account (visible on 'account') -->
-        <div class="card set-card" data-set-panels="account">
-          <h3><span>แผนของคุณ</span><span id="settings-plan-badge" class="plan-pill">Free</span></h3>
-          <div class="plan-big">
-            <b id="settings-plan-title">Free</b>
-            <span class="hint" id="settings-plan-desc">มีการ์ดผู้สนับสนุน 1 ใบที่หน้าหลัก</span>
-          </div>
-          <p class="hint" style="line-height:1.55;">Lite 69 บาท/เดือน ไม่มีการ์ดผู้สนับสนุน · Pro 129 บาท ส่งคลิปจากมือถือขึ้นจอได้ จ่ายเงินบนมือถือ ไม่ต้องพิมพ์บัตรบนจอรถ</p>
-          <div class="row-actions">
-            <button id="btn-settings-qr" class="btn btn-primary" type="button"><svg class="ic ic-sm"><use href="#i-qr"/></svg> ทดลอง Pro ฟรี 7 วัน</button>
-            <button id="btn-yt-browser-login" class="btn" type="button"><svg class="ic ic-sm"><use href="#i-external"/></svg> YouTube Premium</button>
-          </div>
-        </div>
-
-        <!-- Card 2: Playback & Privacy Toggles (visible on 'account' & 'display') -->
-        <div class="card set-card" data-set-panels="account display">
-          <h3>การเล่นและความเป็นส่วนตัว</h3>
-          <div class="set-row">
-            <div>
-              <div class="l">เล่นทันทีเมื่อเลือกช่อง</div>
-              <div class="d">เริ่มเล่นวิดีโอหรือทีวีสดอัตโนมัติ</div>
-            </div>
-            <label class="switch-wrap"><input id="set-autoplay" type="checkbox"><span class="switch-track"></span></label>
-          </div>
-          <div class="set-row">
-            <div>
-              <div class="l">ส่งสตรีมทีวีสด (.m3u8) ผ่าน Proxy อัตโนมัติ</div>
-              <div class="d">ช่วยแก้ปัญหาช่องทีวีที่ติด Cross-Origin Resource Sharing (CORS)</div>
-            </div>
-            <label class="switch-wrap"><input id="set-cors-proxy" type="checkbox"><span class="switch-track"></span></label>
-          </div>
-          <div class="set-row">
-            <div>
-              <div class="l">ใช้ youtube-nocookie.com</div>
-              <div class="d">ลดคุกกี้ติดตาม (ปิดไว้หากต้องการใช้สิทธิ์ YouTube Premium)</div>
-            </div>
-            <label class="switch-wrap"><input id="set-nocookie" type="checkbox"><span class="switch-track"></span></label>
-          </div>
-        </div>
-
-        <!-- Card 3: Display & Audio (visible on 'account' & 'display') -->
-        <div class="card set-card" data-set-panels="account display">
-          <h3>หน้าจอและเสียง</h3>
-          <div class="set-row">
-            <div class="l">โหมดจอ</div>
-            <div class="seg-sm" id="set-theme-seg" role="group" aria-label="เลือกโหมดจอ">
-              <button type="button" data-set-theme="auto" aria-pressed="true">อัตโนมัติ</button>
-              <button type="button" data-set-theme="light" aria-pressed="false">กลางวัน</button>
-              <button type="button" data-set-theme="dark" aria-pressed="false">กลางคืน</button>
-            </div>
-          </div>
-          <div class="set-row">
-            <div class="l">สีปุ่มหลัก</div>
-            <div class="seg-sm" id="set-accent-seg" role="group" aria-label="เลือกสีปุ่มหลัก">
-              <button type="button" data-set-accent="red" aria-pressed="true">แดง</button>
-              <button type="button" data-set-accent="blue" aria-pressed="false">น้ำเงิน</button>
-              <button type="button" data-set-accent="white" aria-pressed="false">ขาว</button>
-            </div>
-          </div>
-          <div class="set-row">
-            <div class="l">ขนาดตัวอักษร</div>
-            <div class="seg-sm" id="set-font-seg" role="group" aria-label="เลือกขนาดตัวอักษร">
-              <button type="button" data-set-font="normal" aria-pressed="true">ปกติ</button>
-              <button type="button" data-set-font="large" aria-pressed="false">ใหญ่</button>
-            </div>
-          </div>
-          <div class="set-row">
-            <div>
-              <div class="l">กันจอดับขณะเล่น</div>
-              <div class="d">ใช้ Screen Wake Lock ของเบราว์เซอร์</div>
-            </div>
-            <label class="switch-wrap"><input id="set-wake" type="checkbox"><span class="switch-track"></span></label>
-          </div>
-        </div>
-
-        <!-- Card 4: Paired Mobile Devices (visible on 'account' & 'devices') -->
-        <div class="card set-card" data-set-panels="account devices">
-          <h3><span>มือถือที่เชื่อมไว้</span><span id="settings-sync-status" class="tag">ยังไม่เชื่อมต่อ</span></h3>
-          <div class="device-row">
-            <div>
-              <div class="l" id="settings-device-title">ยังไม่ได้เชื่อมมือถือ</div>
-              <div class="d" id="settings-device-sub">สแกน QR เพื่อส่งลิงก์จากมือถือและซิงก์ช่องขึ้นจอรถ (จำเซสชัน 90 วันแบบไม่เก็บรหัสผ่าน)</div>
-            </div>
-          </div>
-          <button id="btn-settings-qr-2" class="btn" type="button" style="width:100%;"><svg class="ic ic-sm"><use href="#i-qr"/></svg> เชื่อมมือถืออีกเครื่อง</button>
-        </div>
-
-        <!-- PDPA Card 1: What we collect (car-15-privacy.png) -->
-        <div class="card set-card hidden" data-set-panels="privacy">
-          <h3>ข้อมูลที่เราเก็บ</h3>
-          <div class="pdpa-item">
-            <svg class="ic ic-sm"><use href="#i-user"/></svg>
-            <div><div class="l">อีเมล</div><div class="d">ใช้เข้าสู่ระบบซิงก์และส่งใบเสร็จ (ไม่เก็บรหัสผ่าน)</div></div>
-          </div>
-          <div class="pdpa-item">
-            <svg class="ic ic-sm"><use href="#i-user"/></svg>
-            <div><div class="l">ชื่อที่แสดง</div><div class="d">ที่คุณตั้งเอง เช่น "คุณต้น"</div></div>
-          </div>
-          <div class="pdpa-item">
-            <svg class="ic ic-sm"><use href="#i-pin"/></svg>
-            <div><div class="l">ของที่ปักหมุดไว้</div><div class="d">ช่อง YouTube ช่องทีวี และเว็บที่ใช้บ่อย</div></div>
-          </div>
-          <div class="pdpa-item">
-            <svg class="ic ic-sm"><use href="#i-search"/></svg>
-            <div><div class="l">จำนวนครั้งที่ค้นหา</div><div class="d">นับเพื่อจำกัดโควตารายวัน คำค้นอยู่ในแคชชั่วคราว 10 นาที</div></div>
-          </div>
-        </div>
-
-        <!-- PDPA Card 2: Manage Your Data (car-15-privacy.png) -->
-        <div class="card set-card hidden" data-set-panels="privacy">
-          <h3>จัดการข้อมูลของคุณ</h3>
-          <button id="btn-pdpa-export" class="btn" type="button" style="width:fit-content;"><svg class="ic ic-sm"><use href="#i-external"/></svg> ดาวน์โหลดข้อมูลของฉัน</button>
-          <div style="border-top:1px solid var(--line);padding-top:14px;display:flex;flex-direction:column;gap:12px;">
-            <p class="hint">ลบแล้วกู้คืนไม่ได้ บัญชีและรายการซิงก์จะถูกลบออกจากระบบทันที</p>
-            <button id="btn-pdpa-delete-open" class="btn btn-warn-outline" type="button" style="width:fit-content;">ลบบัญชีและข้อมูลทั้งหมด</button>
-          </div>
-          <div style="padding-top:6px;">
-            <a class="link-btn" href="/legal" target="_blank" rel="noopener" style="text-decoration:underline;padding-left:0;">อ่านนโยบายและเงื่อนไขที่ /legal <svg class="ic ic-sm"><use href="#i-external"/></svg></a>
-          </div>
-        </div>
-
-        <!-- Inline Report Card 1: Form & Sent State (car-12-report.png & car-16-report-sent.png) -->
-        <div class="card set-card hidden" data-set-panels="report">
-          <div id="inline-report-form-wrap" style="display:flex;flex-direction:column;gap:14px;">
-            <h3>แจ้งปัญหา / เสนอฟีเจอร์</h3>
-            <div class="field">
-              <span>เรื่องอะไร</span>
-              <div id="inline-report-cats" class="chips">
-                <button class="chip active" type="button" aria-pressed="true" data-cat="video_error">เล่นไม่ได้</button>
-                <button class="chip" type="button" aria-pressed="false" data-cat="video_error">ภาพ/เสียง</button>
-                <button class="chip" type="button" aria-pressed="false" data-cat="tv_error">ทีวีสด</button>
-                <button class="chip" type="button" aria-pressed="false" data-cat="auth_sync">ค้นหา / ซิงก์</button>
-                <button class="chip" type="button" aria-pressed="false" data-cat="feature">เสนอฟีเจอร์</button>
-              </div>
-            </div>
-            <label class="field">
-              <span style="display:flex;justify-content:space-between;"><span>เล่าสั้น ๆ</span><span id="inline-report-count" class="hint">0 / 500</span></span>
-              <textarea id="inline-report-msg" class="input textarea" maxlength="500" placeholder="เช่น ช่อง 3 HD ภาพค้างหลังเปลี่ยนช่อง"></textarea>
-            </label>
-            <label class="field">
-              <span style="display:flex;justify-content:space-between;"><span>ให้ติดต่อกลับ</span><span class="hint">ไม่บังคับ</span></span>
-              <input id="inline-report-contact" class="input" type="text" placeholder="อีเมลหรือ LINE ID">
-            </label>
-            <div class="row-actions">
-              <button id="btn-inline-report-submit" class="btn btn-primary" type="button" style="min-width:110px;">ส่ง</button>
-              <button id="btn-inline-report-cancel" class="btn btn-ghost" type="button">ยกเลิก</button>
-            </div>
-          </div>
-
-          <div id="inline-report-sent-wrap" class="hidden" style="display:flex;flex-direction:column;gap:16px;">
-            <h3>ส่งให้ทีมแล้ว</h3>
-            <p class="hint">เก็บเลขนี้ไว้ถ้าต้องถามเรื่องนี้อีก</p>
-            <div class="report-ticket-box">
-              <span id="inline-report-ticket-code">BP-000000-0000</span>
-            </div>
-            <div class="row-actions">
-              <button id="btn-inline-report-back" class="btn btn-primary" type="button">กลับไปตั้งค่า</button>
-              <button id="btn-inline-report-new" class="btn btn-ghost" type="button">แจ้งเรื่องใหม่</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- Inline Report Card 2: Auto-attached diagnostics (car-12-report.png) -->
-        <div class="card set-card hidden" data-set-panels="report">
-          <h3><span style="display:inline-flex;align-items:center;gap:8px;"><svg class="ic ic-sm"><use href="#i-info"/></svg> แนบให้ทีมอัตโนมัติ</span></h3>
-          <div id="inline-report-diag" class="kv"></div>
-          <p class="hint">ไม่แนบชื่อ อีเมล ตำแหน่ง หรือคำที่คุณค้นหา</p>
-        </div>
-
-        <!-- About & Server (.env) Card (visible on 'about') -->
-        <div class="card set-card span2 hidden" data-set-panels="about">
-          <h3><span>เกี่ยวกับ BlipPlay และสถานะเซิร์ฟเวอร์ (.env)</span><span id="diag-https-pill" class="tag">-</span></h3>
-          <p class="hint">BlipPlay v2.0.0 · คีย์ Application Programming Interface (API) ทั้งหมดเก็บอย่างปลอดภัยในตัวแปรสภาพแวดล้อม (.env) ฝั่งเซิร์ฟเวอร์เท่านั้น</p>
-          <div class="row-actions">
-            <span id="status-yt-key" class="tag">กำลังตรวจ...</span>
-            <span id="status-brave-key" class="tag">-</span>
-            <button id="btn-test-search" class="btn btn-sm" type="button">ทดสอบการค้นหา</button>
-            <span id="test-search-result" class="hint"></span>
-          </div>
-          <div id="diag-kv-list" class="kv"></div>
-          <div class="row-actions">
-            <button id="btn-show-welcome" class="btn btn-sm" type="button">ดูหน้าเปิดครั้งแรก</button>
-            <button id="btn-copy-url" class="btn btn-sm" type="button">คัดลอกลิงก์เว็บนี้</button>
-            <a class="btn btn-sm" href="/admin" target="_blank" rel="noopener" style="text-decoration:none;">Admin Overview</a>
-            <a class="btn btn-sm" href="/legal" target="_blank" rel="noopener" style="text-decoration:none;">นโยบายความเป็นส่วนตัว (PDPA)</a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- PERSISTENT BOTTOM COCKPIT DOCK (76px, Matched to Mockup v2) -->
-    <nav class="dock" aria-label="แถบสลับแอป">
-      <button id="btn-brand-home" class="brand" type="button" title="BlipPlay หน้าหลัก">
-        <svg viewBox="0 0 48 48" width="32" height="32" fill="none" aria-hidden="true">
-          <path class="brand-b" fill-rule="evenodd" clip-rule="evenodd" d="M11 8C11 6.895 11.895 6 13 6H17.5C18.605 6 19.5 6.895 19.5 8V18.4C21.2 16.9 23.5 16 26.2 16C33 16 38 21.1 38 28.5C38 35.9 33 41 26.2 41C18.5 41 11 35.5 11 26.5V8ZM25.4 23.2C22.2 23.2 19.8 25.4 19.8 28.5C19.8 31.6 22.2 33.8 25.4 33.8C28.5 33.8 30.8 31.6 30.8 28.5C30.8 25.4 28.5 23.2 25.4 23.2Z"/>
-          <circle class="brand-dot" cx="35.5" cy="10.5" r="4.8"/>
-        </svg>
-        <span class="brand-wordmark dock-brand-text"><strong class="brand-blip">Blip</strong><span class="brand-play">Play</span></span>
-        <span id="dock-plan-badge" class="plan-pill">Free</span>
+    <!-- BOTTOM DOCK (76px) -->
+    <nav class="dock" aria-label="สลับแอป">
+      <button class="dock-brand" id="dock-home-brand" type="button" aria-label="BlipPlay หน้าหลัก">
+        <svg viewBox="0 0 48 48" fill="none"><path fill-rule="evenodd" clip-rule="evenodd" d="M11 8C11 6.895 11.895 6 13 6H17.5C18.605 6 19.5 6.895 19.5 8V18.4C21.2 16.9 23.5 16 26.2 16C33 16 38 21.1 38 28.5C38 35.9 33 41 26.2 41C18.5 41 11 35.5 11 26.5V8ZM25.4 23.2C22.2 23.2 19.8 25.4 19.8 28.5C19.8 31.6 22.2 33.8 25.4 33.8C28.5 33.8 30.8 31.6 30.8 28.5C30.8 25.4 28.5 23.2 25.4 23.2Z" fill="#E52222"/><circle cx="35.5" cy="10.5" r="4.8" fill="var(--brand-dot)"/></svg>
+        <span><span class="blip">Blip</span><span class="play">Play</span></span>
       </button>
 
       <div class="dock-apps">
-        <button class="dock-btn active" type="button" data-app="home"><svg class="ic"><use href="#i-home"/></svg><span>หน้าหลัก</span></button>
-        <button class="dock-btn" type="button" data-app="music"><svg class="ic"><use href="#i-music"/></svg><span>เพลง</span></button>
-        <button class="dock-btn" type="button" data-app="youtube"><svg class="ic"><use href="#i-yt"/></svg><span>YouTube</span></button>
-        <button class="dock-btn" type="button" data-app="tv"><svg class="ic"><use href="#i-tv"/></svg><span>ทีวีสด</span></button>
-        <button class="dock-btn" type="button" data-app="theater"><svg class="ic"><use href="#i-film"/></svg><span>โรงหนังและเว็บ</span></button>
+        <button class="dock-item" type="button" data-app="home" aria-current="true"><svg class="ic"><use href="#i-home"/></svg>หน้าหลัก</button>
+        <button class="dock-item" type="button" data-app="music" aria-current="false"><svg class="ic"><use href="#i-music"/></svg>เพลง</button>
+        <button class="dock-item" type="button" data-app="youtube" aria-current="false"><svg class="ic"><use href="#i-yt"/></svg>YouTube</button>
+        <button class="dock-item" type="button" data-app="tv" aria-current="false"><svg class="ic"><use href="#i-tv"/></svg>ทีวีสด</button>
+        <button class="dock-item" type="button" data-app="theater" aria-current="false"><svg class="ic"><use href="#i-film"/></svg>โรงหนัง</button>
       </div>
 
       <div class="dock-right">
-        <!-- Mini HUD shown when browsing Home / YouTube / Theater / Settings -->
-        <div id="dock-mini" class="dock-mini hidden" aria-label="Mini HUD Player">
-          <div id="dock-mini-art" class="dock-mini-art">BP</div>
-          <button id="dock-mini-expand" class="dock-mini-text" type="button" title="ขยายเครื่องเล่น">
-            <div id="dock-mini-title" class="dock-mini-title">-</div>
-            <div id="dock-mini-sub" class="dock-mini-sub">แตะเพื่อเล่นต่อ</div>
-          </button>
-          <div class="dock-mini-actions">
-            <button id="dock-mini-play" class="mini-ctrl" type="button" title="เล่น / หยุด"><svg class="ic ic-sm"><use id="dock-mini-play-icon" href="#i-play"/></svg></button>
-            <button id="dock-mini-next" class="mini-ctrl" type="button" title="ถัดไป"><svg class="ic ic-sm"><use href="#i-next"/></svg></button>
-          </div>
+        <div class="mini" id="dock-mini" role="button" tabindex="0" title="เปิดหน้าเพลง">
+          <span class="mini-art" id="mini-art"></span>
+          <span class="mini-info">
+            <div class="mini-t" id="mini-t">Lo-Fi Night Drive Bangkok</div>
+            <div class="mini-s" id="mini-s">เพลง · เล่นอยู่เบื้องหลัง</div>
+          </span>
+          <button class="mini-btn" id="mini-play-btn" type="button" title="หยุด" aria-label="เล่น / หยุด"><svg class="ic"><use id="mini-play-ic" href="#i-play"/></svg></button>
+          <button class="mini-btn" id="mini-next-btn" type="button" title="ถัดไป" aria-label="ถัดไป" style="background:transparent"><svg class="ic"><use href="#i-next"/></svg></button>
         </div>
 
-        <!-- Dock Volume Slider shown when on Player / TV / Music -->
-        <div id="dock-vol" class="dock-vol hidden" aria-label="ระดับเสียงหลัก">
-          <button id="dock-vol-mute" class="icon-btn" style="width:38px;height:38px;" type="button" title="เปิด / ปิดเสียง"><svg class="ic ic-sm"><use id="dock-vol-icon" href="#i-volume"/></svg></button>
-          <input id="dock-vol-slider" class="dock-vol-slider" type="range" min="0" max="100" value="100" aria-label="ระดับเสียง">
-          <span id="dock-vol-pct">100%</span>
+        <div class="dock-vol" id="dock-vol">
+          <button class="vol-btn" id="dock-mute" type="button" title="ปิด / เปิดเสียง" aria-label="ปิด / เปิดเสียง" aria-pressed="false">
+            <svg class="ic sm"><use id="dock-mute-ic" href="#i-vol"/></svg>
+          </button>
+          <div class="vol-track" id="dock-vol-track" role="slider" tabindex="0" aria-label="ระดับเสียง" aria-valuemin="0" aria-valuemax="100" aria-valuenow="68">
+            <i></i><b data-v="68%"></b>
+          </div>
+          <span id="vol-pct">68%</span>
         </div>
       </div>
     </nav>
-  </div>
 
-  <!-- MODAL: ADD / EDIT ITEM -->
-  <div id="modal-item" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-item-title">
-    <div class="modal">
-      <div class="modal-head">
-        <h2 id="modal-item-title">เพิ่มแอปหรือช่อง</h2>
-        <button class="icon-btn" data-close-modal="modal-item" type="button" title="ปิด"><svg class="ic"><use href="#i-x"/></svg></button>
-      </div>
-      <form id="form-item">
-        <div class="modal-body">
-          <input type="hidden" id="item-id">
-          <label class="field"><span>ชื่อ</span><input id="item-name" class="input" type="text" required placeholder="เช่น ข่าวเช้า, Windy, Jellyfin"></label>
-          <label class="field"><span>ลิงก์</span><input id="item-url" class="input" type="text" required placeholder="YouTube, .m3u8, .mp3 หรือเว็บ"></label>
-          <label class="check"><input id="item-pinned" type="checkbox" checked><span>แสดงที่หน้าหลัก</span></label>
-          <details class="more">
-            <summary>ตัวเลือกเพิ่มเติม</summary>
-            <div class="more-body">
-              <div class="field-row">
-                <label class="field"><span>ประเภท</span>
-                  <select id="item-type" class="input">
-                    <option value="auto">ตรวจจับอัตโนมัติ</option>
-                    <option value="youtube">YouTube</option>
-                    <option value="hls">ทีวีสด / HLS (.m3u8)</option>
-                    <option value="audio">เพลง / วิทยุ (.mp3 / .aac)</option>
-                    <option value="video">ไฟล์วิดีโอ (.mp4)</option>
-                    <option value="twitch">Twitch</option>
-                    <option value="web">เว็บแอป</option>
-                  </select>
-                </label>
-                <label class="field"><span>เปิดแบบ</span>
-                  <select id="item-open-mode" class="input">
-                    <option value="embed">เล่นในจอ BlipPlay</option>
-                    <option value="newtab">แท็บใหม่</option>
-                  </select>
-                </label>
-              </div>
-              <label class="field"><span>หมวด</span><input id="item-group" class="input" type="text" value="ทั่วไป"></label>
-              <label class="field"><span>ลิงก์รูปไอคอน (https)</span><input id="item-icon" class="input" type="url" placeholder="https://.../logo.png"></label>
-            </div>
-          </details>
-          <p class="hint">Netflix, Disney+ และเว็บที่บล็อกการฝัง จะเปิดในแท็บใหม่ให้เอง</p>
-        </div>
-        <div class="modal-foot">
-          <button id="btn-delete-item" class="btn btn-danger hidden" type="button" style="margin-right:auto;">ลบรายการ</button>
-          <button class="btn" data-close-modal="modal-item" type="button">ยกเลิก</button>
-          <button class="btn btn-primary" type="submit">บันทึก</button>
-        </div>
-      </form>
-    </div>
-  </div>
-
-  <!-- MODAL: MANAGE + IPTV IMPORT + BACKUP -->
-  <div id="modal-manage" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-manage-title">
-    <div class="modal">
-      <div class="modal-head">
-        <h2 id="modal-manage-title">จัดการแอปและช่อง</h2>
-        <button class="icon-btn" data-close-modal="modal-manage" type="button" title="ปิด"><svg class="ic"><use href="#i-x"/></svg></button>
-      </div>
-      <div class="modal-body">
-        <div class="manage-head">
-          <p class="hint">แตะหมุดเพื่อเลือกว่าจะให้อะไรอยู่หน้าหลัก</p>
-          <button id="btn-manage-add" class="btn btn-primary btn-sm" type="button"><svg class="ic ic-sm"><use href="#i-plus"/></svg> เพิ่ม</button>
-        </div>
-        <div id="manage-list" class="manage-list"></div>
-
-        <details class="more" id="details-m3u">
-          <summary>นำเข้าช่องทีวีสด (.m3u)</summary>
-          <div class="more-body">
-            <div class="inline-form">
-              <input id="m3u-url-input" class="input" type="url" aria-label="URL เพลย์ลิสต์ IPTV" placeholder="https://.../playlist.m3u">
-              <button id="btn-import-m3u-url" class="btn btn-sm" type="button">ดึงช่อง</button>
-            </div>
-            <textarea id="m3u-text-input" class="input textarea" aria-label="ข้อความเพลย์ลิสต์ #EXTM3U" placeholder="หรือวางข้อความ #EXTM3U"></textarea>
-            <div><button id="btn-import-m3u-text" class="btn btn-sm" type="button">นำเข้าจากข้อความ</button></div>
-          </div>
-        </details>
-
-        <details class="more">
-          <summary>สำรองและรีเซ็ต</summary>
-          <div class="more-body row-actions">
-            <button id="btn-export-json" class="btn btn-sm" type="button">ส่งออก JSON</button>
-            <label class="btn btn-sm">นำเข้า JSON<input id="input-import-json" type="file" accept=".json,application/json" hidden></label>
-            <button id="btn-reset-defaults" class="btn btn-sm btn-danger" type="button">รีเซ็ตค่าเริ่มต้น</button>
-          </div>
-        </details>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL: QR SYNC (Matched to car-10-qr.png) -->
-  <div id="modal-qr" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-qr-title">
-    <div class="modal qr-modal-shell">
-      <div id="qr-pair-box" class="qr-grid">
-        <div class="qr-card">
-          <div id="qr-svg-fallback" style="width:186px;height:186px;display:grid;place-items:center;" aria-hidden="true">
-            <svg viewBox="0 0 180 180" width="180" height="180"><rect width="180" height="180" fill="#FFF"/><g fill="#0E0F11"><rect x="12" y="12" width="48" height="48" rx="6"/><rect x="20" y="20" width="32" height="32" rx="3" fill="#FFF"/><rect x="28" y="28" width="16" height="16" rx="2"/><rect x="120" y="12" width="48" height="48" rx="6"/><rect x="128" y="20" width="32" height="32" rx="3" fill="#FFF"/><rect x="136" y="28" width="16" height="16" rx="2"/><rect x="12" y="120" width="48" height="48" rx="6"/><rect x="20" y="128" width="32" height="32" rx="3" fill="#FFF"/><rect x="28" y="136" width="16" height="16" rx="2"/><rect x="74" y="16" width="12" height="12"/><rect x="94" y="24" width="14" height="14"/><rect x="74" y="44" width="24" height="12"/><rect x="16" y="74" width="16" height="12"/><rect x="44" y="74" width="14" height="24"/><rect x="120" y="74" width="24" height="12"/><rect x="152" y="74" width="14" height="24"/><rect x="74" y="120" width="16" height="16"/><rect x="104" y="114" width="14" height="24"/><rect x="132" y="120" width="24" height="14"/><rect x="74" y="148" width="36" height="14"/><rect x="120" y="148" width="18" height="18"/><rect x="148" y="148" width="18" height="18"/></g><rect x="76" y="76" width="28" height="28" rx="6" fill="#E52222"/></svg>
-          </div>
-          <img id="qr-code-img" class="qr-img hidden" alt="QR Code เชื่อมต่อจอรถ">
-          <div id="qr-code-digits" class="qr-digits">--- ---</div>
-          <div class="hint" style="color:#52525B;">รหัสใช้ได้ครั้งเดียว (5 นาที)</div>
-        </div>
-        <div style="display:flex;flex-direction:column;justify-content:space-between;gap:16px;">
-          <div>
-            <div class="hint">ไม่ต้องพิมพ์รหัสผ่านบนจอรถ</div>
-            <h2 id="modal-qr-title" style="font-size:var(--text-lg);margin-top:4px;">เชื่อมมือถือกับรถคันนี้</h2>
-            <ol class="qr-steps">
-              <li><b>1</b><span>เปิดกล้องมือถือสแกน QR หรือเข้า <strong id="qr-pair-url" style="color:var(--text-1);">/pair</strong></span></li>
-              <li><b>2</b><span>ตรวจว่ารหัสบนมือถือตรงกับหน้าจอรถ แล้วกดเชื่อมต่อ (รับทดลอง Pro ฟรี 7 วัน)</span></li>
-              <li><b>3</b><span>จัดปักหมุดหรือส่งคลิปจากมือถือ ขึ้นจอรถใน 3 วินาที</span></li>
-            </ol>
-          </div>
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-            <span class="qr-waiting"><i class="qr-spin"></i><span id="qr-status-msg">รอมือถือยืนยัน</span></span>
-            <div class="row-actions">
-              <button id="qr-refresh-btn" class="btn btn-sm btn-ghost" type="button">ขอรหัสใหม่</button>
-              <button class="btn btn-sm" data-close-modal="modal-qr" type="button">ปิด</button>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div id="qr-paired-box" class="panel hidden">
-        <div class="panel-head">
-          <h3 id="qr-paired-user">เชื่อมต่อแล้ว</h3>
-          <span class="tag tag-ok">ซิงก์อัตโนมัติ</span>
-        </div>
-        <p id="qr-paired-device" class="hint"></p>
-        <div class="row-actions">
-          <button id="qr-sync-now-btn" class="btn btn-primary btn-sm" type="button">ซิงก์เดี๋ยวนี้</button>
-          <button id="qr-logout-btn" class="btn btn-sm btn-danger" type="button">ตัดการเชื่อมต่อ</button>
-          <button class="btn btn-sm" data-close-modal="modal-qr" type="button" style="margin-left:auto;">ปิด</button>
+    <!-- Confirm Clear Local Data Dialog -->
+    <div class="backdrop" id="clear-confirm">
+      <div class="confirm" role="alertdialog" aria-labelledby="clear-h">
+        <span class="st-ico warn"><svg class="ic"><use href="#i-alert"/></svg></span>
+        <h2 id="clear-h">ล้างข้อมูลทั้งหมดในเครื่องนี้?</h2>
+        <div class="st-d">ลบแล้วกู้คืนไม่ได้ ค่าปักหมุด คิว และข้อตกลงจะถูกลบออกจากเบราว์เซอร์นี้</div>
+        <div class="row-actions" style="justify-content:flex-end">
+          <button class="btn" id="btn-clear-cancel" type="button">ยกเลิก</button>
+          <button class="btn danger" id="btn-clear-go" type="button">ยืนยันล้างข้อมูล</button>
         </div>
       </div>
     </div>
+
+    <div id="toasts" aria-live="polite"></div>
   </div>
 
-  <!-- MODAL: FEEDBACK & ERROR TICKET -->
-  <div id="modal-feedback" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-feedback-title">
-    <div class="modal">
-      <div class="modal-head">
-        <h2 id="modal-feedback-title">แจ้งปัญหา / เสนอฟีเจอร์</h2>
-        <button class="icon-btn" data-close-modal="modal-feedback" type="button" title="ปิด"><svg class="ic"><use href="#i-x"/></svg></button>
-      </div>
-      <form id="fb-form">
-        <div class="modal-body">
-          <div class="field">
-            <span>เลือกหัวข้อ (แตะครั้งเดียว ไม่ต้องพิมพ์เยอะ)</span>
-            <div id="fb-categories" class="fb-cat-grid">
-              <button class="fb-cat-btn active" type="button" data-cat="video_error">ดูคลิป YouTube ไม่ได้</button>
-              <button class="fb-cat-btn" type="button" data-cat="tv_error">ทีวีสดกระตุก / ช่องดับ</button>
-              <button class="fb-cat-btn" type="button" data-cat="auth_sync">ล็อกอิน / ซิงก์ QR ไม่ได้</button>
-              <button class="fb-cat-btn" type="button" data-cat="feature">เสนอฟีเจอร์ใหม่</button>
-              <button class="fb-cat-btn" type="button" data-cat="other" style="grid-column:1/-1;">อื่นๆ</button>
-            </div>
-          </div>
-          <label class="field">
-            <span>รายละเอียดเพิ่มเติม (ไม่บังคับ)</span>
-            <textarea id="fb-message" class="input textarea" placeholder="เช่น กดเปิดช่องนี้แล้วจอดำ หรืออยากให้เพิ่มแอป..."></textarea>
-          </label>
-          <label class="field">
-            <span>อีเมลหรือ LINE ID ให้ทีมติดต่อกลับ (ไม่บังคับ)</span>
-            <input id="fb-contact" class="input" type="text" placeholder="name@email.com">
-          </label>
-          <p id="fb-diag-summary" class="hint"></p>
-        </div>
-        <div class="modal-foot">
-          <button class="btn" data-close-modal="modal-feedback" type="button">ยกเลิก</button>
-          <button id="fb-submit-btn" class="btn btn-primary" type="submit">ส่งแจ้งปัญหา / ฟีดแบ็ก</button>
-        </div>
-      </form>
-      <div id="fb-result" class="modal-body hidden">
-        <div class="ticket-code-box">
-          <div class="hint">ได้รับเรื่องเรียบร้อยแล้ว เลข Ticket ของคุณคือ</div>
-          <div id="fb-ticket-code" class="ticket-code-val">BP-000000-0000</div>
-          <p class="hint">ระบบแนบข้อมูลหน้าจอและ Request ID ให้ทีมตรวจสอบอัตโนมัติแล้วครับ</p>
-        </div>
-        <div class="row-actions" style="justify-content:center;">
-          <button id="fb-done-btn" class="btn btn-primary" type="button">เรียบร้อย</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- MODAL: PDPA CONFIRM DELETE ACCOUNT (Matched to car-17-privacy-confirm.png) -->
-  <div id="modal-delete-account" class="backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-del-title">
-    <div class="modal" style="width:min(460px,100%);">
-      <div class="modal-body" style="padding:26px;gap:14px;">
-        <div style="width:44px;height:44px;border-radius:12px;background:rgba(245,158,11,0.14);color:#FBBF24;display:grid;place-items:center;border:1px solid rgba(245,158,11,0.32);">⚠</div>
-        <h2 id="modal-del-title" style="font-size:var(--text-lg);">ลบบัญชีและข้อมูลทั้งหมด?</h2>
-        <p class="hint" style="line-height:1.6;">อีเมล ชื่อ ของที่ปักหมุด และจำนวนครั้งที่ค้นหาจะถูกลบ กู้คืนไม่ได้</p>
-        <p style="font-size:var(--text-sm);">พิมพ์ <strong style="color:#FBBF24;">ลบบัญชี</strong> เพื่อยืนยัน</p>
-        <input id="input-confirm-delete" class="input" type="text" placeholder="ลบบัญชี" autocomplete="off">
-        <div class="row-actions" style="justify-content:flex-end;margin-top:6px;">
-          <button class="btn" data-close-modal="modal-delete-account" type="button">ยกเลิก</button>
-          <button id="btn-confirm-delete-account" class="btn btn-warn-outline" type="button" disabled>ลบบัญชี</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div id="toasts" class="toasts" aria-live="polite"></div>
-
-  <script type="module" src="./js/main.js"></script>
+  <script type="module" src="/js/main.js"></script>
 </body>
 </html>

@@ -1,127 +1,92 @@
-// Blip Music & Radio Deck (Layer 1 — Web App, Matched to car-05-music.png):
-// Plays internet radio (.mp3/.aac/HLS audio) and YouTube music streams through BlipOS.media
-// with square cover art, animated equalizer, clean round transport controls & avatar track list.
-import { $, el, showToast } from '../os/ui.js';
+// Music & Online Radio App (#v-music) — Phase 1 exact match.
+// Plays via Blip OS background audio engine so playback continues when switching screens.
+import { $ } from '../os/ui.js';
 
-const MUSIC_PALETTE = ['#6D28D9', '#0369A1', '#E52222', '#0F766E', '#C2410C', '#1D4ED8'];
+export function createMusicApp(os) {
+  let activeCategory = 'all';
 
-function isMusicItem(item) {
-  return Boolean(item && (item.type === 'audio' || item.musicCategory || /เพลง|วิทยุ|music|radio|lo-fi/i.test(item.group || '')));
-}
-
-function trackAvatarText(name) {
-  const clean = String(name || 'FM').trim();
-  const words = clean.replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/).filter(Boolean);
-  if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
-  return clean.slice(0, 3).toUpperCase();
-}
-
-function trackAvatarColor(key) {
-  const s = String(key || 'm');
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = ((h << 5) - h) + s.charCodeAt(i);
-  return MUSIC_PALETTE[Math.abs(h) % MUSIC_PALETTE.length];
-}
-
-export function createMusicApp(os, { onOpenItemModal } = {}) {
-  let activeCat = 'all';
-  let isDimmed = false;
-
-  function getTracks() {
-    return os.state.items.filter(isMusicItem);
+  function paintNowCard() {
+    const trk = os.state.musicTracks[os.state.musicIdx] || os.state.musicTracks[0];
+    if (!trk) return;
+    if ($('music-now-title')) $('music-now-title').textContent = trk.name;
+    if ($('music-now-sub')) $('music-now-sub').textContent = trk.subtitle || '';
+    $('music-play-ic')?.setAttribute('href', os.state.musicPlaying ? '#i-pause' : '#i-play');
+    $('music-eq')?.classList.toggle('paused', !os.state.musicPlaying);
   }
 
-  function renderList() {
-    const list = $('music-track-list');
-    const all = getTracks();
-    if ($('home-music-count')) $('home-music-count').textContent = `${all.length} สถานี · Lo-Fi ขับรถกลางคืน`;
-    if (!list) return;
+  function renderTracks() {
+    const listEl = $('tracks');
+    if (!listEl) return;
 
-    const visible = all.filter((t) => activeCat === 'all' || t.musicCategory === activeCat || (activeCat === 'radio' && t.type === 'audio' && !t.musicCategory));
-    list.innerHTML = '';
-    if (!visible.length) {
-      list.appendChild(el('div', 'empty', 'ยังไม่มีรายการเพลงในหมวดนี้ กด "+ เพิ่มสถานี" เพื่อเพิ่มลิงก์'));
-      return;
-    }
+    const all = os.state.musicTracks;
+    const filtered = activeCategory === 'all'
+      ? all
+      : all.filter((t) => t.category === activeCategory);
 
-    for (const track of visible) {
-      const isCurrent = track.id === os.state.activeItemId;
-      const row = el('button', `music-track-row${isCurrent ? ' active' : ''}`);
-      row.type = 'button';
+    listEl.innerHTML = '';
+    const activeTrack = all[os.state.musicIdx];
 
-      const av = el('span', 'trk-av', trackAvatarText(track.name));
-      av.style.background = trackAvatarColor(track.id || track.name);
+    // Max 6 visible rows -> fits 690px with ZERO vertical scroll
+    for (const trk of filtered.slice(0, 6)) {
+      const btn = document.createElement('button');
+      btn.className = `trk${activeTrack && activeTrack.id === trk.id ? ' on' : ''}`;
+      btn.type = 'button';
 
-      const info = el('div', 'music-track-info');
-      info.append(
-        el('div', 'music-track-title', track.name),
-        el('div', 'music-track-sub', track.group || (track.type === 'audio' ? 'วิทยุสด' : 'เพลงจาก YouTube'))
-      );
+      const avHtml = trk.type === 'youtube'
+        ? `<span class="trk-av" style="background:#17191E"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="#FF0000" d="M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z"/></svg></span>`
+        : `<span class="trk-av" style="background:${trk.color || '#0369A1'}">${trk.badge || 'FM'}</span>`;
 
-      const pill = el('span', `tag${isCurrent ? ' tag-music-live' : ''}`, isCurrent ? 'กำลังเล่น' : (track.type === 'audio' ? 'วิทยุสด' : 'YouTube'));
-      row.append(av, info, pill);
-      row.addEventListener('click', () => os.media.play(track, { openTarget: 'music' }));
-      list.appendChild(row);
+      btn.innerHTML = `
+        ${avHtml}
+        <span style="min-width:0"><div class="trk-t"></div><div class="trk-s"></div></span>
+        <svg class="ic sm" style="color:var(--text-3)"><use href="#i-play"/></svg>
+      `;
+      btn.querySelector('.trk-t').textContent = trk.name;
+      btn.querySelector('.trk-s').textContent = trk.subtitle || '';
+      btn.addEventListener('click', () => {
+        const idx = os.state.musicTracks.findIndex((x) => x.id === trk.id);
+        os.playMusicTrack(idx >= 0 ? idx : trk, { autoPlay: true });
+      });
+      listEl.appendChild(btn);
     }
   }
 
-  function syncNowPlaying() {
-    const cur = os.state.activeItem && isMusicItem(os.state.activeItem) ? os.state.activeItem : getTracks()[0];
-    if (!cur) return;
-    if ($('music-now-title')) $('music-now-title').textContent = cur.name;
-    if ($('music-now-sub')) $('music-now-sub').textContent = cur.group || (cur.type === 'audio' ? 'BlipPlay Radio' : 'YouTube Music');
-    if ($('music-now-badge')) $('music-now-badge').textContent = cur.type === 'audio' ? 'AUDIO LIVE' : 'YOUTUBE AUDIO';
-    const isThisPlaying = os.state.activeItemId === cur.id && os.state.isPlaying;
-    $('music-eq')?.classList.toggle('playing', isThisPlaying);
-    $('music-play-icon')?.setAttribute('href', isThisPlaying ? '#i-pause' : '#i-play');
-    $('btn-music-video')?.classList.toggle('hidden', cur.type !== 'youtube');
-  }
+  $('btn-music-play')?.addEventListener('click', () => os.toggleMusicPlay());
+  $('btn-music-prev')?.addEventListener('click', () => os.playMusicTrack(os.state.musicIdx - 1, { autoPlay: true }));
+  $('btn-music-next')?.addEventListener('click', () => os.playMusicTrack(os.state.musicIdx + 1, { autoPlay: true }));
 
-  os.bus.on('data:changed', () => { renderList(); syncNowPlaying(); });
-  os.bus.on('media:loaded', () => { renderList(); syncNowPlaying(); });
-  os.bus.on('media:playstate', syncNowPlaying);
-
-  for (const chip of document.querySelectorAll('#music-cats .chip')) {
-    chip.addEventListener('click', () => {
-      activeCat = chip.dataset.cat || 'all';
-      for (const c of document.querySelectorAll('#music-cats .chip')) {
-        const isOn = c === chip;
-        c.classList.toggle('active', isOn);
-        c.setAttribute('aria-pressed', String(isOn));
-      }
-      renderList();
-    });
-  }
-
-  $('music-play')?.addEventListener('click', () => {
-    if (os.state.activeItem && isMusicItem(os.state.activeItem)) {
-      os.media.togglePlay();
-    } else {
-      const first = getTracks()[0];
-      if (first) os.media.play(first, { openTarget: 'music' });
-    }
-  });
-  $('music-prev')?.addEventListener('click', () => os.media.step(-1));
-  $('music-next')?.addEventListener('click', () => os.media.step(1));
-  $('btn-music-add')?.addEventListener('click', () => onOpenItemModal?.(null, 'audio'));
-  $('btn-music-video')?.addEventListener('click', () => {
-    if (os.state.activeItem) os.apps.open('player');
-  });
-  $('btn-music-dim')?.addEventListener('click', () => {
-    isDimmed = !isDimmed;
-    $('app-shell')?.classList.toggle('night-dim', isDimmed);
-    showToast(isDimmed ? 'เปิดโหมดจอมืดถนอมสายตาขับรถกลางคืน' : 'กลับสู่ความสว่างปกติ');
-  });
-
-  const controller = {
-    onEnter: () => {
-      renderList();
-      syncNowPlaying();
-    },
-    renderList,
-    isMusicItem
+  const runRadioSearch = () => {
+    const q = $('radio-search-input')?.value.trim() || '';
+    os.bus.emit('search:open', { query: q, scope: 'music' });
   };
+  $('radio-search-btn')?.addEventListener('click', runRadioSearch);
+  $('radio-search-input')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') runRadioSearch();
+  });
 
-  os.apps.register('music', controller);
-  return controller;
+  document.querySelectorAll('#music-chips .chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      activeCategory = chip.dataset.mcat || 'all';
+      document.querySelectorAll('#music-chips .chip').forEach((c) => {
+        c.setAttribute('aria-pressed', String(c === chip));
+      });
+      renderTracks();
+    });
+  });
+
+  os.bus.on('music:changed', () => {
+    paintNowCard();
+    renderTracks();
+  });
+  os.bus.on('view:changed', ({ view }) => {
+    if (view === 'music') {
+      paintNowCard();
+      renderTracks();
+    }
+  });
+
+  paintNowCard();
+  renderTracks();
+
+  return { renderTracks, paintNowCard };
 }

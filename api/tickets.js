@@ -5,7 +5,10 @@ import { checkRateLimit, getClientIpHash, getRequestSession } from '../src/lib/h
 import { sendAlert } from '../src/lib/notify.js';
 
 const log = createLogger('tickets');
-const ALLOWED_CATEGORIES = new Set(['video_error', 'tv_error', 'auth_sync', 'feature', 'other']);
+const ALLOWED_CATEGORIES = new Set([
+  'play_error', 'av_error', 'tv_error', 'search_error', 'feature',
+  'video_error', 'auth_sync', 'other'
+]);
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {

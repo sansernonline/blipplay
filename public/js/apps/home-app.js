@@ -1,514 +1,468 @@
-// Home Launcher, Hero Resume + Queue, Omnibox Search, Pinned Pills & Manage Modal (Layer 1 — Web App):
-// Coordinates Home Hub + YouTube browse/search view and delegates playback to BlipOS.media.
-import { createSearchView } from './search-view.js';
-import { createSuggest } from './suggest.js';
-import { appIcon } from './app-icon.js';
-import { TYPE_LABELS } from '../os/kernel.js';
-import { loadRecentSearches, addRecentSearch } from '../os/storage.js';
-import { parseChannelInput } from '../youtube-api.js';
-import { resolveMediaSource, isLikelyUrlOrMedia, isM3uPlaylistUrl } from '../url-parser.js';
-import { $, el, iconButton, showToast, openModal, closeModal } from '../os/ui.js';
+// Home (#v-home), Unified Search (#v-search), and YouTube Browse (#v-youtube) — Phase 1 exact match.
+import { createHoldEdit } from '../os/edit-mode.js';
+import { getPopularVideos, searchRadio, searchYouTube } from './search-client.js';
+import { formatRelativeDate, formatViewCount } from '../youtube-api.js';
+import { PHASE1_MUSIC_TRACKS, PHASE1_TV_CHANNELS, STARTER_VIDEOS, makeThumbFallback } from './phase1-data.js';
+import { $, showToast } from '../os/ui.js';
 
-const TYPE_ICONS = { youtube: 'yt', ythome: 'yt', ytchannel: 'yt', hls: 'tv', audio: 'music', video: 'film', twitch: 'radio', web: 'globe' };
-const VIEW_TYPES = new Set(['ythome', 'ytchannel']);
-const PIN_PALETTE = ['#0369A1', '#6D28D9', '#E52222', '#0F766E', '#C2410C', '#1D4ED8', '#BE123C'];
+export function createHomeApp(os) {
+  let currentScope = 'all';
+  let currentQuery = '';
+  let ytBrowseTab = 'home';
+  let ytBrowseCat = 'all';
+  let livePopularVideos = null;
 
-function badgeText(name) {
-  const clean = String(name || 'BP').trim();
-  const words = clean.replace(/[^\p{L}\p{N}\s]/gu, ' ').trim().split(/\s+/).filter(Boolean);
-  if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
-  return clean.slice(0, 3).toUpperCase();
-}
+  // ==================== 1. HOME (#v-home) ====================
+  const pinsSection = $('pins-section');
+  const pinsRow = $('pins');
 
-function badgeColor(key) {
-  const s = String(key || 'a');
-  let h = 0;
-  for (let i = 0; i < s.length; i++) h = ((h << 5) - h) + s.charCodeAt(i);
-  return PIN_PALETTE[Math.abs(h) % PIN_PALETTE.length];
-}
-
-function resultToItem(result) {
-  return {
-    id: result.kind === 'tv' ? result.id : `yt-${result.id || Date.now()}`,
-    name: result.title,
-    url: result.url,
-    type: result.type || (result.kind === 'tv' ? 'hls' : (result.embedUrl ? 'web' : 'youtube')),
-    openMode: result.blocksIframe ? 'newtab' : 'embed',
-    group: result.channelTitle || result.creator || result.source || 'YouTube',
-    icon: result.thumb || '',
-    pinned: false
-  };
-}
-
-function normalizeUrl(raw) {
-  return /^https?:\/\//i.test(raw) ? raw : `https://${raw}`;
-}
-
-export function createHomeApp(os, { onOpenSettings, onImportM3uText, onImportM3uUrl } = {}) {
-  let resumeItem = null;
-
-  const searchView = createSearchView({
-    getSettings: () => os.state.settings,
-    onPlay: (result, list) => {
-      const queue = list.map(resultToItem);
-      const picked = queue[list.indexOf(result)] || resultToItem(result);
-      os.media.play(picked, { queue, queueTitle: $('results-title')?.textContent || 'YouTube' });
-    },
-    onEnqueue: (result) => os.media.enqueue(resultToItem(result)),
-    getTvChannels: () => os.state.items.filter((i) => i.type === 'hls'),
-    onToggleChannelPin: (channel) => toggleChannelPin(channel),
-    isChannelPinned: (channelId) => os.state.items.some((i) => i.type === 'ytchannel' && i.channelId === channelId && i.pinned),
-    onTogglePin: (result) => toggleResultPin(result),
-    isPinned: (url) => os.state.items.some((i) => i.url === url && i.pinned),
-    onOpenSettings: () => onOpenSettings?.(),
-    onShow: (isShown) => {
-      $('home-sections')?.classList.toggle('hidden', isShown);
-      if (isShown) os.apps.syncDock('youtube');
-    },
-    isSignedIn: () => false
+  const pinEdit = createHoldEdit(pinsSection, '.pin', {
+    onReorder: () => {
+      const ids = [...pinsRow.querySelectorAll('.pin')].map((el) => el.dataset.pinId);
+      const byId = new Map(os.state.pins.map((p) => [p.id, p]));
+      os.setPins(ids.map((id) => byId.get(id)).filter(Boolean));
+    }
   });
 
-  function allEntries() {
-    return [
-      ...os.state.apps.map((data) => ({ kind: 'app', data })),
-      ...os.state.items.map((data) => ({ kind: 'item', data }))
-    ];
-  }
+  function paintNowHero() {
+    const hero = os.state.nowHero || { video: STARTER_VIDEOS[0], progressPct: 38, remainingText: '10:46' };
+    const vid = hero.video || STARTER_VIDEOS[0];
+    const lang = os.getLang();
 
-  function entryIcon(entry) {
-    const d = entry?.data || entry || {};
-    return d.openMode === 'newtab' ? 'external' : (TYPE_ICONS[d.type] || 'globe');
-  }
-
-  function entryLabel(entry) {
-    const d = entry?.data || entry || {};
-    return d.openMode === 'newtab' ? 'แท็บใหม่' : (TYPE_LABELS[d.type] || d.type || '');
-  }
-
-  function launchAppEntry(app) {
-    if (app.type === 'ythome') { os.apps.open('youtube'); return; }
-    if (app.type === 'hls') { os.apps.open('tv'); return; }
-    if (app.url) {
-      os.media.play({ id: app.id, name: app.name, url: app.url, type: app.type, openMode: app.openMode, group: 'แอป' });
-      return;
+    const thumbEl = $('hero-thumb');
+    if (thumbEl) {
+      thumbEl.src = vid.thumb || makeThumbFallback(vid.channelColor || '#B91C1C', vid.channelTitle);
+      thumbEl.onerror = () => { thumbEl.src = makeThumbFallback(vid.channelColor || '#B91C1C', vid.channelTitle); };
     }
-    const target =
-      os.state.items.find((i) => i.id === app.defaultChannelId) ||
-      os.state.items.find((i) => i.type === app.type) ||
-      os.state.items[0];
-    if (target) os.media.play(target);
-    else showToast(`ยังไม่มีช่องสำหรับ ${app.name}`);
-  }
-
-  function openEntry({ kind, data }) {
-    if (kind === 'app') { launchAppEntry(data); return; }
-    if (data.type === 'ytchannel') {
-      os.apps.open('home');
-      searchView.openChannel({ id: data.channelId, title: data.name, thumb: data.icon || '' });
-      return;
+    if ($('hero-progress')) $('hero-progress').style.width = `${hero.progressPct ?? 38}%`;
+    if ($('hero-eyebrow')) {
+      $('hero-eyebrow').textContent = hero.remainingText
+        ? os.t(`ดูค้างไว้ · เหลืออีก ${hero.remainingText}`, `Paused · ${hero.remainingText} left`)
+        : os.t('พร้อมรับชม', 'Ready to watch');
     }
-    os.media.play(data);
-  }
-
-  function togglePin(kind, id) {
-    const list = kind === 'app' ? os.state.apps : os.state.items;
-    const target = list.find((x) => x.id === id);
-    if (!target) return;
-    target.pinned = !target.pinned;
-    os.system.persistData();
-  }
-
-  function toggleChannelPin(channel) {
-    const existing = os.state.items.find((i) => i.type === 'ytchannel' && i.channelId === channel.id);
-    if (existing) existing.pinned = !existing.pinned;
-    else {
-      os.state.items.unshift({
-        id: `ytch-${channel.id}`,
-        name: channel.title,
-        url: `https://www.youtube.com/channel/${channel.id}`,
-        type: 'ytchannel',
-        channelId: channel.id,
-        openMode: 'embed',
-        group: 'ช่อง YouTube',
-        icon: channel.thumb || '',
-        pinned: true
-      });
-    }
-    os.system.persistData();
-    const isPinned = os.state.items.find((i) => i.type === 'ytchannel' && i.channelId === channel.id)?.pinned;
-    showToast(isPinned ? `ปักหมุดช่อง "${channel.title}" ไว้หน้าหลักแล้ว` : `เอาช่อง "${channel.title}" ออกจากหน้าหลักแล้ว`);
-  }
-
-  function toggleResultPin(result) {
-    const existing = os.state.items.find((i) => i.url === result.url);
-    if (existing) existing.pinned = !existing.pinned;
-    else os.state.items.unshift({ ...resultToItem(result), id: `item-${Date.now()}`, pinned: true });
-    os.system.persistData();
-    const isPinned = os.state.items.find((i) => i.url === result.url)?.pinned;
-    showToast(isPinned ? `ปักหมุด "${result.title}" แล้ว` : `เอา "${result.title}" ออกจากหน้าหลักแล้ว`);
-  }
-
-  // ---------- Home Hero Row (Resume Card + Next in Queue) ----------
-  function pickHeroItem() {
-    return os.state.activeItem
-      || resumeItem
-      || os.state.items.find((i) => i.type === 'youtube' && i.musicCategory)
-      || os.state.items.find((i) => i.type === 'hls')
-      || os.state.items[0]
-      || null;
-  }
-
-  function renderHeroAndQueue() {
-    const hero = pickHeroItem();
-    const isActive = Boolean(os.state.activeItem && hero && os.state.activeItem.id === hero.id);
-    if (hero) {
-      if ($('hero-resume-eyebrow')) {
-        $('hero-resume-eyebrow').textContent = isActive
-          ? 'กำลังเล่นอยู่ · แตะเพื่อขยายจอ'
-          : (resumeItem ? 'ดูค้างไว้' : 'แนะนำสำหรับพักชาร์จ');
-      }
-      if ($('hero-resume-title')) $('hero-resume-title').textContent = hero.name;
-      if ($('hero-resume-meta')) {
-        $('hero-resume-meta').textContent = [TYPE_LABELS[hero.type] || hero.type, hero.group].filter(Boolean).join(' · ');
-      }
-      if ($('hero-resume-type')) $('hero-resume-type').textContent = TYPE_LABELS[hero.type] || 'สื่อ';
-      if ($('hero-resume-short')) $('hero-resume-short').textContent = hero.name.split('—')[0].trim().slice(0, 18);
-      if ($('btn-resume-label')) $('btn-resume-label').textContent = isActive ? 'เปิดจอเล่น' : (resumeItem ? 'เล่นต่อ' : 'เล่นเลย');
-
-      const img = $('hero-resume-img');
-      if (img) {
-        let thumbUrl = hero.icon && /^https?:\/\//i.test(hero.icon) ? hero.icon : '';
-        if (!thumbUrl && hero.url) {
-          const m = String(hero.url).match(/(?:youtu\.be\/|v=)([A-Za-z0-9_-]{11})/);
-          if (m) thumbUrl = `https://i.ytimg.com/vi/${m[1]}/hqdefault.jpg`;
-        }
-        if (thumbUrl) {
-          img.referrerPolicy = 'no-referrer';
-          img.onload = () => {
-            if (img.naturalWidth <= 120) img.classList.add('hidden');
-            else img.classList.remove('hidden');
-          };
-          img.onerror = () => img.classList.add('hidden');
-          img.classList.add('hidden');
-          img.src = thumbUrl;
-        } else {
-          img.classList.add('hidden');
-        }
-      }
+    if ($('hero-title')) $('hero-title').textContent = vid.title || '';
+    if ($('hero-meta')) {
+      const views = formatViewCount(vid.viewCount, lang);
+      $('hero-meta').textContent = views ? `${vid.channelTitle || 'YouTube'} · ${views}` : (vid.channelTitle || 'YouTube');
     }
 
-    // Queue list (3 compact clickable items)
-    const queueEl = $('home-queue-list');
-    if (!queueEl) return;
-    queueEl.innerHTML = '';
+    const next = os.state.queue[0];
+    if ($('hero-next-title')) {
+      $('hero-next-title').textContent = next ? next.title : os.t('ยังไม่มีคลิปถัดไปในคิว', 'No upcoming clip in queue');
+    }
+    if ($('hero-next-dur')) $('hero-next-dur').textContent = next?.duration || '';
+  }
 
-    const queuePool = os.state.queue.length
-      ? os.state.queue.filter((i) => !hero || i.id !== hero.id)
-      : os.state.items.filter((i) => (!hero || i.id !== hero.id) && (i.type === 'hls' || i.type === 'audio' || i.type === 'youtube'));
-
-    const picks = queuePool.slice(0, 3);
-    if (!picks.length) {
-      queueEl.appendChild(el('div', 'empty', 'เปิด YouTube หรือทีวีสดเพื่อสร้างคิวอัตโนมัติ'));
+  function renderPins() {
+    if (!pinsRow) return;
+    const list = os.state.pins.slice(0, 6); // Phase 1: up to 6 pins, ZERO sponsor cards!
+    if (!list.length) {
+      pinsRow.innerHTML = `<div class="pin-empty">${os.t('ยังไม่มีปักหมุด กด "ปักหมุดช่อง" ในหน้าเครื่องเล่น', 'No pins yet. Tap "Pin channel" in the player')}</div>`;
       return;
     }
 
-    for (const item of picks) {
-      const btn = el('button', 'fit-item');
+    pinsRow.innerHTML = '';
+    for (const p of list) {
+      const btn = document.createElement('button');
+      btn.className = 'pin';
       btn.type = 'button';
+      btn.dataset.pinId = p.id;
+      btn.innerHTML = `
+        <span class="pin-av" style="background:${p.color || '#3F3F46'}"></span>
+        <span style="min-width:0"><div class="pin-name"></div><div class="pin-meta"></div></span>
+        <span class="pin-x" role="button" tabindex="0" title="${os.t('เอาออกจากปักหมุด', 'Remove pin')}" aria-label="${os.t('เอาออกจากปักหมุด', 'Remove pin')}"><i><svg class="ic sm"><use href="#i-close"/></svg></i></span>
+      `;
+      btn.querySelector('.pin-av').textContent = p.badge || p.name.slice(0, 2).toUpperCase();
+      btn.querySelector('.pin-name').textContent = p.name;
+      btn.querySelector('.pin-meta').textContent = p.meta || '';
 
-      const thumb = el('span', 'fit-thumb');
-      thumb.style.background = badgeColor(item.id || item.name);
-      if (item.icon && /^https?:\/\//i.test(item.icon)) {
-        const im = el('img');
-        im.src = item.icon;
-        im.alt = '';
-        im.referrerPolicy = 'no-referrer';
-        im.addEventListener('error', () => { thumb.textContent = badgeText(item.name); });
-        thumb.appendChild(im);
-      } else {
-        thumb.textContent = badgeText(item.name);
-      }
+      btn.addEventListener('click', () => {
+        if (pinEdit.isEditing()) return;
+        if (p.kind === 'tv') {
+          os.openView('tv');
+          os.bus.emit('tv:select', p.channelId);
+        } else if (p.kind === 'music') {
+          os.openView('music');
+          const idx = os.state.musicTracks.findIndex((t) => t.id === p.trackId);
+          if (idx >= 0) os.playMusicTrack(idx, { autoPlay: true });
+        } else {
+          openUnifiedSearch(p.query || p.name, 'yt');
+        }
+      });
 
-      const tagText = item.type === 'hls' ? 'LIVE' : (TYPE_LABELS[item.type] || 'เล่น');
-      btn.append(thumb, el('span', 'fit-title', item.name), el('span', 'fit-dur', tagText));
-      btn.addEventListener('click', () => os.media.play(item));
-      queueEl.appendChild(btn);
+      btn.querySelector('.pin-x').addEventListener('click', (e) => {
+        e.stopPropagation();
+        os.setPins(os.state.pins.filter((x) => x.id !== p.id));
+        pinEdit.bump();
+      });
+
+      pinsRow.appendChild(btn);
     }
   }
 
-  // ---------- Home Pinned Row (Compact 64px Horizontal Pill Cards + Subtle Free Sponsor) ----------
-  function renderHome() {
-    renderHeroAndQueue();
-    const grid = $('pinned-grid');
-    if (!grid) return;
-    grid.innerHTML = '';
-    const pinned = allEntries().filter((e) => e.data.pinned);
+  // Home interactions
+  const runHomeSearch = () => {
+    const q = $('home-search-input')?.value.trim() || '';
+    openUnifiedSearch(q, 'all');
+  };
+  $('home-search-btn')?.addEventListener('click', runHomeSearch);
+  $('home-search-input')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') runHomeSearch();
+  });
 
-    const maxPins = os.state.isPro ? 6 : 5;
-    for (const entry of pinned.slice(0, maxPins)) {
-      const { data } = entry;
-      const pin = el('button', 'pin');
-      pin.type = 'button';
+  const resumeHero = () => {
+    const vid = os.state.nowHero?.video || STARTER_VIDEOS[0];
+    os.bus.emit('player:playVideo', vid);
+  };
+  $('now-hero-card')?.addEventListener('click', resumeHero);
+  $('now-hero-card')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target === $('now-hero-card')) resumeHero();
+  });
+  $('hero-resume-btn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    resumeHero();
+  });
+  $('hero-scoped-wrap')?.addEventListener('click', (e) => e.stopPropagation());
+  const runScopedSearch = (e) => {
+    e?.stopPropagation();
+    const q = $('hero-scoped-input')?.value.trim() || '';
+    openUnifiedSearch(q, 'yt');
+  };
+  $('hero-scoped-btn')?.addEventListener('click', runScopedSearch);
+  $('hero-scoped-input')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') runScopedSearch(e);
+  });
+  $('hero-up-next')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const next = os.state.queue[0];
+    if (next) os.bus.emit('player:playVideo', next);
+    else resumeHero();
+  });
 
-      const av = el('span', 'pin-av');
-      av.style.background = badgeColor(data.id || data.name);
-      if (data.icon && /^https?:\/\//i.test(data.icon)) {
-        av.classList.add('has-img');
-        const im = el('img');
-        im.src = data.icon;
-        im.alt = '';
-        im.referrerPolicy = 'no-referrer';
-        im.addEventListener('error', () => {
-          av.classList.remove('has-img');
-          av.textContent = badgeText(data.name);
+  // ==================== 2. UNIFIED SEARCH (#v-search) ====================
+  function wireScrollArrows(wrapId, rowId) {
+    const wrap = $(wrapId);
+    const row = $(rowId);
+    if (!wrap || !row) return () => {};
+    const paint = () => {
+      wrap.classList.toggle('can-l', row.scrollLeft > 4);
+      wrap.classList.toggle('can-r', row.scrollLeft + row.clientWidth < row.scrollWidth - 4);
+    };
+    wrap.querySelector('.rs-arrow.l')?.addEventListener('click', () => {
+      row.scrollBy({ left: -row.clientWidth, behavior: 'smooth' });
+    });
+    wrap.querySelector('.rs-arrow.r')?.addEventListener('click', () => {
+      row.scrollBy({ left: row.clientWidth, behavior: 'smooth' });
+    });
+    row.addEventListener('scroll', paint, { passive: true });
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(paint).observe(row);
+    return paint;
+  }
+
+  const refreshYtArrows = wireScrollArrows('wrap-yt', 'rs-yt');
+  const refreshAudioArrows = wireScrollArrows('wrap-audio', 'rs-audio');
+  const refreshTvArrows = wireScrollArrows('wrap-tv', 'rs-tv');
+
+  function setSearchScope(scope) {
+    currentScope = ['all', 'yt', 'music', 'tv'].includes(scope) ? scope : 'all';
+    const view = $('v-search');
+    if (view) view.dataset.scope = currentScope;
+    document.querySelectorAll('#scope-tabs .seg-tab').forEach((tab) => {
+      tab.setAttribute('aria-selected', String(tab.dataset.scope === currentScope));
+    });
+    renderSearchResults(lastSearchData);
+    requestAnimationFrame(() => {
+      refreshYtArrows();
+      refreshAudioArrows();
+      refreshTvArrows();
+    });
+  }
+
+  let lastSearchData = { videos: STARTER_VIDEOS, radio: [], tv: PHASE1_TV_CHANNELS, banner: '' };
+
+  function buildVideoCard(v, { showQueueBtn = false } = {}) {
+    const lang = os.getLang();
+    const views = formatViewCount(v.viewCount, lang);
+    const rel = formatRelativeDate(v.publishedAt, lang);
+    const meta = [v.channelTitle || 'YouTube', views, rel].filter(Boolean).join(' · ');
+    const badge = v.channelBadge || (v.channelTitle || 'YT').replace(/[^A-Za-z0-9ก-๙]/g, '').slice(0, 2).toUpperCase() || 'YT';
+    const thumbUrl = v.thumb || makeThumbFallback(v.channelColor || '#1F2229', v.channelTitle);
+
+    const card = document.createElement('button');
+    card.className = 'vid';
+    card.type = 'button';
+    card.innerHTML = `
+      <div class="vid-thumb"><img class="ph" src="${thumbUrl}" alt="">${v.duration ? `<span class="dur">${v.duration}</span>` : ''}</div>
+      <div class="vid-body">
+        <span class="ch-av" style="background:${v.channelColor || '#B91C1C'}"></span>
+        <span style="min-width:0;flex:1"><div class="vid-title"></div><div class="vid-meta"></div></span>
+      </div>
+    `;
+    card.querySelector('.ch-av').textContent = badge;
+    card.querySelector('.vid-title').textContent = v.title || '';
+    card.querySelector('.vid-meta').textContent = meta;
+    const img = card.querySelector('img');
+    img.onerror = () => { img.src = makeThumbFallback(v.channelColor || '#1F2229', v.channelTitle); };
+    card.addEventListener('click', () => os.bus.emit('player:playVideo', v));
+
+    if (!showQueueBtn) return card;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'rs-vid';
+    wrap.appendChild(card);
+
+    const qBtn = document.createElement('button');
+    qBtn.className = 'q-add';
+    qBtn.type = 'button';
+    qBtn.title = os.t('ต่อคิว', 'Add to queue');
+    qBtn.innerHTML = `<svg class="ic sm"><use href="#i-list"/></svg><span>${os.t('ต่อคิว', 'Add to queue')}</span>`;
+    qBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      os.enqueueVideo(v);
+    });
+    wrap.appendChild(qBtn);
+    return wrap;
+  }
+
+  function renderSearchResults(data) {
+    lastSearchData = data;
+    const bannerEl = $('search-banner');
+    if (bannerEl) {
+      if (data.banner) {
+        bannerEl.classList.remove('hidden');
+        bannerEl.innerHTML = `<span></span><button class="btn ghost" type="button" style="height:44px;padding:0 12px">${os.t('ตั้งค่าคีย์', 'Settings')}</button>`;
+        bannerEl.querySelector('span').textContent = data.banner;
+        bannerEl.querySelector('button').onclick = () => os.openView('settings', { pane: 'display' });
+      } else {
+        bannerEl.classList.add('hidden');
+      }
+    }
+
+    // YouTube row (max 8 cards so single-tab grid fits 690px zero scroll; all-tab scrolls horizontally)
+    const ytBox = $('rs-yt');
+    if (ytBox) {
+      ytBox.innerHTML = '';
+      const ytList = (data.videos || []).slice(0, 8);
+      for (const v of ytList) ytBox.appendChild(buildVideoCard(v, { showQueueBtn: true }));
+    }
+
+    // Music & Radio row (max 12 cards for single-tab 4x3 grid -> fits 690px zero scroll)
+    const audioBox = $('rs-audio');
+    if (audioBox) {
+      audioBox.innerHTML = '';
+      const aList = (data.radio || []).slice(0, 12);
+      for (const st of aList) {
+        const btn = document.createElement('button');
+        btn.className = 'rs-card';
+        btn.type = 'button';
+        btn.innerHTML = `
+          <span class="trk-av" style="background:${st.color || '#0369A1'}"></span>
+          <span class="rs-txt"><div class="rs-t"></div><div class="rs-s"></div></span>
+        `;
+        btn.querySelector('.trk-av').textContent = st.badge || 'FM';
+        btn.querySelector('.rs-t').textContent = st.name;
+        btn.querySelector('.rs-s').textContent = st.subtitle || '';
+        btn.addEventListener('click', () => {
+          os.playMusicTrack({
+            id: st.id || `rb-${Date.now()}`,
+            name: st.name,
+            subtitle: st.subtitle || 'วิทยุออนไลน์',
+            badge: st.badge || 'FM',
+            color: st.color || '#0369A1',
+            category: 'radio',
+            type: 'audio',
+            url: st.url
+          }, { autoPlay: true });
+          os.openView('music');
         });
-        av.appendChild(im);
-      } else {
-        av.textContent = badgeText(data.name);
+        audioBox.appendChild(btn);
       }
-
-      const info = el('span', 'pin-info');
-      const metaLabel = data.openMode === 'newtab' ? 'แท็บใหม่' : (TYPE_LABELS[data.type] || data.type);
-      info.append(el('div', 'pin-name', data.name), el('div', 'pin-meta', metaLabel));
-      pin.append(av, info);
-      pin.addEventListener('click', () => openEntry(entry));
-      grid.appendChild(pin);
     }
 
-    // Subtle Free-tier Sponsor / Pro trial tile (replaces heavy banner; hidden for Pro)
-    if (!os.state.isPro) {
-      const sp = el('button', 'pin sponsor');
-      sp.type = 'button';
-      const av = el('span', 'pin-av');
-      av.style.background = 'var(--bg-raised)';
-      av.style.color = 'var(--accent-text)';
-      av.textContent = 'Pro';
-      const info = el('span', 'pin-info');
-      info.append(el('div', 'pin-name', 'ทดลอง Pro ฟรี 7 วัน'), el('div', 'pin-meta', 'ผู้สนับสนุน · Free'));
-      sp.append(av, info);
-      sp.addEventListener('click', () => os.system.qrSync.open());
-      grid.appendChild(sp);
-    }
-
-    if (!grid.children.length) {
-      grid.appendChild(el('div', 'empty', 'ยังไม่ได้ปักหมุดแอป กด "จัดการ" เพื่อเลือก'));
-    }
-  }
-
-  function renderManageList() {
-    const list = $('manage-list');
-    if (!list) return;
-    list.innerHTML = '';
-    for (const entry of allEntries()) {
-      const { kind, data } = entry;
-      const row = el('div', 'manage-row');
-      const pinBtn = iconButton('pin', data.pinned ? 'เอาออกจากหน้าหลัก' : 'ปักหมุดไว้หน้าหลัก', () => togglePin(kind, data.id));
-      pinBtn.setAttribute('aria-pressed', String(Boolean(data.pinned)));
-
-      const info = el('button', 'manage-info');
-      info.type = 'button';
-      info.append(appIcon(data, TYPE_ICONS[data.type] || 'globe', 'row-icon'), el('span', 'manage-name', data.name), el('span', 'manage-type', entryLabel(entry)));
-      info.addEventListener('click', () => { closeModal('modal-manage'); openEntry(entry); });
-
-      row.append(pinBtn, info);
-      if (kind === 'item') {
-        const editBtn = el('button', 'btn btn-sm btn-ghost', 'แก้ไข');
-        editBtn.type = 'button';
-        editBtn.addEventListener('click', () => openItemModal(data));
-        row.appendChild(editBtn);
+    // Live TV row (max 12 cards)
+    const tvBox = $('rs-tv');
+    if (tvBox) {
+      tvBox.innerHTML = '';
+      const tvList = (data.tv || []).slice(0, 12);
+      for (const ch of tvList) {
+        const btn = document.createElement('button');
+        btn.className = 'rs-card';
+        btn.type = 'button';
+        btn.innerHTML = `
+          <span class="ch-logo" style="background:${ch.color || '#0369A1'}"></span>
+          <span class="rs-txt"><div class="rs-t"></div><div class="rs-s"></div></span>
+          <span class="tag live">LIVE</span>
+        `;
+        btn.querySelector('.ch-logo').textContent = ch.badge || ch.num;
+        btn.querySelector('.rs-t').textContent = ch.name;
+        btn.querySelector('.rs-s').textContent = ch.program;
+        btn.addEventListener('click', () => {
+          os.openView('tv');
+          os.bus.emit('tv:select', ch.id);
+        });
+        tvBox.appendChild(btn);
       }
-      list.appendChild(row);
     }
-  }
 
-  function openItemModal(item = null, presetType = null) {
-    $('modal-item-title').textContent = item ? 'แก้ไขช่อง' : 'เพิ่มแอปหรือช่อง';
-    $('item-id').value = item?.id || '';
-    $('item-name').value = item?.name || '';
-    $('item-url').value = item?.url || '';
-    $('item-type').value = item?.type || presetType || 'auto';
-    $('item-open-mode').value = item?.openMode || 'embed';
-    $('item-group').value = item?.group || (presetType === 'hls' ? 'ทีวีสด' : presetType === 'audio' ? 'วิทยุสด' : '');
-    $('item-icon').value = item?.icon || '';
-    $('item-pinned').checked = item ? Boolean(item.pinned) : true;
-    $('btn-delete-item')?.classList.toggle('hidden', !item);
-    if ($('btn-delete-item')) {
-      $('btn-delete-item').onclick = () => {
-        if (!item) return;
-        os.state.items = os.state.items.filter((x) => x.id !== item.id);
-        os.system.persistData();
-        closeModal('modal-item');
-        showToast(`ลบ "${item.name}" แล้ว`);
-      };
-    }
-    openModal('modal-item');
-    $('item-name').focus();
-  }
-
-  function saveItemFromForm() {
-    const id = $('item-id').value.trim();
-    const name = $('item-name').value.trim();
-    const url = $('item-url').value.trim();
-    const rawType = $('item-type').value;
-    const openMode = $('item-open-mode').value;
-    const group = $('item-group').value.trim() || 'ทั่วไป';
-    const iconUrl = $('item-icon').value.trim();
-    const pinned = $('item-pinned').checked;
-    if (!name || !url) { showToast('กรอกชื่อและลิงก์ก่อน'); return; }
-
-    let type = rawType;
-    if (type === 'auto') {
-      const resolved = resolveMediaSource(url, 'auto', os.runtimeOptions());
-      type = resolved.ok ? resolved.type : 'web';
-    }
-    const existing = id ? os.state.items.find((x) => x.id === id) : null;
-    const record = { ...(existing || {}), id: id || `item-${Date.now()}`, name, url, type, openMode, group, icon: iconUrl, pinned };
-    if (existing) os.state.items = os.state.items.map((x) => (x.id === id ? record : x));
-    else os.state.items.unshift(record);
-
-    os.system.persistData();
-    closeModal('modal-item');
-    showToast(existing ? `อัปเดต "${name}" แล้ว` : `เพิ่ม "${name}" แล้ว`);
-  }
-
-  async function openLink(raw) {
-    const channel = parseChannelInput(raw);
-    if (channel) { searchView.openChannel(channel); return; }
-    searchView.close();
-    if (isM3uPlaylistUrl(raw)) { await onImportM3uUrl?.(normalizeUrl(raw)); return; }
-    const resolved = resolveMediaSource(raw, 'auto', os.runtimeOptions());
-    if (!resolved.ok) { showToast(resolved.error); return; }
-    os.media.play({ id: `temp-${Date.now()}`, name: raw, url: raw, type: resolved.type, openMode: 'embed', group: 'ลิงก์ด่วน' });
-  }
-
-  async function handleSearchSubmit() {
-    const raw = $('omnibox-input').value.trim();
-    if (!raw) { $('omnibox-input').focus(); return; }
-    if (!isLikelyUrlOrMedia(raw)) {
-      addRecentSearch(raw);
-      searchView.search(raw);
-      return;
-    }
-    await openLink(raw);
-  }
-
-  function exportBackup() {
-    const blob = new Blob([JSON.stringify(os.system.exportBackupPayload(), null, 2)], { type: 'application/json' });
-    const a = el('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `blipplay-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(a.href);
-  }
-
-  // Subscribe to OS Bus
-  os.bus.on('data:changed', () => { renderHome(); renderManageList(); });
-  os.bus.on('auth:changed', renderHome);
-  os.bus.on('media:loaded', ({ item }) => { resumeItem = item; renderHeroAndQueue(); });
-  os.bus.on('media:resume_available', (item) => { resumeItem = item; renderHeroAndQueue(); });
-  os.bus.on('media:queue', renderHeroAndQueue);
-
-  // Home Hero buttons & Launcher Cards
-  $('btn-hero-restart')?.addEventListener('click', () => os.apps.open('youtube'));
-  $('btn-home-see-queue')?.addEventListener('click', () => os.apps.open('tv'));
-  for (const card of document.querySelectorAll('[data-launch-app]')) {
-    card.addEventListener('click', () => {
-      const target = card.dataset.launchApp;
-      if (target === 'qr') os.system.qrSync.open();
-      else os.apps.open(target);
-    });
-  }
-  $('btn-results-report')?.addEventListener('click', () => {
-    os.system.feedback.open('video_error', $('results-state')?.querySelector('[data-results-msg]')?.textContent || '');
-  });
-
-  // YouTube Category Filter Chips (car-03-youtube.png)
-  for (const chip of document.querySelectorAll('#yt-chips .chip')) {
-    chip.addEventListener('click', () => {
-      for (const c of document.querySelectorAll('#yt-chips .chip')) {
-        c.setAttribute('aria-pressed', String(c === chip));
-      }
-      const q = chip.dataset.ytQ || '';
-      if (q) searchView.search(q);
-      else searchView.showPopular();
+    requestAnimationFrame(() => {
+      refreshYtArrows();
+      refreshAudioArrows();
+      refreshTvArrows();
     });
   }
 
-  // Omnibox Search + Suggest
-  const input = $('omnibox-input');
-  input?.addEventListener('input', () => $('btn-omnibox-clear')?.classList.toggle('hidden', !input.value));
-  $('btn-omnibox-clear')?.addEventListener('click', () => {
-    input.value = '';
-    $('btn-omnibox-clear').classList.add('hidden');
-    searchView.close();
-    os.apps.syncDock('home');
-    input.focus();
-  });
-  if (input) {
-    createSuggest({
-      input,
-      box: $('suggest'),
-      getEntries: allEntries,
-      getRecent: loadRecentSearches,
-      isUrl: isLikelyUrlOrMedia,
-      iconFor: entryIcon,
-      labelFor: entryLabel,
-      onSearch: (q) => {
-        input.value = q;
-        $('btn-omnibox-clear')?.classList.remove('hidden');
-        handleSearchSubmit();
-      },
-      onOpenUrl: (q) => openLink(q),
-      onPickEntry: (entry) => openEntry(entry)
-    });
-  }
-  $('omnibox-form')?.addEventListener('submit', (e) => { e.preventDefault(); handleSearchSubmit(); });
+  async function executeSearch(query) {
+    currentQuery = (query || '').trim();
+    const qLower = currentQuery.toLowerCase();
 
-  // Manage, Add/Edit, M3U & Backup
-  $('btn-open-manage')?.addEventListener('click', () => { renderManageList(); openModal('modal-manage'); });
-  $('btn-manage-add')?.addEventListener('click', () => openItemModal());
-  $('form-item')?.addEventListener('submit', (e) => { e.preventDefault(); saveItemFromForm(); });
-  $('btn-import-m3u-text')?.addEventListener('click', () => onImportM3uText?.($('m3u-text-input').value));
-  $('btn-import-m3u-url')?.addEventListener('click', () => {
-    const rawUrl = $('m3u-url-input').value.trim();
-    if (rawUrl) onImportM3uUrl?.(rawUrl);
-    else showToast('วาง URL เพลย์ลิสต์ก่อน');
+    // Instant local match for TV + Music presets while live APIs resolve
+    const matchedTv = qLower
+      ? PHASE1_TV_CHANNELS.filter((c) => `${c.name} ${c.program} ${c.num}`.toLowerCase().includes(qLower))
+      : PHASE1_TV_CHANNELS.slice(0, 8);
+    const tvResults = matchedTv.length ? matchedTv : PHASE1_TV_CHANNELS.slice(0, 8);
+
+    const localVideos = qLower
+      ? STARTER_VIDEOS.filter((v) => `${v.title} ${v.channelTitle}`.toLowerCase().includes(qLower))
+      : STARTER_VIDEOS;
+    let ytResults = localVideos.length ? localVideos : STARTER_VIDEOS;
+    let radioResults = PHASE1_MUSIC_TRACKS.map((m) => ({
+      id: m.id, name: m.name, subtitle: m.subtitle, badge: m.badge, color: m.color, url: m.url
+    }));
+    let banner = '';
+
+    renderSearchResults({ videos: ytResults, radio: radioResults, tv: tvResults, banner });
+
+    // Query live /api/radio & /api/youtube in parallel
+    const [radioRes, ytRes] = await Promise.allSettled([
+      searchRadio(currentQuery),
+      currentQuery ? searchYouTube({ q: currentQuery, type: 'video' }, os.state.settings) : Promise.resolve(null)
+    ]);
+
+    if (radioRes.status === 'fulfilled' && Array.isArray(radioRes.value?.stations) && radioRes.value.stations.length) {
+      radioResults = radioRes.value.stations;
+    }
+
+    if (currentQuery) {
+      if (ytRes.status === 'fulfilled' && Array.isArray(ytRes.value?.items) && ytRes.value.items.length) {
+        ytResults = ytRes.value.items.filter((i) => i.kind === 'video');
+      } else if (ytRes.status === 'rejected') {
+        const err = ytRes.reason;
+        if (err?.isQuotaExceeded || /โควตา|quota/i.test(err?.message || '')) {
+          banner = err.message;
+        }
+      }
+    }
+
+    renderSearchResults({ videos: ytResults, radio: radioResults, tv: tvResults, banner });
+  }
+
+  function openUnifiedSearch(query = '', scope = 'all') {
+    const input = $('search-input');
+    if (input) input.value = query;
+    const dockApp = scope === 'yt' ? 'youtube' : (scope === 'music' ? 'music' : (scope === 'tv' ? 'tv' : 'home'));
+    os.openView('search', { dockApp });
+    setSearchScope(scope);
+    executeSearch(query);
+  }
+
+  $('search-back-btn')?.addEventListener('click', () => os.openView('home'));
+  $('search-input')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') executeSearch(e.currentTarget.value);
   });
-  $('btn-export-json')?.addEventListener('click', exportBackup);
-  $('input-import-json')?.addEventListener('change', async (e) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+  document.querySelectorAll('#scope-tabs .seg-tab').forEach((tab) => {
+    tab.addEventListener('click', () => setSearchScope(tab.dataset.scope));
+  });
+  document.querySelectorAll('[data-more]').forEach((btn) => {
+    btn.addEventListener('click', () => setSearchScope(btn.dataset.more));
+  });
+
+  // ==================== 3. YOUTUBE BROWSE (#v-youtube) ====================
+  function renderYouTubeBrowse() {
+    const grid = $('yt-grid');
+    if (!grid) return;
+
+    let source = livePopularVideos || STARTER_VIDEOS;
+    if (ytBrowseTab === 'queue') {
+      source = os.state.queue.length ? os.state.queue : STARTER_VIDEOS;
+    } else if (ytBrowseTab === 'pinned') {
+      const pinnedNames = new Set(os.state.pins.filter((p) => p.kind === 'youtube-channel').map((p) => p.name.toLowerCase()));
+      const matched = source.filter((v) => pinnedNames.has((v.channelTitle || '').toLowerCase()));
+      source = matched.length ? matched : source;
+    }
+
+    if (ytBrowseCat === 'short') {
+      const shorts = source.filter((v) => !v.durationSec || v.durationSec <= 900);
+      source = shorts.length ? shorts : source;
+    } else if (ytBrowseCat !== 'all') {
+      const catMatch = source.filter((v) => v.category === ytBrowseCat);
+      source = catMatch.length ? catMatch : source;
+    }
+
+    grid.innerHTML = '';
+    for (const v of source.slice(0, 8)) {
+      grid.appendChild(buildVideoCard(v, { showQueueBtn: false }));
+    }
+  }
+
+  async function loadPopularIfAvailable() {
+    if (livePopularVideos) return;
     try {
-      os.system.importBackupPayload(JSON.parse(await file.text()));
-      os.system.reloadFromStorage();
-      os.system.qrSync.pushCloudState();
-      showToast('นำเข้าข้อมูลสำรองแล้ว');
-    } catch (err) {
-      showToast(`นำเข้าไม่สำเร็จ: ${err.message}`);
-    }
-    e.target.value = '';
-  });
-  $('btn-reset-defaults')?.addEventListener('click', () => {
-    os.system.resetAllData();
-    os.system.reloadFromStorage();
-    showToast('รีเซ็ตเป็นค่าเริ่มต้นแล้ว');
-  });
-
-  // Register Home & YouTube apps with Blip OS Router
-  os.apps.register('home', {
-    onEnter: () => {
-      searchView.close();
-      renderHome();
-    }
-  });
-  os.apps.register('youtube', {
-    onEnter: () => {
-      for (const c of document.querySelectorAll('#yt-chips .chip')) {
-        c.setAttribute('aria-pressed', String(!c.dataset.ytQ));
+      const res = await getPopularVideos({}, os.state.settings);
+      if (Array.isArray(res?.items) && res.items.length >= 4) {
+        livePopularVideos = res.items;
+        if (os.state.activeView === 'youtube') renderYouTubeBrowse();
       }
-      searchView.showPopular();
+    } catch {
+      // Keep starter clips gracefully
     }
+  }
+
+  document.querySelectorAll('#yt-tabs .seg-tab').forEach((tab) => {
+    tab.addEventListener('click', () => {
+      ytBrowseTab = tab.dataset.yttab || 'home';
+      document.querySelectorAll('#yt-tabs .seg-tab').forEach((t) => t.setAttribute('aria-selected', String(t === tab)));
+      if (ytBrowseTab === 'popular') loadPopularIfAvailable();
+      renderYouTubeBrowse();
+    });
   });
 
-  return { renderHome, renderManageList, openItemModal, openEntry, VIEW_TYPES };
+  document.querySelectorAll('#yt-chips .chip').forEach((chip) => {
+    chip.addEventListener('click', () => {
+      ytBrowseCat = chip.dataset.ytcat || 'all';
+      document.querySelectorAll('#yt-chips .chip').forEach((c) => c.setAttribute('aria-pressed', String(c === chip)));
+      renderYouTubeBrowse();
+    });
+  });
+
+  $('yt-head-search')?.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') openUnifiedSearch(e.currentTarget.value, 'yt');
+  });
+
+  // ==================== OS Bus Subscriptions ====================
+  os.bus.on('pins:changed', renderPins);
+  os.bus.on('hero:changed', paintNowHero);
+  os.bus.on('queue:changed', paintNowHero);
+  os.bus.on('search:open', ({ query = '', scope = 'all' }) => openUnifiedSearch(query, scope));
+  os.bus.on('view:changed', ({ view }) => {
+    if (view !== 'home') pinEdit.exit();
+    if (view === 'home') { paintNowHero(); renderPins(); }
+    if (view === 'youtube') renderYouTubeBrowse();
+  });
+  os.bus.on('lang:changed', () => {
+    paintNowHero();
+    renderPins();
+    renderYouTubeBrowse();
+    if (os.state.activeView === 'search') renderSearchResults(lastSearchData);
+  });
+
+  // Initial render
+  paintNowHero();
+  renderPins();
+  renderYouTubeBrowse();
+
+  return {
+    openUnifiedSearch,
+    pinEdit,
+    enterPinEdit: () => pinEdit.enter()
+  };
 }

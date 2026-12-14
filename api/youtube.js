@@ -36,8 +36,9 @@ export default async function handler(req, res) {
     return;
   }
 
-  // Enforce daily quota on expensive search calls (100 YouTube units each) when running as a real HTTP request
-  if (checked.resource === 'search' && req.headers && process.env.DISABLE_SEARCH_QUOTA !== '1') {
+  // Phase 1 (free-only): per-user daily quota is disabled by default; shared response cache protects upstream quota.
+  // Enable in Phase 2+ by setting ENFORCE_SEARCH_QUOTA=1 in environment.
+  if (checked.resource === 'search' && req.headers && process.env.ENFORCE_SEARCH_QUOTA === '1') {
     const session = getRequestSession(req);
     const isPro = session && ['pro_trial', 'pro_monthly', 'pro_yearly', 'founding'].includes(session.plan);
     const subjectKey = session ? `user:${session.accountId}` : `ip:${getClientIpHash(req)}`;
@@ -61,8 +62,15 @@ export default async function handler(req, res) {
     });
     const json = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
-      log.warn('YouTube upstream error', { resource: checked.resource, status: upstream.status });
-      res.status(upstream.status === 403 ? 403 : 502).json({ error: describeApiError(upstream.status, json) });
+      const reason = json?.error?.errors?.[0]?.reason || json?.error?.status || '';
+      const isSharedQuota = reason === 'quotaExceeded' || reason === 'dailyLimitExceeded';
+      log.warn('YouTube upstream error', { resource: checked.resource, status: upstream.status, reason });
+      res.status(upstream.status === 403 ? 403 : 502).json({
+        error: isSharedQuota
+          ? 'โควตาค้นหา YouTube ส่วนกลางของวันนี้เต็มแล้ว ลองใหม่พรุ่งนี้ หรือใส่ YouTube API Key ของคุณในหน้าตั้งค่า'
+          : describeApiError(upstream.status, json),
+        code: isSharedQuota ? 'SHARED_QUOTA_EXCEEDED' : 'YOUTUBE_UPSTREAM_ERROR'
+      });
       return;
     }
     if (cache.size >= CACHE_MAX_ENTRIES) cache.delete(cache.keys().next().value);

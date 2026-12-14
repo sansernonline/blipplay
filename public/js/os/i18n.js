@@ -1,0 +1,343 @@
+// Bilingual TH / EN dictionary & reactive DOM translator for BlipPlay Phase 1.
+// Matches mockup/BlipPlay-mockup.html language switcher (persisted in localStorage).
+
+const LANG_KEY = 'blipplay_lang';
+const ATTRS = ['title', 'placeholder', 'aria-label'];
+
+export const EN_DICT = {
+  // Topbar & Dock
+  'ออนไลน์ · พร้อมรับชม': 'Online · Ready to watch',
+  'ออฟไลน์ · ใช้ข้อมูลในเครื่อง': 'Offline · Using local data',
+  'เบราว์เซอร์รถ · พร้อมใช้งาน': 'Car browser · Ready',
+  'สลับภาษา ไทย / English': 'Switch language Thai / English',
+  'โหมดจอ กลางวัน / กลางคืน / อัตโนมัติ': 'Display mode Day / Night / Auto',
+  'ตั้งค่า': 'Settings',
+  'หน้าหลัก': 'Home',
+  'เพลง': 'Music',
+  'ทีวีสด': 'Live TV',
+  'โรงหนัง': 'Cinema',
+  'BlipPlay หน้าหลัก': 'BlipPlay Home',
+  'ปิด / เปิดเสียง': 'Mute / Unmute',
+  'ระดับเสียง': 'Volume',
+  'ปิดเสียง': 'Muted',
+  'หยุด': 'Pause',
+  'เล่น': 'Play',
+  'ถัดไป': 'Next',
+  'ก่อนหน้า': 'Previous',
+  'เพลง · เล่นอยู่เบื้องหลัง': 'Music · Playing in background',
+  'วิทยุสด · เล่นอยู่เบื้องหลัง': 'Live radio · Playing in background',
+  'YouTube · เล่นอยู่เบื้องหลัง': 'YouTube · Playing in background',
+
+  // Home
+  'ค้นหาเพลง วิทยุ คลิป YouTube หรือช่องทีวี': 'Search music, radio, YouTube clips or TV channels',
+  'ค้นหา': 'Search',
+  'ดูค้างไว้': 'Continue watching',
+  'พร้อมรับชม': 'Ready to watch',
+  'เล่นต่อ': 'Resume',
+  'หาคลิปอื่นใน YouTube': 'Find other clips on YouTube',
+  'ค้นหาใน YouTube': 'Search on YouTube',
+  'เพลงและวิทยุ': 'Music and Radio',
+  'ค้นหาและดูคลิปบนจอรถ': 'Browse and watch clips on car display',
+  'โรงหนังและเว็บ': 'Cinema and Web',
+  'หนังและเว็บแอป': 'Movies and web apps',
+  'ปักหมุดของฉัน': 'My pins',
+  'กดค้างเพื่อแก้ไข': 'Press and hold to edit',
+  'ลากเพื่อสลับ แตะ × เพื่อเอาออก · แตะที่อื่นเพื่อเสร็จ': 'Drag to reorder, tap × to remove · Tap elsewhere when done',
+  'ช่อง YouTube': 'YouTube channel',
+  'เพลย์ลิสต์': 'Playlist',
+  'เพลย์ลิสต์ · 42 เพลง': 'Playlist · 42 tracks',
+  'วิทยุสด': 'Live radio',
+  'ยังไม่มีปักหมุด กด "ปักหมุดช่อง" ในหน้าเครื่องเล่น': 'No pins yet. Tap "Pin channel" in the player',
+  'เอาออกจากปักหมุด': 'Remove pin',
+
+  // Search
+  'กลับ': 'Back',
+  'ทั้งหมด': 'All',
+  'ข่าวและทีวี': 'News and TV',
+  'ข่าวและทีวีสด': 'News and Live TV',
+  'เพลงและวิทยุออนไลน์': 'Music and Online Radio',
+  '· รายชื่อสถานีจาก Radio Browser': '· Station list from Radio Browser',
+  'ดูทั้งหมด': 'See all',
+  'ต่อคิว': 'Add to queue',
+  'เลื่อนไปทางซ้าย': 'Scroll left',
+  'ดูเพิ่มทางขวา': 'Scroll right for more',
+  'พิมพ์คำค้นหา เช่น ข่าว เพลง หรือชื่อช่อง': 'Type a search query like news, music or channel',
+  'ไม่พบผลลัพธ์ในหมวดนี้': 'No results in this category',
+  'กำลังค้นหา...': 'Searching...',
+
+  // YouTube Browse
+  'หน้าแรก': 'Home',
+  'ยอดนิยม': 'Trending',
+  'ช่องที่ปักหมุด': 'Pinned channels',
+  'ดูภายหลัง': 'Watch later',
+  'รถไฟฟ้า EV': 'Electric Vehicles',
+  'ข่าววันนี้': "Today's News",
+  'เพลงขับรถ': 'Driving Music',
+  'พอดแคสต์': 'Podcast',
+  'ท่องเที่ยว': 'Travel',
+  'สั้นกว่า 15 นาที': 'Under 15 min',
+
+  // Player HUD & Queue
+  'ย่อ': 'Collapse',
+  'ย่อ เล่นต่อในแถบล่าง': 'Collapse, keep playing in bottom bar',
+  'ปิด': 'Close',
+  'ปิดเครื่องเล่น': 'Close player',
+  'คลิปก่อนหน้า': 'Previous clip',
+  'ย้อน 10 วินาที': 'Back 10 sec',
+  'เล่น / หยุด': 'Play / Pause',
+  'ข้าม 10 วินาที': 'Skip 10 sec',
+  'คลิปถัดไป': 'Next clip',
+  'ตำแหน่งคลิป': 'Clip position',
+  'ความชัด': 'Quality',
+  'อัตโนมัติ': 'Auto',
+  'ความเร็ว': 'Speed',
+  '1x ปกติ': '1x Normal',
+  '360p ประหยัดเน็ต': '360p Data saver',
+  'YouTube เลือกความชัดให้เองตามความเร็วเน็ต แอปภายนอกเลือกเองไม่ได้': 'YouTube chooses quality automatically based on connection speed; external apps cannot override it',
+  'ค้นหาคลิปจากช่องนี้': "Search this channel's clips",
+  'ปักหมุดช่อง': 'Pin channel',
+  'ปักหมุดแล้ว': 'Pinned',
+  'เต็มจอ': 'Fullscreen',
+  'คิวของฉัน': 'My Queue',
+  'ล้างคิว': 'Clear queue',
+  'เสร็จ': 'Done',
+  'เล่นต่ออัตโนมัติ': 'Auto-play next',
+  'เอาออกจากคิว': 'Remove from queue',
+  'ลากเพื่อสลับลำดับ': 'Drag to reorder',
+  'คิวว่าง กด "ต่อคิว" จากหน้าค้นหาหรือหน้า YouTube': 'Queue is empty. Tap "Add to queue" from Search or YouTube',
+
+  // Music & Radio
+  'สลับไปหน้าอื่นได้ เพลงยังเล่นต่อในแถบล่าง': 'Switch pages and music keeps playing in the bottom bar',
+  'ค้นหาวิทยุออนไลน์ ชื่อสถานี แนวเพลง หรือประเทศ': 'Search online radio by station name, genre or country',
+  'ขับรถ / Lo-Fi': 'Driving / Lo-Fi',
+  'เพลงจาก YouTube': 'YouTube Music',
+  'กำลังเล่น': 'Playing',
+
+  // Live TV
+  'ฟรีทีวีไทย 15 ช่อง': '15 free Thai TV channels',
+  'ข่าว': 'News',
+  'บันเทิง': 'Entertainment',
+  'ของฉัน': 'Mine',
+  'สัญญาณไม่ดี': 'Weak signal',
+  'กำลังออกอากาศ': 'On air',
+  'ช่องก่อนหน้า': 'Previous channel',
+  'ช่องถัดไป': 'Next channel',
+  'แจ้งช่องเสีย': 'Report broken channel',
+  'ลองเซิร์ฟเวอร์สำรอง': 'Try backup server',
+
+  // Theater Coming Soon
+  'เร็ว ๆ นี้': 'Coming soon',
+  'โรงหนังและเว็บแอป': 'Cinema and Web Apps',
+  'เรากำลังเตรียมทางเปิดบริการดูหนังและเว็บที่ใช้บ่อยจากจอนี้ ระหว่างนี้ดูคลิปจาก YouTube ทีวีสด และฟังเพลงได้ตามปกติ': 'We are preparing movie streaming and favorite web apps for this screen. Meanwhile enjoy YouTube, live TV, and music as usual',
+  'แจ้งเตือนเมื่อเปิดใช้': 'Notify me when ready',
+  'จะแจ้งเตือนเมื่อพร้อม': "We'll notify you when ready",
+  'ไปที่ YouTube': 'Go to YouTube',
+
+  // Consent & PDPA
+  'ก่อนเริ่มใช้ครั้งแรก': 'Before your first use',
+  'อ่านข้อตกลงและวิธีดูแลข้อมูลก่อนเริ่มใช้': 'Read the terms and how we handle your data',
+  'ข้อกำหนดการใช้งาน': 'Terms of Use',
+  'นโยบายความเป็นส่วนตัว': 'Privacy Policy',
+  'ฉบับ 1.0': 'v1.0',
+  'ห้ามคนขับดูวิดีโอขณะรถวิ่ง ให้ผู้โดยสารเป็นคนดูและเลือกคลิป': 'The driver must not watch video while the car moves. Let passengers watch and pick clips',
+  'รุ่นแรก (ระยะที่ 1) ใช้งานฟรีในเครื่องนี้ ยังไม่มีระบบบัญชีหรือค่าใช้จ่าย': 'Phase 1 is free to use on this device with no account or payment required',
+  'คลิป YouTube และช่องทีวีเป็นของเจ้าของช่อง การใช้แอปนี้ถือว่ายอมรับข้อกำหนดของ YouTube ด้วย': 'YouTube clips and TV channels belong to their owners. Using this app means you also agree to YouTube Terms of Service',
+  'เก็บปักหมุด คิว ภาษา และธีมไว้ในเบราว์เซอร์เครื่องนี้ ไม่เก็บรหัสผ่าน': 'Pins, queue, language and theme are stored locally in this browser; no passwords collected',
+  'ไม่ขายข้อมูล และไม่ส่งข้อมูลส่วนตัวให้ผู้ลงโฆษณา': 'We never sell data or pass personal data to advertisers',
+  'ส่งบันทึกข้อผิดพลาดแบบไม่ระบุตัวตนเพื่อแก้บั๊ก ดาวน์โหลดหรือลบข้อมูลในเครื่องได้เองในตั้งค่า': 'Anonymous error diagnostics help fix bugs; download or clear local data any time in Settings',
+  'สแกนเพื่ออ่านฉบับเต็มบนมือถือ หรือเปิดภายหลังที่ ตั้งค่า > ข้อมูลส่วนตัว': 'Scan to read the full text on your phone, or later in Settings > Personal data',
+  'ฉันยอมรับข้อกำหนดการใช้งาน': 'I accept the Terms of Use',
+  'ฉันรับทราบนโยบายความเป็นส่วนตัว': 'I have read the Privacy Policy',
+  'จำเป็น': 'Required',
+  'ใช้ประวัติการดูในเครื่องเพื่อแนะนำคลิป': 'Use local watch history to suggest clips',
+  'ไม่บังคับ · ถอนได้ทุกเมื่อในตั้งค่า': 'Optional · withdraw any time in Settings',
+  'ยอมรับและเริ่มใช้': 'Accept and start',
+  'เราจะบันทึกฉบับและเวลาที่คุณยอมรับไว้ในเครื่องนี้ ดูย้อนหลังหรือถอนได้ในหน้าข้อมูลส่วนตัว': 'We record the version and time you accepted on this device. View or withdraw any time in Personal data',
+
+  // Settings & Report
+  'หน้าจอและเสียง': 'Screen and sound',
+  'ข้อมูลส่วนตัว (PDPA)': 'Personal data (PDPA)',
+  'แจ้งปัญหา': 'Report issue',
+  'เกี่ยวกับ BlipPlay': 'About BlipPlay',
+  'โหมดจอ': 'Display mode',
+  'กลางวัน': 'Day',
+  'กลางคืน': 'Night',
+  'ภาษา': 'Language',
+  'ขนาดตัวอักษร': 'Text size',
+  'ปกติ': 'Normal',
+  'ใหญ่': 'Large',
+  'กันจอดับขณะเล่น': 'Keep screen on while playing',
+  'ใช้ Wake Lock ของเบราว์เซอร์': 'Uses browser Wake Lock',
+  'YouTube และการเชื่อมต่อ': 'YouTube and Connection',
+  'คีย์ค้นหา YouTube ส่วนกลาง': 'Shared YouTube search key',
+  'พร้อมใช้งาน': 'Ready',
+  'ยังไม่ได้ตั้งค่า': 'Not configured',
+  'YouTube API Key ของฉัน (สำรอง)': 'My YouTube API Key (fallback)',
+  'ใส่เฉพาะเมื่อโควตาส่วนกลางเต็ม': 'Optional fallback if shared quota is full',
+  'บันทึก': 'Save',
+  'เปิด Proxy สำหรับทีวีสด': 'Enable Live TV proxy',
+  'ช่วยเปิดช่องทีวีที่ติดข้อจำกัด CORS': 'Helps play TV streams blocked by CORS',
+  'รีเซ็ตค่าเริ่มต้น': 'Reset defaults',
+  'ข้อมูลที่เก็บในเครื่องนี้': 'Data stored on this device',
+  'ปักหมุดและคิว': 'Pins and queue',
+  'ช่อง YouTube ช่องทีวี และรายการคิวในเบราว์เซอร์นี้': 'YouTube channels, TV channels and queue saved in this browser',
+  'การตั้งค่าและภาษา': 'Preferences and language',
+  'ธีม ภาษา ขนาดตัวอักษร และบันทึกข้อตกลง': 'Theme, language, text size and terms record',
+  'รายงานข้อผิดพลาดไม่ระบุตัวตน': 'Anonymous error telemetry',
+  'ส่งรหัสเครื่องสุ่มเมื่อเกิดปัญหา ไม่ส่งชื่อ อีเมล หรือคำค้นหา': 'Sends random device ID on errors; never sends name, email or search queries',
+  'จัดการข้อมูลของคุณ': 'Manage your data',
+  'ดาวน์โหลดข้อมูลของฉัน': 'Download my data',
+  'ล้างข้อมูลทั้งหมดในเครื่องนี้': 'Clear all local data',
+  'ลบแล้วกู้คืนไม่ได้ ค่าปักหมุด คิว และข้อตกลงจะถูกลบออกจากเบราว์เซอร์นี้': 'Deletion cannot be undone. Pins, queue and consent will be removed from this browser',
+  'อ่านนโยบายและเงื่อนไขที่ /legal': 'Read policies and terms at /legal',
+  'การยอมรับข้อตกลงของเครื่องนี้': 'Terms acceptance record on this device',
+  'ถอน': 'Withdraw',
+  'ดูข้อตกลงอีกครั้ง': 'Review terms again',
+
+  // Report Form
+  'แจ้งปัญหา / เสนอฟีเจอร์': 'Report issue / Suggest feature',
+  'เรื่องอะไร': 'Topic',
+  'เล่นไม่ได้': "Won't play",
+  'ภาพ/เสียง': 'Video / Audio',
+  'เสนอฟีเจอร์': 'Suggest feature',
+  'เล่าสั้น ๆ': 'Short description',
+  'เช่น ช่อง 3 HD ภาพค้างหลังเปลี่ยนช่อง': 'e.g. Channel 3 HD freezes after switching',
+  'ให้ติดต่อกลับ': 'Contact back',
+  'ไม่บังคับ': 'Optional',
+  'อีเมลหรือ LINE ID': 'Email or LINE ID',
+  'ส่ง': 'Send',
+  'ยกเลิก': 'Cancel',
+  'ส่งให้ทีมแล้ว': 'Sent to the team',
+  'เก็บเลขนี้ไว้ถ้าต้องถามเรื่องนี้อีก': 'Keep this ticket number if you need to follow up',
+  'กลับไปตั้งค่า': 'Back to Settings',
+  'แจ้งเรื่องใหม่': 'Report another issue',
+  'แนบให้ทีมอัตโนมัติ': 'Attached automatically',
+  'หน้าจอและเบราว์เซอร์': 'Display and browser',
+  'รุ่นแอป': 'App version',
+  'รหัสคำขอล่าสุด': 'Latest request ID',
+  'ไม่แนบชื่อ อีเมล ตำแหน่ง หรือคำที่คุณค้นหา': 'Does not attach your name, email, location or search queries',
+  'ล้างข้อมูลทั้งหมดในเครื่องนี้?': 'Clear all local data?',
+  'ยืนยันล้างข้อมูล': 'Confirm clear',
+  'ขณะขับ ให้ผู้โดยสารเป็นคนเลือกคลิป': 'While driving, let a passenger pick clips'
+};
+
+let currentLang = 'th';
+const swapped = new Map();
+let observer = null;
+let rootEl = null;
+
+export function getLang() {
+  return currentLang;
+}
+
+export function t(th, en) {
+  return currentLang === 'en' ? (en ?? EN_DICT[th] ?? th) : th;
+}
+
+function translateNode(node) {
+  if (!node) return;
+  if (node.nodeType === 3) {
+    const raw = node.nodeValue || '';
+    const trimmed = raw.trim();
+    const en = EN_DICT[trimmed];
+    if (en) {
+      let next = raw.replace(trimmed, en);
+      const wordChar = /[A-Za-z0-9\u0E00-\u0E7F]/;
+      if (node.nextSibling && !/\s$/.test(next) && wordChar.test((node.nextSibling.textContent || '').trimStart()[0] || '')) {
+        next += ' ';
+      }
+      if (node.previousSibling && !/^\s/.test(next) && wordChar.test((node.previousSibling.textContent || '').trimEnd().slice(-1))) {
+        next = ' ' + next;
+      }
+      swapped.set(node, [raw, next]);
+      node.nodeValue = next;
+    }
+    return;
+  }
+  if (node.nodeType !== 1) return;
+  for (const attr of ATTRS) {
+    const v = node.getAttribute(attr);
+    const en = v && EN_DICT[v.trim()];
+    if (en) {
+      node.dataset['th' + attr.replace('-', '')] = v;
+      node.setAttribute(attr, en);
+    }
+  }
+  const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+  let cur;
+  while ((cur = walker.nextNode())) {
+    if (cur.nodeType === 3) {
+      translateNode(cur);
+    } else {
+      for (const attr of ATTRS) {
+        const v = cur.getAttribute(attr);
+        const en = v && EN_DICT[v.trim()];
+        if (en) {
+          cur.dataset['th' + attr.replace('-', '')] = v;
+          cur.setAttribute(attr, en);
+        }
+      }
+    }
+  }
+}
+
+export function initI18n(container, onLangChange) {
+  rootEl = container || document.body;
+  observer = new MutationObserver((mutations) => {
+    if (currentLang !== 'en') return;
+    for (const m of mutations) {
+      if (m.type === 'characterData') translateNode(m.target);
+      else m.addedNodes.forEach(translateNode);
+    }
+  });
+
+  const saved = (() => {
+    try {
+      const urlLang = new URLSearchParams(window.location.search).get('lang');
+      if (urlLang === 'en' || urlLang === 'th') return urlLang;
+      return localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'th';
+    } catch {
+      return 'th';
+    }
+  })();
+
+  setLang(saved, onLangChange);
+}
+
+export function setLang(lang, onLangChange) {
+  const next = lang === 'en' ? 'en' : 'th';
+  currentLang = next;
+  document.documentElement.lang = next;
+  observer?.disconnect();
+
+  if (rootEl) {
+    if (next === 'en') {
+      translateNode(rootEl);
+      observer?.observe(rootEl, { subtree: true, childList: true, characterData: true });
+    } else {
+      swapped.forEach(([th, en], node) => {
+        if (node.nodeValue === en) node.nodeValue = th;
+      });
+      swapped.clear();
+      rootEl.querySelectorAll('[data-thtitle],[data-thplaceholder],[data-tharialabel]').forEach((el) => {
+        for (const attr of ATTRS) {
+          const k = 'th' + attr.replace('-', '');
+          if (el.dataset[k]) {
+            el.setAttribute(attr, el.dataset[k]);
+            delete el.dataset[k];
+          }
+        }
+      });
+    }
+  }
+
+  document.querySelectorAll('#lang-seg button').forEach((b) => {
+    b.setAttribute('aria-pressed', String(b.dataset.l === next));
+  });
+
+  try {
+    localStorage.setItem(LANG_KEY, next);
+  } catch { /* ignore */ }
+
+  onLangChange?.(next);
+}

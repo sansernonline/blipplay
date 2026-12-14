@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 
 import proxyHandler from './api/proxy.js';
 import youtubeHandler from './api/youtube.js';
+import radioHandler from './api/radio.js';
 import videoSearchHandler from './api/video-search.js';
 import configHandler from './api/config.js';
 import healthHandler from './api/health.js';
@@ -38,6 +39,7 @@ const API_ROUTES = {
   '/api/config': { methods: ['GET'], handler: configHandler },
   '/api/health': { methods: ['GET'], handler: healthHandler },
   '/api/youtube': { methods: ['GET'], handler: youtubeHandler },
+  '/api/radio': { methods: ['GET'], handler: radioHandler },
   '/api/video-search': { methods: ['GET'], handler: videoSearchHandler },
   '/api/proxy': { methods: ['GET'], handler: proxyHandler },
   '/api/tickets': { methods: ['POST'], handler: ticketsHandler },

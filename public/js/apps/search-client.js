@@ -6,6 +6,7 @@ import {
   buildSearchParams,
   normalizeSearchResponse,
   buildPopularParams,
+  buildVideoDetailsParams,
   buildChannelParams,
   buildUploadsParams,
   normalizeVideoList,
@@ -83,7 +84,41 @@ export async function searchYouTube(rawInput, settings) {
   const checked = validateSearchInput({ ...rawInput, regionCode: settings.ytRegion });
   if (!checked.ok) throw new SearchError(checked.error);
   trackUsage('search_run', 'youtube', { type: checked.value.type });
-  return normalizeSearchResponse(await youtubeApi('search', buildSearchParams(checked.value), settings));
+  const result = normalizeSearchResponse(await youtubeApi('search', buildSearchParams(checked.value), settings));
+  // Enrich search results with real duration + viewCount via 1-unit videos.list batch call
+  const videoIds = result.items.filter((i) => i.kind === 'video').map((i) => i.id);
+  if (videoIds.length) {
+    try {
+      const details = await getVideoDetails(videoIds, settings);
+      const byId = new Map(details.items.map((v) => [v.id, v]));
+      for (const item of result.items) {
+        const d = byId.get(item.id);
+        if (d) {
+          item.duration = d.duration || item.duration || '';
+          item.viewCount = Number.isFinite(d.viewCount) ? d.viewCount : item.viewCount;
+          item.publishedAt = d.publishedAt || item.publishedAt;
+        }
+      }
+    } catch {
+      // Best-effort enrichment: never break search if details call fails
+    }
+  }
+  return result;
+}
+
+export async function getVideoDetails(ids, settings) {
+  const params = buildVideoDetailsParams(ids);
+  if (!params.get('id')) return { items: [], nextPageToken: null };
+  return normalizeVideoList(await youtubeApi('videos', params, settings));
+}
+
+export async function searchRadio(query = '') {
+  const url = new URL('/api/radio', window.location.href);
+  if (query.trim()) url.searchParams.set('q', query.trim());
+  const res = await fetch(url.toString());
+  recordResponseRequestId(res);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
 }
 
 export async function getPopularVideos({ pageToken = '' } = {}, settings) {

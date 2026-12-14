@@ -1,45 +1,30 @@
-// BlipPlay / Blip OS Bootstrapper:
-// Assembles the 3 independent layers:
-//   Layer 3: Blip OS Core (os/kernel.js — background services, Media Bus, App Router)
-//   Layer 2: Independent Blip HUD Player (hud/hud-controller.js — Expanded + Live Mini HUD + Dock Volume)
-//   Layer 1: Separated Web Apps (apps/home-app.js, music-app.js, tv-app.js, theater-app.js, settings-app.js)
+// BlipPlay Phase 1 Bootstrapper
+// Assembles Layer 3 (Blip OS Kernel), Layer 2 (Player HUD), and Layer 1 (Home/Search/YouTube, Music, Live TV, Theater, Settings/Consent).
 import { createBlipOS } from './os/kernel.js';
 import { createHudController } from './hud/hud-controller.js';
-import { createSettingsApp } from './apps/settings-app.js';
 import { createHomeApp } from './apps/home-app.js';
-import { createTvApp } from './apps/tv-app.js';
 import { createMusicApp } from './apps/music-app.js';
+import { createTvApp } from './apps/tv-app.js';
 import { createTheaterApp } from './apps/theater-app.js';
+import { createSettingsApp } from './apps/settings-app.js';
 
 const os = createBlipOS();
+const hud = createHudController(os);
+const home = createHomeApp(os);
+const music = createMusicApp(os);
+const tv = createTvApp(os);
+const theater = createTheaterApp(os);
+const settings = createSettingsApp(os);
 
-const settingsApp = createSettingsApp(os);
+// Expose clean handle for automated Playwright verification & future Blip OS Mini-App SDK
+window.BlipOS = {
+  ...os,
+  hud,
+  home,
+  music,
+  tv,
+  theater,
+  settings
+};
 
-let tvApp = null;
-const homeApp = createHomeApp(os, {
-  onOpenSettings: () => settingsApp.open(),
-  onImportM3uText: (txt) => tvApp?.importM3uText(txt),
-  onImportM3uUrl: (url) => tvApp?.importM3uFromUrl(url)
-});
-
-tvApp = createTvApp(os, {
-  onOpenItemModal: (item, presetType) => homeApp.openItemModal(item, presetType),
-  onOpenManage: () => homeApp.renderManageList()
-});
-
-createMusicApp(os, {
-  onOpenItemModal: (item, presetType) => homeApp.openItemModal(item, presetType)
-});
-
-createTheaterApp(os, {
-  onOpenEntry: (entry) => homeApp.openEntry(entry),
-  onOpenItemModal: (item, presetType) => homeApp.openItemModal(item, presetType)
-});
-
-createHudController(os, {
-  onAddChannel: () => homeApp.openItemModal()
-});
-
-// Expose Blip OS Kernel globally for inspection & future Blip OS Mini-App SDK
-window.BlipOS = os;
 os.boot();

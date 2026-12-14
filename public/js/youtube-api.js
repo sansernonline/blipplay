@@ -154,7 +154,11 @@ export function validateApiRequest(query = {}) {
     if (key === 'resource') continue;
     if (!allowed.includes(key)) return { ok: false, error: `ไม่รองรับพารามิเตอร์ ${key}` };
     const value = String(rawValue);
-    const isValid = key === 'q' ? value.trim().length > 0 && value.length <= MAX_QUERY_LENGTH : SAFE_VALUE_RE.test(value);
+    const isValid = key === 'q'
+      ? value.trim().length > 0 && value.length <= MAX_QUERY_LENGTH
+      : (resource === 'videos' && key === 'id'
+        ? /^[A-Za-z0-9_\-,]{1,320}$/.test(value)
+        : SAFE_VALUE_RE.test(value));
     if (!isValid) return { ok: false, error: `ค่า ${key} ไม่ถูกต้อง` };
     if (key === 'maxResults' && Number(value) > 50) return { ok: false, error: 'maxResults เกิน 50' };
     params.set(key, value);
@@ -164,10 +168,21 @@ export function validateApiRequest(query = {}) {
 }
 
 export function buildPopularParams({ regionCode = '', pageToken = '' } = {}) {
-  const params = new URLSearchParams({ part: 'snippet,contentDetails,status', chart: 'mostPopular', maxResults: MAX_LIST_RESULTS });
+  const params = new URLSearchParams({ part: 'snippet,contentDetails,statistics,status', chart: 'mostPopular', maxResults: MAX_LIST_RESULTS });
   if (REGION_RE.test(regionCode)) params.set('regionCode', regionCode);
   if (pageToken) params.set('pageToken', pageToken);
   return params;
+}
+
+export function buildVideoDetailsParams(ids = []) {
+  const clean = (Array.isArray(ids) ? ids : String(ids).split(','))
+    .map((id) => String(id || '').trim())
+    .filter((id) => /^[A-Za-z0-9_-]{6,20}$/.test(id))
+    .slice(0, 24);
+  return new URLSearchParams({
+    part: 'snippet,contentDetails,statistics,status',
+    id: clean.join(',')
+  });
 }
 
 export function buildChannelParams({ id = '', handle = '' }) {
@@ -215,6 +230,7 @@ export function normalizeVideoList(json) {
       thumb: bestThumb(snippet),
       isLive: snippet.liveBroadcastContent === 'live',
       duration: formatIsoDuration(raw.contentDetails?.duration),
+      viewCount: Number(raw.statistics?.viewCount ?? NaN),
       publishedAt: snippet.publishedAt || ''
     });
   }
@@ -280,6 +296,45 @@ export function formatCount(n) {
   if (n >= 1e6) return `${(n / 1e6).toFixed(n >= 1e7 ? 0 : 1)} ล้าน`;
   if (n >= 1e3) return `${(n / 1e3).toFixed(n >= 1e4 ? 0 : 1)} พัน`;
   return String(n);
+}
+
+/** 245120 -> "245K ครั้ง" (th) or "245K views" (en) */
+export function formatViewCount(n, lang = 'th') {
+  const num = Number(n);
+  if (!Number.isFinite(num) || num < 0) return '';
+  let compact = String(Math.round(num));
+  if (num >= 1e6) compact = `${(num / 1e6).toFixed(num >= 1e7 ? 0 : 1).replace(/\.0$/, '')}M`;
+  else if (num >= 1e3) compact = `${(num / 1e3).toFixed(num >= 1e4 ? 0 : 1).replace(/\.0$/, '')}K`;
+  return lang === 'en' ? `${compact} views` : `${compact} ครั้ง`;
+}
+
+/** ISO timestamp -> "2 วันที่แล้ว" (th) or "2 days ago" (en) */
+export function formatRelativeDate(iso, lang = 'th', now = new Date()) {
+  if (!iso) return '';
+  const ts = Date.parse(iso);
+  if (!Number.isFinite(ts)) return '';
+  const diffSec = Math.max(0, Math.floor((now.getTime() - ts) / 1000));
+  const min = Math.floor(diffSec / 60);
+  const hr = Math.floor(min / 60);
+  const day = Math.floor(hr / 24);
+  const week = Math.floor(day / 7);
+  const month = Math.floor(day / 30);
+  const year = Math.floor(day / 365);
+
+  if (lang === 'en') {
+    if (year >= 1) return `${year} ${year === 1 ? 'year' : 'years'} ago`;
+    if (month >= 1) return `${month} ${month === 1 ? 'month' : 'months'} ago`;
+    if (week >= 1) return `${week} ${week === 1 ? 'week' : 'weeks'} ago`;
+    if (day >= 1) return `${day} ${day === 1 ? 'day' : 'days'} ago`;
+    if (hr >= 1) return `${hr} hr ago`;
+    return `${Math.max(1, min)} min ago`;
+  }
+  if (year >= 1) return `${year} ปีที่แล้ว`;
+  if (month >= 1) return `${month} เดือนที่แล้ว`;
+  if (week >= 1) return `${week} สัปดาห์ที่แล้ว`;
+  if (day >= 1) return `${day} วันที่แล้ว`;
+  if (hr >= 1) return `${hr} ชม. ที่แล้ว`;
+  return `${Math.max(1, min)} นาทีที่แล้ว`;
 }
 
 // ---------- Signed-in user's own data (needs a Google sign-in token) ----------

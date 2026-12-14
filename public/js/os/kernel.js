@@ -1,152 +1,133 @@
-// Blip OS Core (Layer 3 — Background Kernel & System Services):
-// Owns Event Bus, App Router, Global Media Controller, HUD Mode, Clock, Theme, WakeLock,
-// LocalStorage + QR Cloud Sync, Telemetry, and Feedback Tickets.
+// Blip OS Core (Layer 3 — Phase 1 Kernel & System Services):
+// Manages Event Bus, View Router + Consent Gate, Live Clock, Auto/Day/Night Theme,
+// TH/EN i18n, Global Volume/Mute + Drag Slider, Background Audio Engine, Pins/Queue/NowHero persistence.
 import { createEventBus } from './bus.js';
 import {
-  loadApps, saveApps,
-  loadItems, saveItems,
   loadSettings, saveSettings,
-  loadLastItemId, saveLastItemId,
-  upgradeSavedData,
-  resetAllData, exportBackupPayload, importBackupPayload
+  loadPins, savePins,
+  loadQueue, saveQueue,
+  loadNowHero, saveNowHero,
+  loadTvHealth, saveTvHealth,
+  resetAllData
 } from './storage.js';
 import { loadServerConfig } from './server-config.js';
-import { initTelemetry, reportClientError, setActiveSection, trackUsage } from './telemetry.js';
-import { createFeedbackView } from './feedback.js';
-import { createQrSync } from './qr-sync.js';
-import { $, showToast, openInNewTab } from './ui.js';
-import { resolveMediaSource } from '../url-parser.js';
+import { initTelemetry, setActiveSection, trackUsage } from './telemetry.js';
+import { initI18n, setLang, getLang, t } from './i18n.js';
+import { loadConsent, clearConsent } from './consent.js';
+import { PHASE1_MUSIC_TRACKS, makeThumbFallback } from '../apps/phase1-data.js';
+import { $, showToast } from './ui.js';
 
-export const TYPE_LABELS = {
-  youtube: 'YouTube',
-  ythome: 'YouTube',
-  ytchannel: 'ช่อง YouTube',
-  hls: 'ทีวีสด',
-  audio: 'เพลง / วิทยุ',
-  video: 'วิดีโอ',
-  twitch: 'Twitch',
-  web: 'เว็บ'
-};
+export function attachDragSlider(el, onSet) {
+  if (!el) return;
+  const at = (e) => {
+    const r = el.getBoundingClientRect();
+    return r.width > 0 ? Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) : 0;
+  };
+  el.addEventListener('pointerdown', (e) => {
+    try { el.setPointerCapture(e.pointerId); } catch { /* ignore */ }
+    el.classList.add('drag');
+    onSet(at(e));
+  });
+  el.addEventListener('pointermove', (e) => {
+    if (el.classList.contains('drag')) onSet(at(e));
+  });
+  const end = () => el.classList.remove('drag');
+  el.addEventListener('pointerup', end);
+  el.addEventListener('pointercancel', end);
+}
 
 export function createBlipOS() {
-  upgradeSavedData();
-
   const bus = createEventBus();
-  const appRegistry = new Map();
-  let engine = null; // Attached by Layer 2 (hud/hud-controller.js)
+  const bgAudio = $('bg-audio');
 
   const state = {
-    apps: loadApps(),
-    items: loadItems(),
     settings: loadSettings(),
-    activeApp: 'home', // 'home' | 'youtube' | 'tv' | 'theater' | 'player'
-    activeItemId: null,
-    activeItem: null,
-    activeResolved: null,
-    queue: [],
-    queueTitle: '',
-    isPlaying: false,
-    isMuted: false,
-    isLive: false,
-    volume: 100,
-    speed: 1,
-    hudMode: 'hidden', // 'hidden' | 'mini' | 'expanded' | 'fullscreen'
+    pins: loadPins(),
+    queue: loadQueue(),
+    nowHero: loadNowHero(),
+    tvHealth: loadTvHealth(),
+    activeView: 'home',
+    previousView: 'home',
+    volume: 68,
+    muted: false,
     wakeLock: null,
-    isPro: false
+    // Background music/radio state
+    musicTracks: structuredClone(PHASE1_MUSIC_TRACKS),
+    musicIdx: 0,
+    musicPlaying: false,
+    // Active media source for dock volume / mini-player
+    activeMediaSource: 'music', // 'player' | 'tv' | 'music'
+    activeEngineRef: null // optional { setVolume, setMuted, pause }
   };
 
-  function runtimeOptions() {
-    return {
-      hostname: window.location.hostname || 'localhost',
-      origin: window.location.origin,
-      noCookie: state.settings.useNoCookie,
-      autoplay: state.settings.autoplay !== false
-    };
-  }
-
-  // ---------- System Services (Clock, Auto/Day/Night Theme, WakeLock) ----------
   function resolveEffectiveTheme(mode) {
     if (mode === 'light' || mode === 'dark') return mode;
     const hour = new Date().getHours();
-    // Auto day/night: 06:00-17:59 = Day (light), 18:00-05:59 = Night (dark)
     return hour >= 6 && hour < 18 ? 'light' : 'dark';
   }
 
   function applyAppearance() {
-    const accent = ['red', 'blue', 'white'].includes(state.settings.accent) ? state.settings.accent : 'red';
     const fontSize = state.settings.fontSize === 'large' ? 'large' : 'normal';
-    document.documentElement.setAttribute('data-accent', accent);
     document.documentElement.setAttribute('data-font-size', fontSize);
-  }
-
-  function updateOnlineStatus() {
-    const online = navigator.onLine !== false;
-    $('topbar-online-pill')?.classList.toggle('is-offline', !online);
-    if ($('topbar-online-text')) {
-      $('topbar-online-text').textContent = online ? 'ออนไลน์ · พร้อมรับชม' : 'ออฟไลน์ · ใช้ข้อมูลในเครื่อง';
-    }
-  }
-
-  function openWebAppFrame(item, externalUrl) {
-    const stage = $('webapp-stage');
-    if (stage) {
-      stage.innerHTML = '';
-      const iframe = document.createElement('iframe');
-      iframe.src = externalUrl || item.url;
-      iframe.title = item.name || 'Web App';
-      iframe.referrerPolicy = 'no-referrer';
-      iframe.setAttribute('allow', 'geolocation; fullscreen; autoplay');
-      stage.appendChild(iframe);
-      if ($('btn-webapp-reload')) {
-        $('btn-webapp-reload').onclick = () => { iframe.src = iframe.src; };
-      }
-    }
-    if ($('webapp-title')) $('webapp-title').textContent = item.name || 'เว็บแอป';
-    if ($('webapp-sub')) $('webapp-sub').textContent = `เว็บแอปในกรอบ BlipPlay · ${item.group || 'เสียงเพลงยังเล่นต่อจากแถบล่าง'}`;
-    if ($('webapp-ico')) $('webapp-ico').textContent = String(item.name || 'W').slice(0, 2).toUpperCase();
-    if ($('btn-webapp-external')) $('btn-webapp-external').onclick = () => openInNewTab(externalUrl || item.url);
-    openApp('webapp');
+    const accent = ['red', 'blue', 'white'].includes(state.settings.accent) ? state.settings.accent : 'red';
+    document.documentElement.setAttribute('data-accent', accent);
   }
 
   function applyTheme(mode, { notify = false } = {}) {
-    const normalized = mode === 'light' || mode === 'dark' || mode === 'auto' ? mode : 'auto';
+    const normalized = ['auto', 'light', 'dark'].includes(mode) ? mode : 'dark';
     const effective = resolveEffectiveTheme(normalized);
     document.documentElement.setAttribute('data-theme', effective);
-
     const iconMap = { auto: '#i-theme-auto', light: '#i-sun', dark: '#i-moon' };
-    const labelMap = { auto: 'อัตโนมัติ', light: 'กลางวัน', dark: 'กลางคืน' };
     $('theme-icon')?.setAttribute('href', iconMap[normalized]);
-    if ($('theme-label')) $('theme-label').textContent = labelMap[normalized];
+
+    document.querySelectorAll('#theme-seg button').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.themeMode === normalized));
+    });
 
     state.settings.theme = normalized;
     saveSettings(state.settings);
     bus.emit('system:theme', { mode: normalized, effective });
     if (notify) {
-      const detail = normalized === 'auto'
-        ? `โหมดอัตโนมัติ (ตอนนี้: ${effective === 'light' ? 'กลางวัน' : 'กลางคืน'})`
-        : `โหมดหน้าจอ: ${labelMap[normalized]}`;
-      showToast(detail);
+      const names = {
+        auto: t('โหมดอัตโนมัติ', 'Auto mode'),
+        light: t('โหมดกลางวัน', 'Day mode'),
+        dark: t('โหมดกลางคืน', 'Night mode')
+      };
+      showToast(names[normalized]);
     }
   }
 
   function cycleTheme() {
-    const order = ['auto', 'light', 'dark'];
-    const cur = order.includes(state.settings.theme) ? state.settings.theme : 'auto';
-    const next = order[(order.indexOf(cur) + 1) % order.length];
-    applyTheme(next, { notify: true });
+    const order = ['dark', 'light', 'auto'];
+    const cur = order.includes(state.settings.theme) ? state.settings.theme : 'dark';
+    applyTheme(order[(order.indexOf(cur) + 1) % order.length], { notify: true });
   }
 
   function updateClock() {
     const elClock = $('topbar-clock');
     if (elClock) {
-      elClock.textContent = new Date().toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit', hour12: false });
+      elClock.textContent = new Date().toLocaleTimeString('th-TH', {
+        hour: '2-digit',
+        minute: '2-digit',
+        hour12: false
+      });
     }
     if (state.settings.theme === 'auto') {
-      const effective = resolveEffectiveTheme('auto');
-      if (document.documentElement.getAttribute('data-theme') !== effective) {
-        document.documentElement.setAttribute('data-theme', effective);
-        bus.emit('system:theme', { mode: 'auto', effective });
+      const eff = resolveEffectiveTheme('auto');
+      if (document.documentElement.getAttribute('data-theme') !== eff) {
+        document.documentElement.setAttribute('data-theme', eff);
       }
+    }
+  }
+
+  function updateOnlineStatus() {
+    const online = navigator.onLine !== false;
+    $('state-pill')?.classList.toggle('offline', !online);
+    const txt = $('state-text');
+    if (txt) {
+      txt.textContent = online
+        ? t('ออนไลน์ · พร้อมรับชม', 'Online · Ready to watch')
+        : t('ออฟไลน์ · ใช้ข้อมูลในเครื่อง', 'Offline · Using local data');
     }
   }
 
@@ -155,7 +136,7 @@ export function createBlipOS() {
     try {
       state.wakeLock = await navigator.wakeLock.request('screen');
       state.wakeLock.addEventListener('release', () => { state.wakeLock = null; });
-    } catch { /* ignore wake lock denial */ }
+    } catch { /* ignore */ }
   }
 
   function releaseScreenAwake() {
@@ -163,394 +144,361 @@ export function createBlipOS() {
     state.wakeLock = null;
   }
 
-  // ---------- Persistence & Cloud Sync ----------
-  const feedback = createFeedbackView({
-    getContext: () => ({
-      activeApp: state.activeApp,
-      activeItem: state.activeItem ? { name: state.activeItem.name, type: state.activeItem.type } : null
-    })
-  });
-
-  const qrSync = createQrSync({
-    getLocalState: () => ({ apps: state.apps, items: state.items, settings: state.settings }),
-    onCloudLoaded: (cloud) => {
-      let changed = false;
-      if (Array.isArray(cloud.apps) && cloud.apps.length) {
-        state.apps = cloud.apps;
-        saveApps(state.apps);
-        changed = true;
+  // ---------- Volume & Mute (Dock + Active Media Engine) ----------
+  function paintVolumeUI() {
+    const vol = state.volume;
+    const muted = state.muted;
+    const track = $('dock-vol-track');
+    if (track) {
+      const fill = track.querySelector('i');
+      const knob = track.querySelector('b');
+      if (fill) fill.style.width = `${vol}%`;
+      if (knob) {
+        knob.style.left = `${vol}%`;
+        knob.dataset.v = `${vol}%`;
       }
-      if (Array.isArray(cloud.items) && cloud.items.length) {
-        state.items = cloud.items;
-        saveItems(state.items);
-        changed = true;
-      }
-      if (changed) bus.emit('data:changed', { source: 'cloud' });
-    },
-    onSessionChange: (auth) => {
-      state.isPro = Boolean(auth?.isPro);
-      const planLabel = state.isPro ? 'Pro' : 'Free';
-      for (const id of ['dock-plan-badge', 'settings-plan-badge']) {
-        const badge = $(id);
-        if (!badge) continue;
-        badge.textContent = planLabel;
-        badge.classList.toggle('is-pro', state.isPro);
-      }
-      const syncText = auth?.authenticated ? `เชื่อมแล้ว · ${auth.user?.name || 'ซิงก์อยู่'}` : 'ยังไม่เชื่อมต่อ';
-      if ($('settings-sync-status')) {
-        $('settings-sync-status').textContent = syncText;
-        $('settings-sync-status').classList.toggle('tag-ok', Boolean(auth?.authenticated));
-      }
-      if ($('settings-plan-title')) $('settings-plan-title').textContent = planLabel;
-      if ($('settings-plan-desc')) {
-        $('settings-plan-desc').textContent = state.isPro
-          ? 'ปลดล็อกซิงก์มือถือและปิดการ์ดผู้สนับสนุนแล้ว'
-          : 'มีการ์ดผู้สนับสนุน 1 ใบที่หน้าหลัก';
-      }
-      if ($('settings-device-title')) {
-        $('settings-device-title').textContent = auth?.authenticated
-          ? (auth.user?.name || 'เชื่อมต่อมือถือแล้ว')
-          : 'ยังไม่ได้เชื่อมมือถือ';
-      }
-      if ($('settings-device-sub')) {
-        $('settings-device-sub').textContent = auth?.authenticated
-          ? 'ซิงก์ช่องและค่าตั้งค่าระหว่างมือถือกับจอรถอัตโนมัติ (เซสชัน 90 วัน)'
-          : 'สแกน QR เพื่อส่งลิงก์จากมือถือและซิงก์ช่องขึ้นจอรถ (จำเซสชัน 90 วันแบบไม่เก็บรหัสผ่าน)';
-      }
-      bus.emit('auth:changed', auth);
+      track.setAttribute('aria-valuenow', String(vol));
     }
-  });
-
-  function persistData() {
-    saveApps(state.apps);
-    saveItems(state.items);
-    qrSync.pushCloudState();
-    bus.emit('data:changed', { source: 'local' });
+    $('dock-mute')?.setAttribute('aria-pressed', String(muted));
+    $('dock-mute-ic')?.setAttribute('href', muted ? '#i-mute' : '#i-vol');
+    $('dock-vol')?.classList.toggle('muted', muted);
+    const pctEl = $('vol-pct');
+    if (pctEl) pctEl.textContent = muted ? t('ปิดเสียง', 'Muted') : `${vol}%`;
+    const pvMuteUse = document.querySelector('#pv-mute use');
+    if (pvMuteUse) pvMuteUse.setAttribute('href', muted ? '#i-mute' : '#i-vol');
   }
 
-  function applySettings(newSettings) {
-    state.settings = newSettings;
+  function setVolume(ratio) {
+    const v = Math.round(Math.max(0, Math.min(1, ratio)) * 100);
+    state.volume = v;
+    if (state.muted && v > 0) state.muted = false;
+    if (bgAudio) {
+      bgAudio.volume = v / 100;
+      bgAudio.muted = state.muted;
+    }
+    const tvVid = $('tv-video');
+    if (tvVid) {
+      tvVid.volume = v / 100;
+      tvVid.muted = state.muted;
+    }
+    state.activeEngineRef?.setVolume?.(v);
+    if (!state.muted) state.activeEngineRef?.setMuted?.(false);
+    paintVolumeUI();
+    bus.emit('audio:volume', { volume: state.volume, muted: state.muted });
+  }
+
+  function toggleMute() {
+    state.muted = !state.muted;
+    if (bgAudio) bgAudio.muted = state.muted;
+    const tvVid = $('tv-video');
+    if (tvVid) tvVid.muted = state.muted;
+    state.activeEngineRef?.setMuted?.(state.muted);
+    paintVolumeUI();
+    bus.emit('audio:volume', { volume: state.volume, muted: state.muted });
+    return state.muted;
+  }
+
+  // ---------- Background Music / Radio Engine ----------
+  function currentTrack() {
+    return state.musicTracks[state.musicIdx] || state.musicTracks[0];
+  }
+
+  function paintMiniPlayer() {
+    const trk = currentTrack();
+    if (!trk) return;
+    const art = $('mini-art');
+    if (art) {
+      art.innerHTML = `<img class="ph" src="${makeThumbFallback(trk.color || '#6D28D9', trk.badge || 'FM')}" alt="">`;
+    }
+    if ($('mini-t')) $('mini-t').textContent = trk.name;
+    if ($('mini-s')) {
+      $('mini-s').textContent = state.musicPlaying
+        ? (trk.category === 'radio' ? t('วิทยุสด · เล่นอยู่เบื้องหลัง', 'Live radio · Playing in background') : t('เพลง · เล่นอยู่เบื้องหลัง', 'Music · Playing in background'))
+        : trk.subtitle;
+    }
+    $('mini-play-ic')?.setAttribute('href', state.musicPlaying ? '#i-pause' : '#i-play');
+    if ($('tile-music-sub')) $('tile-music-sub').textContent = trk.name;
+  }
+
+  function playMusicTrack(trackOrIndex, { autoPlay = true } = {}) {
+    let idx = typeof trackOrIndex === 'number'
+      ? ((trackOrIndex % state.musicTracks.length) + state.musicTracks.length) % state.musicTracks.length
+      : state.musicTracks.findIndex((x) => x.id === trackOrIndex?.id);
+
+    if (idx === -1 && trackOrIndex && typeof trackOrIndex === 'object') {
+      state.musicTracks.unshift(trackOrIndex);
+      idx = 0;
+    }
+    if (idx < 0) idx = 0;
+    state.musicIdx = idx;
+    const trk = state.musicTracks[idx];
+    if (!trk) return;
+
+    if (trk.type === 'youtube' && trk.videoId) {
+      pauseMusic();
+      bus.emit('player:playVideo', {
+        id: trk.videoId,
+        title: trk.name,
+        channelTitle: 'YouTube Music',
+        duration: '2:04:11',
+        viewCount: NaN,
+        publishedAt: ''
+      });
+      return;
+    }
+
+    // Pause video player & TV before playing background music
+    bus.emit('media:stopVideo');
+    state.activeMediaSource = 'music';
+
+    if (bgAudio && trk.url) {
+      if (bgAudio.src !== trk.url) bgAudio.src = trk.url;
+      bgAudio.volume = state.volume / 100;
+      bgAudio.muted = state.muted;
+      if (autoPlay) {
+        state.musicPlaying = true;
+        bgAudio.play().catch(() => {
+          // Autoplay may be blocked before user gesture
+          state.musicPlaying = false;
+          paintMiniPlayer();
+          bus.emit('music:changed', { idx: state.musicIdx, track: trk, playing: state.musicPlaying });
+        });
+      }
+    }
+    paintMiniPlayer();
+    bus.emit('music:changed', { idx: state.musicIdx, track: trk, playing: state.musicPlaying });
+  }
+
+  function toggleMusicPlay() {
+    const trk = currentTrack();
+    if (!trk) return;
+    if (state.musicPlaying) {
+      pauseMusic();
+    } else {
+      playMusicTrack(state.musicIdx, { autoPlay: true });
+    }
+  }
+
+  function pauseMusic() {
+    if (bgAudio) bgAudio.pause();
+    state.musicPlaying = false;
+    paintMiniPlayer();
+    bus.emit('music:changed', { idx: state.musicIdx, track: currentTrack(), playing: false });
+  }
+
+  if (bgAudio) {
+    bgAudio.addEventListener('play', () => {
+      state.musicPlaying = true;
+      paintMiniPlayer();
+      bus.emit('music:changed', { idx: state.musicIdx, track: currentTrack(), playing: true });
+    });
+    bgAudio.addEventListener('pause', () => {
+      state.musicPlaying = false;
+      paintMiniPlayer();
+      bus.emit('music:changed', { idx: state.musicIdx, track: currentTrack(), playing: false });
+    });
+    bgAudio.addEventListener('ended', () => {
+      playMusicTrack(state.musicIdx + 1, { autoPlay: true });
+    });
+  }
+
+  // ---------- Pins, Queue, NowHero & TV Health State ----------
+  function setPins(nextPins) {
+    state.pins = Array.isArray(nextPins) ? nextPins : [];
+    savePins(state.pins);
+    bus.emit('pins:changed', state.pins);
+  }
+
+  function setQueue(nextQueue) {
+    state.queue = Array.isArray(nextQueue) ? nextQueue : [];
+    saveQueue(state.queue);
+    bus.emit('queue:changed', state.queue);
+  }
+
+  function enqueueVideo(video) {
+    if (!video || !video.id) return false;
+    const exists = state.queue.some((q) => q.id === video.id);
+    if (exists) {
+      showToast(t('คลิปนี้อยู่ในคิวแล้ว', 'Clip is already in queue'));
+      return false;
+    }
+    setQueue([...state.queue, video]);
+    showToast(t(`เพิ่ม "${video.title}" เข้าคิวแล้ว`, `Added "${video.title}" to queue`));
+    return true;
+  }
+
+  function setNowHero(hero) {
+    state.nowHero = { ...state.nowHero, ...hero };
+    saveNowHero(state.nowHero);
+    bus.emit('hero:changed', state.nowHero);
+  }
+
+  function markTvChannelHealth(channelId, status) {
+    state.tvHealth = { ...state.tvHealth, [channelId]: { status, at: Date.now() } };
+    saveTvHealth(state.tvHealth);
+    bus.emit('tv:health', state.tvHealth);
+  }
+
+  function applySettings(patch) {
+    state.settings = { ...state.settings, ...patch };
     saveSettings(state.settings);
-    engine?.setSettings(state.settings);
+    applyAppearance();
+    if (patch.theme) applyTheme(patch.theme);
     if (state.settings.keepScreenAwake === false) releaseScreenAwake();
-    qrSync.pushCloudState();
     bus.emit('settings:changed', state.settings);
   }
 
-  function reloadFromStorage() {
-    state.apps = loadApps();
-    state.items = loadItems();
-    state.settings = loadSettings();
-    engine?.setSettings(state.settings);
-    applyTheme(state.settings.theme);
-    bus.emit('data:changed', { source: 'storage' });
-  }
+  // ---------- View Router (with First-Run Consent Gate) ----------
+  function openView(viewId, opts = {}) {
+    const hasConsent = Boolean(loadConsent());
+    const target = (!hasConsent && viewId !== 'consent') ? 'consent' : viewId;
 
-  // ---------- App Router ----------
-  function syncDock(appKey) {
-    for (const btn of document.querySelectorAll('.dock-btn')) {
-      btn.classList.toggle('active', btn.dataset.app === appKey);
+    if (state.activeView !== target) {
+      if (state.activeView !== 'consent') state.previousView = state.activeView;
+      trackUsage('app_switch', target, { from: state.activeView });
     }
+    state.activeView = target;
+    setActiveSection(target);
+
+    const carEl = $('car-display');
+    carEl?.classList.toggle('gate', target === 'consent');
+
+    document.querySelectorAll('.view').forEach((v) => {
+      v.classList.toggle('active', v.id === `v-${target}`);
+    });
+
+    const dockApp = target === 'player' ? 'youtube' : (target === 'search' ? (opts.dockApp || 'home') : target);
+    document.querySelectorAll('.dock-item').forEach((btn) => {
+      btn.setAttribute('aria-current', String(btn.dataset.app === dockApp));
+    });
+    $('btn-settings')?.classList.toggle('active', target === 'settings');
+
+    // Dock right zone: volume + mute slider on stage views (player/tv/music), mini-player elsewhere
+    const inStage = ['player', 'tv', 'music'].includes(target);
+    const hideDockRight = target === 'consent';
+    if ($('dock-mini')) $('dock-mini').style.display = (inStage || hideDockRight) ? 'none' : 'flex';
+    if ($('dock-vol')) $('dock-vol').style.display = inStage ? 'flex' : 'none';
+
+    if (inStage) keepScreenAwake();
+    bus.emit('view:changed', { view: target, opts });
   }
 
-  function openApp(appId, opts = {}) {
-    const prev = state.activeApp;
-    state.activeApp = appId;
-    setActiveSection(appId);
-    if (prev !== appId) trackUsage('app_switch', appId, { from: prev });
+  function bindGlobalChrome() {
+    $('btn-lang')?.addEventListener('click', () => {
+      const next = getLang() === 'th' ? 'en' : 'th';
+      setLang(next, () => {
+        paintVolumeUI();
+        paintMiniPlayer();
+        updateOnlineStatus();
+        bus.emit('lang:changed', next);
+      });
+    });
 
-    const isPlayer = appId === 'player';
-    const isTv = appId === 'tv';
-    const isMusic = appId === 'music';
-    const isTheater = appId === 'theater';
-    const isSettings = appId === 'settings';
-    const isWelcome = appId === 'welcome';
-    const isWebApp = appId === 'webapp';
-    const isHomeOrYt = appId === 'home' || appId === 'youtube';
+    $('btn-theme')?.addEventListener('click', () => cycleTheme());
+    $('btn-settings')?.addEventListener('click', () => openView('settings', { pane: 'display' }));
+    $('dock-home-brand')?.addEventListener('click', () => openView('home'));
 
-    $('view-welcome')?.classList.toggle('hidden', !isWelcome);
-    $('view-home')?.classList.toggle('hidden', !isHomeOrYt);
-    $('view-tv')?.classList.toggle('hidden', !isTv);
-    $('view-music')?.classList.toggle('hidden', !isMusic);
-    $('view-theater')?.classList.toggle('hidden', !isTheater);
-    $('view-webapp')?.classList.toggle('hidden', !isWebApp);
-    $('view-player')?.classList.toggle('hidden', !isPlayer);
-    $('view-settings')?.classList.toggle('hidden', !isSettings);
-    $('btn-back-home')?.classList.toggle('hidden', !isPlayer && !isSettings && !isWebApp);
-    $('topbar-now-playing')?.classList.toggle('hidden', !isPlayer);
-    $('btn-open-settings')?.classList.toggle('active', isSettings);
+    document.querySelectorAll('.dock-item').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const app = btn.dataset.app;
+        if (app) openView(app);
+      });
+    });
 
-    // Notify HUD mode automatically: Mini HUD stays live when browsing other apps!
-    if (isPlayer || isTv) {
-      setHudMode('expanded', { target: isTv ? 'tv' : 'player' });
-      keepScreenAwake();
-    } else if (isMusic) {
-      setHudMode('expanded', { target: 'music' });
-      keepScreenAwake();
-    } else if (state.activeItem) {
-      setHudMode('mini');
-    } else {
-      setHudMode('hidden');
-    }
+    document.querySelectorAll('[data-go]').forEach((btn) => {
+      btn.addEventListener('click', () => openView(btn.dataset.go));
+    });
 
-    const dockKey = isPlayer
-      ? (state.activeResolved?.type === 'hls' ? 'tv' : (state.activeResolved?.type === 'audio' ? 'music' : (state.activeResolved?.type === 'web' || state.activeResolved?.type === 'twitch' ? 'theater' : 'youtube')))
-      : (isWebApp ? 'theater' : appId);
-    syncDock(dockKey);
+    // Mini-player controls
+    $('dock-mini')?.addEventListener('click', (e) => {
+      if (e.target.closest('button')) return;
+      openView('music');
+    });
+    $('mini-play-btn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggleMusicPlay();
+    });
+    $('mini-next-btn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      playMusicTrack(state.musicIdx + 1, { autoPlay: true });
+    });
 
-    appRegistry.get(appId)?.onEnter?.(opts);
-    bus.emit('app:changed', { appId, prev, opts });
-  }
+    // Dock volume slider + mute button
+    $('dock-mute')?.addEventListener('click', () => toggleMute());
+    attachDragSlider($('dock-vol-track'), (r) => setVolume(r));
 
-  function registerApp(appId, controller) {
-    appRegistry.set(appId, controller);
-  }
-
-  // ---------- HUD Mode Manager ----------
-  function setHudMode(mode, meta = {}) {
-    state.hudMode = mode;
-    const isFs = mode === 'fullscreen';
-    $('app-shell')?.classList.toggle('theater-mode', isFs);
-    if (isFs) {
-      if (state.activeApp !== 'tv' && state.activeApp !== 'player') openApp('player');
-      document.documentElement.requestFullscreen?.().catch(() => {});
-    } else if (document.fullscreenElement) {
-      document.exitFullscreen().catch(() => {});
-    }
-    bus.emit('hud:mode', { mode, ...meta });
-  }
-
-  // ---------- Global Media Controller (Background Kernel) ----------
-  function isPlayingFromQueue() {
-    return state.queue.length > 0 && state.queue.some((q) => q.id === state.activeItemId);
-  }
-
-  function activePlaylist() {
-    if (state.activeApp === 'tv' || state.activeItem?.type === 'hls') {
-      return state.items.filter((i) => i.type === 'hls');
-    }
-    if (state.activeApp === 'music' || state.activeItem?.type === 'audio' || state.activeItem?.musicCategory) {
-      return state.items.filter((i) => i.type === 'audio' || i.musicCategory);
-    }
-    return isPlayingFromQueue() ? state.queue : state.items;
-  }
-
-  function playMedia(item, { queue = null, queueTitle = '', openTarget = 'auto' } = {}) {
-    if (!item || !engine) return;
-    if (queue) {
-      state.queue = queue;
-      state.queueTitle = queueTitle;
-    } else if (!state.queue.some((q) => q.id === item.id)) {
-      state.queue = [];
-    }
-
-    const resolved = resolveMediaSource(item.url, item.type || 'auto', runtimeOptions());
-    if (item.openMode === 'newtab' || (resolved.ok && resolved.blocksIframe)) {
-      trackUsage('external_app_open', 'theater', { name: item.name });
-      openInNewTab(resolved.ok ? resolved.externalUrl : item.url);
-      showToast(`เปิด ${item.name} ในแท็บใหม่แล้ว`);
-      return;
-    }
-
-    if (resolved.ok && resolved.type === 'web' && openTarget === 'auto') {
-      trackUsage('webapp_embed_open', 'theater', { name: item.name });
-      openWebAppFrame(item, resolved.embedUrl || resolved.externalUrl || item.url);
-      return;
-    }
-
-    const targetApp = openTarget !== 'auto'
-      ? openTarget
-      : (resolved.ok && resolved.type === 'hls' ? 'tv' : (resolved.ok && resolved.type === 'audio' ? 'music' : 'player'));
-
-    state.activeItem = item;
-    state.activeItemId = item.id || null;
-    state.activeResolved = resolved.ok ? resolved : null;
-
-    openApp(targetApp, { skipAutoStart: true });
-    engine.play(item);
-  }
-
-  function enqueueMedia(item) {
-    if (!item) return;
-    if (!state.queue.some((q) => q.id === item.id)) {
-      state.queue.push(item);
-      bus.emit('media:queue', { queue: state.queue, title: state.queueTitle || 'คิวถัดไป' });
-      showToast(`เพิ่ม "${item.name}" เข้าคิวถัดไปแล้ว`);
-    }
-  }
-
-  function stepMedia(delta) {
-    const list = activePlaylist();
-    if (!list.length) return;
-    const idx = list.findIndex((i) => i.id === state.activeItemId);
-    const next = list[(idx < 0 ? 0 : idx + delta + list.length) % list.length];
-    const target = state.activeApp === 'tv' ? 'tv' : (state.activeApp === 'music' ? 'music' : 'auto');
-    playMedia(next, { openTarget: target });
-  }
-
-  function attachPlayerEngine(playerInstance) {
-    engine = playerInstance;
-    engine.setSettings(state.settings);
-  }
-
-  // Callbacks invoked by Layer 2 (Player Engine) back into Blip OS Core
-  const engineHooks = {
-    onItemLoaded: (item, resolved) => {
-      state.activeItemId = item.id || null;
-      state.activeItem = item;
-      state.activeResolved = resolved;
-      if (item.id && !item.id.startsWith('temp-')) saveLastItemId(item.id);
-      trackUsage('media_play', resolved.type === 'hls' ? 'tv' : 'youtube', { type: resolved.type });
-      if (state.activeApp === 'player') {
-        syncDock(resolved.type === 'hls' ? 'tv' : (resolved.type === 'web' || resolved.type === 'twitch' ? 'theater' : 'youtube'));
-      }
-      bus.emit('media:loaded', { item, resolved });
-    },
-    onPlayStateChange: (isPlaying) => {
-      state.isPlaying = Boolean(isPlaying);
-      bus.emit('media:playstate', state.isPlaying);
-    },
-    onMuteChange: (isMuted) => {
-      state.isMuted = Boolean(isMuted);
-      bus.emit('media:mute', state.isMuted);
-    },
-    onVolumeChange: (vol, muted) => {
-      state.volume = vol;
-      state.isMuted = Boolean(muted);
-      bus.emit('media:volume', { volume: vol, muted: state.isMuted });
-    },
-    onSpeedChange: (rate) => {
-      state.speed = rate;
-      bus.emit('media:speed', rate);
-    },
-    onTimeUpdate: (progress) => {
-      bus.emit('media:time', progress);
-    },
-    onLiveChange: (isLive) => {
-      state.isLive = Boolean(isLive);
-      bus.emit('media:live', state.isLive);
-    },
-    onError: (eventName, payload) => {
-      reportClientError(eventName, state.activeApp, payload);
-      bus.emit('media:error', { eventName, payload });
-    },
-    onPrev: () => stepMedia(-1),
-    onNext: () => stepMedia(1),
-    onEnded: () => {
-      if (isPlayingFromQueue()) stepMedia(1);
-    },
-    onToast: showToast
-  };
-
-  async function boot() {
-    applyTheme(state.settings.theme);
-    applyAppearance();
-    updateClock();
-    updateOnlineStatus();
-    setInterval(updateClock, 30_000);
     window.addEventListener('online', updateOnlineStatus);
     window.addEventListener('offline', updateOnlineStatus);
-    initTelemetry();
-
-    // Welcome screen actions (car-13-welcome.png)
-    const dismissWelcome = () => {
-      try { localStorage.setItem('blipplay_welcomed', '1'); } catch { /* ignore */ }
-      openApp('home');
-    };
-    $('btn-welcome-skip')?.addEventListener('click', dismissWelcome);
-    $('btn-welcome-pair')?.addEventListener('click', () => {
-      dismissWelcome();
-      qrSync.open();
-    });
-    $('btn-webapp-close')?.addEventListener('click', () => openApp('theater'));
-
-    // Global OS chrome events
-    $('btn-brand-home')?.addEventListener('click', () => openApp('home'));
-    $('btn-back-home')?.addEventListener('click', () => openApp('home'));
-    document.querySelector('[data-state-home]')?.addEventListener('click', () => openApp('home'));
-    $('btn-theme-toggle')?.addEventListener('click', cycleTheme);
-    for (const btn of document.querySelectorAll('.dock-btn')) {
-      btn.addEventListener('click', () => openApp(btn.dataset.app));
-    }
-
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible' && (state.activeApp === 'player' || state.activeApp === 'tv')) {
+      if (document.visibilityState === 'visible' && ['player', 'tv', 'music'].includes(state.activeView)) {
         keepScreenAwake();
       }
     });
-    document.addEventListener('fullscreenchange', () => {
-      if (!document.fullscreenElement) {
-        $('app-shell')?.classList.remove('theater-mode');
-        if (state.hudMode === 'fullscreen') setHudMode('expanded');
-      }
+  }
+
+  function boot() {
+    initI18n($('car-display'), () => {
+      paintVolumeUI();
+      paintMiniPlayer();
     });
+    applyAppearance();
+    applyTheme(state.settings.theme || 'dark');
+    bindGlobalChrome();
+    updateClock();
+    setInterval(updateClock, 15000);
+    updateOnlineStatus();
+    paintVolumeUI();
+    paintMiniPlayer();
+    initTelemetry();
+    loadServerConfig().then((cfg) => bus.emit('config:loaded', cfg));
 
-    // Global modal backdrop & Escape closing
-    for (const btn of document.querySelectorAll('[data-close-modal]')) {
-      btn.addEventListener('click', () => $(btn.dataset.closeModal)?.classList.add('hidden'));
+    // Support URL hash deep-link for quick verification (e.g., #view=home) while respecting consent gate
+    const hashView = (window.location.hash.match(/view=([a-z-]+)/) || [])[1];
+    if (!loadConsent()) {
+      openView('consent');
+    } else {
+      openView(hashView || 'home');
     }
-    for (const backdrop of document.querySelectorAll('.backdrop')) {
-      backdrop.addEventListener('click', (e) => { if (e.target === backdrop) backdrop.classList.add('hidden'); });
-    }
-    document.addEventListener('keydown', (e) => {
-      if (e.key !== 'Escape') return;
-      for (const backdrop of document.querySelectorAll('.backdrop:not(.hidden)')) backdrop.classList.add('hidden');
-    });
-
-    bus.emit('data:changed', { source: 'boot' });
-
-    const cfg = await loadServerConfig();
-    if ($('sponsor-founding-left')) $('sponsor-founding-left').textContent = String(cfg.foundingRemaining ?? 100);
-
-    const lastItem = state.items.find((i) => i.id === loadLastItemId());
-    if (lastItem) bus.emit('media:resume_available', lastItem);
   }
 
   return {
-    version: '2.0.0-mvp',
-    bus,
     state,
-    runtimeOptions,
-    apps: {
-      register: registerApp,
-      open: openApp,
-      syncDock
-    },
-    media: {
-      attachEngine: attachPlayerEngine,
-      engineHooks,
-      play: playMedia,
-      enqueue: enqueueMedia,
-      step: stepMedia,
-      isPlayingFromQueue,
-      activePlaylist,
-      togglePlay: () => engine?.togglePlay(),
-      toggleMute: () => engine?.toggleMute(),
-      setVolume: (v) => engine?.setVolume(v),
-      cycleSpeed: () => engine?.cycleSpeed(),
-      seekBy: (sec) => engine?.seekBy(sec),
-      seekToRatio: (ratio) => engine?.seekToRatio(ratio),
-      reload: () => engine?.reload()
-    },
-    hud: {
-      setMode: setHudMode
-    },
-    system: {
-      persistData,
-      applySettings,
-      applyTheme,
-      applyAppearance,
-      reloadFromStorage,
-      keepScreenAwake,
-      releaseScreenAwake,
-      resetAllData,
-      exportBackupPayload,
-      importBackupPayload,
-      qrSync,
-      feedback,
-      reportClientError,
-      trackUsage
-    },
-    boot
+    bus,
+    boot,
+    openView,
+    applySettings,
+    applyTheme,
+    setLang: (l) => setLang(l, () => {
+      paintVolumeUI();
+      paintMiniPlayer();
+      updateOnlineStatus();
+      bus.emit('lang:changed', l);
+    }),
+    getLang,
+    t,
+    setPins,
+    setQueue,
+    enqueueVideo,
+    setNowHero,
+    markTvChannelHealth,
+    playMusicTrack,
+    toggleMusicPlay,
+    pauseMusic,
+    setVolume,
+    toggleMute,
+    registerEngine: (ref) => { state.activeEngineRef = ref; },
+    clearAllLocalData: () => {
+      resetAllData();
+      clearConsent();
+      state.settings = loadSettings();
+      state.pins = loadPins();
+      state.queue = loadQueue();
+      state.nowHero = loadNowHero();
+      state.tvHealth = loadTvHealth();
+      bus.emit('pins:changed', state.pins);
+      bus.emit('queue:changed', state.queue);
+      bus.emit('hero:changed', state.nowHero);
+      openView('consent');
+    }
   };
 }
