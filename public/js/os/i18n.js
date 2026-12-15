@@ -165,7 +165,6 @@ export const EN_DICT = {
   'โปรไฟล์ในเครื่องนี้': 'Profile on this device',
   'แพ็กเกจของคุณ': 'Your plan',
   'แพ็กเกจของคุณ: Free': 'Your plan: Free',
-  'โปรไฟล์ในรถคันนี้': 'Profile in this car',
   'ระยะนี้ใช้ได้ 1 โปรไฟล์ ไม่ต้องมีบัญชี เก็บในเบราว์เซอร์ของรถคันนี้ · แตะโปรไฟล์เพื่อเลือกรูปและชื่อ': 'One profile for now, no account needed. It stays in this car\'s browser · tap the profile to pick a picture and name',
   'คนขับ': 'Driver',
   'ใช้อยู่': 'In use',
