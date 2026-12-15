@@ -248,11 +248,13 @@ export function createHudController(os) {
   }
 
   // ---------- Load Video into YouTube IFrame API ----------
-  function loadVideo(video, { autoplay = true } = {}) {
+  function loadVideo(video, { autoplay = true, takeOver = true } = {}) {
     if (!video || !video.id) return;
-    os.pauseMusic();
-    os.bus.emit('media:stopTv');
-    os.state.activeMediaSource = 'player';
+    if (takeOver) { // owner 2026-12-15: only a new play stops the other media; just opening the page must not
+      os.pauseMusic();
+      os.bus.emit('media:stopTv');
+      os.state.activeMediaSource = 'player';
+    }
     currentVideo = video;
     activeMode = 'youtube';
     stageEl?.classList.add('yt');
@@ -581,7 +583,7 @@ export function createHudController(os) {
       paintVideoInfo(currentVideo);
       renderQueue();
       hudShow();
-      if (!ytPlayer && currentVideo) loadVideo(currentVideo, { autoplay: false });
+      if (!ytPlayer && currentVideo) loadVideo(currentVideo, { autoplay: false, takeOver: false });
     } else {
       closePopovers();
       qEdit.exit();
