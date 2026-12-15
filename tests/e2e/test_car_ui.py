@@ -100,6 +100,20 @@ def test_logos_and_covers(b, base):
     loaded = pg.evaluate("[...document.querySelectorAll('img.logo-img, .mini-art img')].every(i => i.complete && i.naturalWidth > 0)")
     check("every logo and cover image loads", loaded)
     pg.close()
+    # Letter badges allowed: starter channels with no usable logo (see public/img/logos/CREDITS.md).
+    # The music list also holds ~50 stations from the public radio directory, so there only the named ones must have a logo.
+    no_logo = {"tv": [], "music": [""], "youtube": ["Roadtrip 4K", "EV Podcast TH"]}
+    must_have = {"music": ["MCOT news network"]}
+    for view, sel in {"tv": "#channels .ch-logo", "music": "#tracks .trk-av", "youtube": "#yt-grid .ch-av"}.items():
+        pg = page(b, base + f"#view={view}")
+        pg.wait_for_timeout(1500)
+        res = pg.evaluate(f"""() => [...document.querySelectorAll('{sel}')].map(b => {{
+          const i = b.querySelector('img');
+          return [b.parentElement.textContent.replace(/\\s+/g, ' ').trim(), !!i && i.complete && i.naturalWidth > 0]; }})""")
+        bad = [t for t, ok in res if not ok and not any(n in t for n in no_logo[view])]
+        bad += [n for n in must_have.get(view, []) if not any(n in t and ok for t, ok in res)]
+        check(f"{view}: every channel, station and YouTube channel has a loaded logo ({len(res)} seen)", res and not bad, str(bad))
+        pg.close()
 
 
 def test_no_scroll(b, base):

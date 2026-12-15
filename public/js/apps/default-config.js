@@ -67,6 +67,7 @@ export const MUSIC_PRESETS = [
 export const THAI_FREE_TV_CHANNELS = [
   {
     id: 'th-thaipbs',
+    icon: '/img/logos/thai-pbs.png',
     name: 'Thai PBS HD (3)',
     group: 'ฟรีทีวีไทย · ข่าว/สารคดี',
     type: 'hls',
@@ -76,6 +77,7 @@ export const THAI_FREE_TV_CHANNELS = [
   },
   {
     id: 'th-altv',
+    icon: '/img/logos/altv4.png',
     name: 'ALTV 4 (Thai PBS)',
     group: 'ฟรีทีวีไทย · การศึกษา',
     type: 'hls',
@@ -85,6 +87,7 @@ export const THAI_FREE_TV_CHANNELS = [
   },
   {
     id: 'th-ch3',
+    icon: '/img/logos/ch3-hd.png',
     name: 'ช่อง 3 HD (33)',
     group: 'ฟรีทีวีไทย · ทั่วไป',
     type: 'hls',
@@ -94,6 +97,7 @@ export const THAI_FREE_TV_CHANNELS = [
   },
   {
     id: 'th-ch5',
+    icon: '/img/logos/ch5-hd.png',
     name: 'ททบ.5 HD (5)',
     group: 'ฟรีทีวีไทย · ทั่วไป',
     type: 'hls',
@@ -103,6 +107,7 @@ export const THAI_FREE_TV_CHANNELS = [
   },
   {
     id: 'th-ch7',
+    icon: '/img/logos/ch7-hd.png',
     name: 'ช่อง 7 HD (35)',
     group: 'ฟรีทีวีไทย · ทั่วไป',
     type: 'hls',
@@ -112,6 +117,7 @@ export const THAI_FREE_TV_CHANNELS = [
   },
   {
     id: 'th-one31',
+    icon: '/img/logos/one31.png',
     name: 'One 31',
     group: 'ฟรีทีวีไทย · บันเทิง',
     type: 'hls',
@@ -121,6 +127,7 @@ export const THAI_FREE_TV_CHANNELS = [
   },
   {
     id: 'th-thairath',
+    icon: '/img/logos/thairath-tv.png',
     name: 'ไทยรัฐทีวี HD (32)',
     group: 'ฟรีทีวีไทย · ข่าว',
     type: 'hls',
@@ -130,6 +137,7 @@ export const THAI_FREE_TV_CHANNELS = [
   },
   {
     id: 'th-amarin',
+    icon: '/img/logos/amarin-tv.png',
     name: 'อมรินทร์ทีวี HD (34)',
     group: 'ฟรีทีวีไทย · ข่าว/บันเทิง',
     type: 'hls',
@@ -139,6 +147,7 @@ export const THAI_FREE_TV_CHANNELS = [
   },
   {
     id: 'th-mono29',
+    icon: '/img/logos/mono29.png',
     name: 'MONO 29',
     group: 'ฟรีทีวีไทย · ภาพยนตร์',
     type: 'hls',
@@ -148,6 +157,7 @@ export const THAI_FREE_TV_CHANNELS = [
   },
   {
     id: 'th-mcot',
+    icon: '/img/logos/mcot-hd.png',
     name: 'MCOT HD (30)',
     group: 'ฟรีทีวีไทย · ข่าว/ทั่วไป',
     type: 'hls',
@@ -157,6 +167,7 @@ export const THAI_FREE_TV_CHANNELS = [
   },
   {
     id: 'th-tnn16',
+    icon: '/img/logos/tnn16.png',
     name: 'TNN 16',
     group: 'ฟรีทีวีไทย · ข่าว',
     type: 'hls',
@@ -166,6 +177,7 @@ export const THAI_FREE_TV_CHANNELS = [
   },
   {
     id: 'th-nation',
+    icon: '/img/logos/nation-tv.png',
     name: 'Nation TV (22)',
     group: 'ฟรีทีวีไทย · ข่าว',
     type: 'hls',
@@ -175,6 +187,7 @@ export const THAI_FREE_TV_CHANNELS = [
   },
   {
     id: 'th-true4u',
+    icon: '/img/logos/true4u.png',
     name: 'True4U (24)',
     group: 'ฟรีทีวีไทย · บันเทิง',
     type: 'hls',
@@ -193,6 +206,7 @@ export const THAI_FREE_TV_CHANNELS = [
   },
   {
     id: 'th-nbt',
+    icon: '/img/logos/nbt-2-hd.png',
     name: 'NBT 2 HD',
     group: 'ฟรีทีวีไทย · ทั่วไป',
     type: 'hls',
