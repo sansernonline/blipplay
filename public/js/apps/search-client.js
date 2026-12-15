@@ -22,12 +22,14 @@ import {
   describeApiError
 } from '../youtube-api.js';
 import { recordResponseRequestId, reportClientError, trackUsage } from '../os/telemetry.js';
+import { getYoutubeToken, dropYoutubeToken } from '../os/youtube-account.js';
 
 class SearchError extends Error {
-  constructor(message, { isNotConfigured = false, isQuotaExceeded = false } = {}) {
+  constructor(message, { isNotConfigured = false, isQuotaExceeded = false, needsLink = false } = {}) {
     super(message);
     this.isNotConfigured = isNotConfigured;
     this.isQuotaExceeded = isQuotaExceeded;
+    this.needsLink = needsLink;
   }
 }
 
@@ -144,8 +146,26 @@ export async function getChannelUploads({ playlistId, pageToken = '' }, settings
   return normalizePlaylistItems(await youtubeApi('playlistItems', buildUploadsParams({ playlistId, pageToken }), settings));
 }
 
-async function youtubeMineApi() {
-  throw new SearchError('โหมดนี้ปิดใช้งานในรุ่นปัจจุบัน (ใช้ปักหมุดช่องและซิงก์ QR แทน)');
+/** A call on the linked account's own data (Google's servers directly, with its access token). */
+async function youtubeMineApi(resource, params) {
+  const token = getYoutubeToken();
+  const relink = 'ต้องเชื่อมบัญชี YouTube อีกครั้ง (สิทธิ์ที่ได้จาก Google อยู่ได้ราว 1 ชั่วโมง)';
+  if (!token) throw new SearchError(relink, { needsLink: true });
+  const res = await fetchOrExplain(`${YT_API_BASE}${resource}?${new URLSearchParams(params)}`, {}, { Authorization: `Bearer ${token}` });
+  const json = await res.json().catch(() => ({}));
+  if (res.status === 401) {
+    dropYoutubeToken();
+    throw new SearchError(relink, { needsLink: true });
+  }
+  if (!res.ok) throw new SearchError(describeApiError(res.status, json));
+  return json;
+}
+
+/** Name and picture of the linked account's channel, to show who is linked. */
+export async function getMyChannel() {
+  const json = await youtubeMineApi('channels', new URLSearchParams({ part: 'snippet', mine: 'true' }));
+  const sn = json.items?.[0]?.snippet;
+  return { title: sn?.title || 'บัญชี YouTube', thumb: sn?.thumbnails?.default?.url || '' };
 }
 
 export async function getMySubscriptions({ pageToken = '' } = {}, settings) {

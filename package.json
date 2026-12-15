@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "test": "node tests/url-parser.test.mjs && node tests/youtube-api.test.mjs && node tests/video-search-api.test.mjs && node tests/platform.test.mjs && node tests/phase1.test.mjs && node tests/ui-parity.test.mjs",
+    "test": "node tests/url-parser.test.mjs && node tests/youtube-api.test.mjs && node tests/video-search-api.test.mjs && node tests/platform.test.mjs && node tests/phase1.test.mjs && node tests/ui-parity.test.mjs && node tests/youtube-account.test.mjs",
     "test:e2e": "python tests/e2e/test_car_ui.py",
     "check:streams": "node scripts/check-streams.mjs",
     "test:visual": "python tests/e2e/visual_diff.py"

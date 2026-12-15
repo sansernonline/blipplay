@@ -14,6 +14,7 @@ import { loadServerConfig } from './server-config.js';
 import { initTelemetry, setActiveSection, trackUsage } from './telemetry.js';
 import { initI18n, setLang, getLang, t } from './i18n.js';
 import { loadConsent, clearConsent } from './consent.js';
+import { unlinkYoutube } from './youtube-account.js';
 import { PHASE1_MUSIC_TRACKS, makeThumbFallback } from '../apps/phase1-data.js';
 import { logoFor } from '../apps/logos.js';
 import { $, showToast } from './ui.js';
@@ -585,6 +586,7 @@ export function createBlipOS() {
     rememberRecent,
     clearAllLocalData: () => {
       resetAllData();
+      unlinkYoutube(); // also revokes Google's permission for this browser
       clearConsent();
       state.settings = loadSettings();
       state.pins = loadPins();

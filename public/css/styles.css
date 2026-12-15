@@ -1191,3 +1191,15 @@ html[data-fit-w="mid"] .prof-row { grid-template-columns: repeat(3, 1fr); }
 .status-right .sbtn.icon{width:44px;min-width:44px}
 .status-right > .sbtn:not(.icon){padding-right:12px}
 .status-right .me-btn{margin-left:12px}
+
+/* Touch (owner 2026-12-16): pinch zoom and finger pan stay on; double-tap zoom is off so fast taps
+   on buttons never zoom the screen. Drag-to-scroll by mouse turns snapping off while dragging. */
+html { touch-action: manipulation; }
+img { -webkit-user-drag: none; }
+.drag-scrolling { scroll-snap-type: none !important; scroll-behavior: auto !important; cursor: grabbing; }
+
+/* YouTube account link (owner 2026-12-16) */
+button.acct { cursor: pointer; font-family: inherit; }
+button.acct:hover { background: var(--bg-hover); }
+.acct.linked { color: var(--text-1); }
+.yt-grid .yt-msg { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 24px; color: var(--text-2); font-size: var(--fs-sm); }
