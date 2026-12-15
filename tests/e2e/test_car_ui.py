@@ -100,6 +100,20 @@ def test_logos_and_covers(b, base):
     loaded = pg.evaluate("[...document.querySelectorAll('img.logo-img, .mini-art img')].every(i => i.complete && i.naturalWidth > 0)")
     check("every logo and cover image loads", loaded)
     pg.close()
+    # Letter badges allowed: starter channels with no usable logo (see public/img/logos/CREDITS.md).
+    # The music list also holds ~50 stations from the public radio directory, so there only the named ones must have a logo.
+    no_logo = {"tv": [], "music": [""], "youtube": ["Roadtrip 4K", "EV Podcast TH"]}
+    must_have = {"music": ["MCOT news network"]}
+    for view, sel in {"tv": "#channels .ch-logo", "music": "#tracks .trk-av", "youtube": "#yt-grid .ch-av"}.items():
+        pg = page(b, base + f"#view={view}")
+        pg.wait_for_timeout(1500)
+        res = pg.evaluate(f"""() => [...document.querySelectorAll('{sel}')].map(b => {{
+          const i = b.querySelector('img');
+          return [b.parentElement.textContent.replace(/\\s+/g, ' ').trim(), !!i && i.complete && i.naturalWidth > 0]; }})""")
+        bad = [t for t, ok in res if not ok and not any(n in t for n in no_logo[view])]
+        bad += [n for n in must_have.get(view, []) if not any(n in t and ok for t, ok in res)]
+        check(f"{view}: every channel, station and YouTube channel has a loaded logo ({len(res)} seen)", res and not bad, str(bad))
+        pg.close()
 
 
 def test_no_scroll(b, base):
@@ -220,8 +234,20 @@ def test_top_bar(b, base):
     # owner 2026-12-14: the profile and the Free chip open their own pages; phase 1 has one profile and one plan
     pg.click("#btn-me")
     pg.wait_for_timeout(200)
-    check("profile page: one profile, no add button", pg.is_visible("#v-profiles")
-          and pg.locator("#v-profiles .prof-t").count() == 1 and pg.locator("#v-profiles .add, #prof-add").count() == 0)
+    check("profile page: one profile, no add button", pg.is_visible("#pane-profile")
+          and pg.locator("#pane-profile .prof-t").count() == 1 and pg.locator("#pane-profile .add, #prof-add").count() == 0)
+    # owner 2026-12-15: profile is the first item of the settings menu, the bell sits right beside the picture, no separate gear
+    check("profile is the first settings item and is selected", pg.is_visible("#v-settings")
+          and pg.get_attribute("#set-nav .set-link >> nth=0", "data-pane") == "profile"
+          and pg.get_attribute("#set-nav [data-pane=profile]", "aria-selected") == "true")
+    check("top bar right to left: picture, package, bell, theme; no gear button", pg.evaluate(
+          "[...document.querySelector('#btn-me').parentElement.children].filter(e => e.tagName !== 'SPAN' || e.querySelector('#btn-notif'))"
+          ".map(e => e.id || e.querySelector('button').id).join(',')") == "btn-theme,btn-notif,btn-plan,btn-me"
+          and pg.locator("#btn-settings").count() == 0)
+    pg.goto(base + "#view=profiles")
+    pg.reload()
+    pg.wait_for_timeout(300)
+    check("old #view=profiles link lands on the profile pane", pg.is_visible("#pane-profile"))
     # owner 2026-12-14: tap the profile to pick a drawn picture and a name; the pick shows in the top bar after reload
     pg.click("#prof-me")
     pg.wait_for_timeout(200)
@@ -233,8 +259,8 @@ def test_top_bar(b, base):
     pg.wait_for_timeout(200)
     pg.reload()
     pg.wait_for_timeout(900)
-    check("picked picture and name stay after reload", pg.get_attribute("#btn-me img", "src") == "/img/avatars/beard.svg?v=2"
-          and pg.get_attribute("#prof-me img", "src") == "/img/avatars/beard.svg?v=2" and pg.inner_text("#prof-me-name") == "แม่")
+    check("picked picture and name stay after reload", pg.get_attribute("#btn-me img", "src") == "/img/avatars/beard.svg?v=3"
+          and pg.get_attribute("#prof-me img", "src") == "/img/avatars/beard.svg?v=3" and pg.inner_text("#prof-me-name") == "แม่")
     pg.click("#btn-me")
     pg.wait_for_timeout(200)
     pg.click("#prof-me")
@@ -252,7 +278,7 @@ def test_top_bar(b, base):
 
 def test_report_and_music(b, base):
     pg = page(b, base + "#view=tv")
-    pg.click("#btn-settings")
+    pg.click("#btn-me")
     pg.click("[data-pane=report]")
     pg.wait_for_timeout(200)
     opts = pg.locator("#rp-page option").count()
@@ -298,14 +324,14 @@ def test_report_and_music(b, base):
     pg.click("#btn-notif")
     pg.wait_for_timeout(300)
     check("notifications: the panel lists the notices", pg.is_visible("#notif-pop") and pg.locator("#notif-list .notif-row").count() >= 2)
-    pg.locator("#notif-list .notif-row", has_text="ตั้งค่า").click()
+    pg.locator("#notif-list .notif-row", has_text="รูปโปรไฟล์").click()
     pg.wait_for_timeout(400)
     check("notifications: tapping a notice opens its page and marks all read",
           pg.evaluate("document.querySelector('.view.active').id") == "v-settings" and not pg.is_visible("#notif-badge"))
     pg.click(".dock-item[data-app=youtube]")
     pg.wait_for_timeout(500)
     check("YouTube: says which account is in use, and the search has a red button",
-          "ไม่ได้เข้าสู่ระบบ" in pg.inner_text("#yt-acct") and pg.is_visible("#yt-head-search-btn"))
+          "ไม่ผูกบัญชี YouTube" in pg.inner_text("#yt-acct") and pg.is_visible("#yt-head-search-btn"))
     pg.close()
 
 
@@ -342,6 +368,137 @@ def test_responsive(b, base):
             pg.close()
 
 
+def test_polish(b, base):
+    for theme in ("dark", "light"):
+        pg = page(b, base + "#view=home")
+        pg.evaluate(f"document.documentElement.setAttribute('data-theme', '{theme}')")
+        color = pg.evaluate("getComputedStyle(document.querySelector('.view.active')).scrollbarColor")
+        check(f"{theme}: scrollbar-color is set by the theme", color != "auto" and "rgb" in color, color)
+        pg.close()
+    pg = page(b, base + "#view=home")
+    anim = pg.evaluate("getComputedStyle(document.querySelector('.view.active')).animationName")
+    check(".view.active has an animation", anim not in ("", "none"), anim)
+    pin = pg.locator(".pin").first
+    box = pin.bounding_box()
+    pg.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    pg.mouse.down()
+    pg.wait_for_timeout(900)
+    bg = pg.evaluate("getComputedStyle(document.querySelector('.editing .pin-x i')).backgroundColor")
+    check("edit mode: the x button is red", bg.startswith("rgb(") and int(bg[4:].split(",")[0]) > 200 and int(bg.split(",")[1]) < 80, bg)
+    pg.screenshot(path=os.environ.get("POLISH_SHOT", os.path.join(tempfile.gettempdir(), "blipplay-polish-edit-mode.png")))  # keep the repo clean
+    pg.mouse.up()
+    pg.close()
+
+
+def silent_wav(seconds=120, rate=8000):
+    """A silent 8-bit mono WAV, so the radio test needs no network."""
+    data = b"\x80" * (seconds * rate)
+    head = (b"RIFF" + (36 + len(data)).to_bytes(4, "little") + b"WAVEfmt " + (16).to_bytes(4, "little")
+            + (1).to_bytes(2, "little") + (1).to_bytes(2, "little") + rate.to_bytes(4, "little") + rate.to_bytes(4, "little")
+            + (1).to_bytes(2, "little") + (8).to_bytes(2, "little") + b"data" + len(data).to_bytes(4, "little"))
+    return head + data
+
+
+# owner 2026-12-15: what plays keeps playing on every page, queues are per app, volume only on the video player
+def test_background_and_queue(b, base):
+    pg = page(b, base)
+    pg.route("**/ice1.somafm.com/**", lambda r: r.fulfill(status=200, content_type="audio/wav", body=silent_wav()))
+    pg.click(".dock-item[data-app=music]")
+    pg.click("#music-src [data-src=radio]")
+    pg.click("#music-chips [data-mcat=radio]")
+    pg.locator("#tracks .trk").first.click()
+    pg.wait_for_timeout(1500)
+    name = pg.inner_text("#tracks .trk.on .trk-t")
+    check("background: the radio is playing", pg.evaluate("!document.getElementById('bg-audio').paused"))
+    for label, go in (("home", lambda: pg.click(".dock-item[data-app=home]")), ("settings", lambda: pg.evaluate("BlipOS.openView('settings')")),
+                      ("search", lambda: pg.evaluate("BlipOS.bus.emit('search:open', { query: 'x', scope: 'music' })"))):
+        go()
+        pg.wait_for_timeout(500)
+        check(f"background: radio keeps playing on {label} and the mini player names it",
+              pg.evaluate("!document.getElementById('bg-audio').paused") and pg.is_visible("#dock-mini") and pg.inner_text("#mini-t") == name,
+              f"mini '{pg.inner_text('#mini-t')}' vs '{name}'")
+    check("volume: hidden on settings, the mini player is there", not pg.is_visible("#dock-vol") and pg.is_visible("#dock-mini"))
+    pg.click(".dock-item[data-app=home]")
+    check("volume: hidden on home", not pg.is_visible("#dock-vol"))
+    pg.click(".dock-item[data-app=music]")
+    check("volume: hidden on music, the mini player is there", not pg.is_visible("#dock-vol") and pg.is_visible("#dock-mini"))
+    pg.evaluate("""() => { BlipOS.queues.clear('youtube'); BlipOS.bus.emit('queue:add', { app: 'youtube', item: { id: 'yt1', title: 'Clip A', sub: 'Chan' } });
+      BlipOS.bus.emit('queue:add', { app: 'music', item: { id: 'm1', title: 'Song B', url: 'https://example.com/b.mp3' } });
+      BlipOS.bus.emit('queue:add', { app: 'nope', item: { id: 'x', title: 'Bad' } }); }""")
+    pg.click("[data-queue-app=music]")
+    music_rows = pg.locator("#qs-list .q-title").all_inner_texts()
+    pg.click("#qs-close")
+    pg.click(".dock-item[data-app=youtube]")
+    pg.click("[data-queue-app=youtube]")
+    yt_rows = pg.locator("#qs-list .q-title").all_inner_texts()
+    pg.click("#qs-close")
+    check("queue: music and YouTube keep separate lists, unknown apps are ignored", music_rows == ["Song B"] and yt_rows == ["Clip A"], f"{music_rows} {yt_rows}")
+    check("queue: each app has its list icon button", all(pg.locator(f"[data-queue-app={a}]").count() == 1 for a in ("youtube", "music", "tv")))
+    pg.evaluate("BlipOS.openView('player')")
+    pg.wait_for_timeout(500)
+    check("background: opening the player page without a new video keeps the radio playing",
+          pg.evaluate("!document.getElementById('bg-audio').paused"))
+    rail = pg.locator("#queue .q-title").all_inner_texts()
+    check("queue: the player's My Queue shows the same YouTube queue", rail == ["Clip A"], str(rail))
+    pg.evaluate("BlipOS.hud.qEdit.enter()")
+    pg.click("#queue .q-del")
+    pg.click(".dock-item[data-app=youtube]")
+    pg.click("[data-queue-app=youtube]")
+    check("queue: removing it in the player empties the YouTube queue list too", pg.locator("#qs-list .q-title").count() == 0)
+    pg.click("#qs-close")
+    pg.evaluate("BlipOS.openView('player')")
+    check("volume: visible on the video player and the mini player gives way", pg.is_visible("#dock-vol") and not pg.is_visible("#dock-mini"))
+    pg.close()
+
+
+SEARCH_SECTIONS = "() => [...document.querySelectorAll('#v-search .rs-sec')].filter(e => e.offsetParent).map(e => e.dataset.k).sort().join()"
+
+
+def test_scoped_search(b, base):
+    # owner 2026-12-15: an app's own page searches only that app, home searches every app
+    pg = page(b, base + "#view=music")
+    pg.fill("#music-search-input", "เพลง")
+    pg.press("#music-search-input", "Enter")
+    pg.wait_for_timeout(500)
+    check("search from music: only music and radio results", pg.evaluate(SEARCH_SECTIONS) == "music",
+          pg.evaluate(SEARCH_SECTIONS))
+    pg.click(".dock-item[data-app=youtube]")
+    pg.wait_for_timeout(400)
+    pg.fill("#yt-head-search", "ข่าว")
+    pg.press("#yt-head-search", "Enter")
+    pg.wait_for_timeout(500)
+    check("search from YouTube: only YouTube results", pg.evaluate(SEARCH_SECTIONS) == "yt",
+          pg.evaluate(SEARCH_SECTIONS))
+    check("YouTube result has a + queue button", pg.locator("#rs-yt .q-add").count() >= 1
+          and "คิว" in pg.inner_text("#rs-yt .q-add"))
+    pg.evaluate("() => { window.__queued = []; BlipOS.bus.on('queue:add', (e) => window.__queued.push(e)); }")
+    pg.locator("#rs-yt .q-add").first.click()
+    pg.wait_for_timeout(200)
+    got = pg.evaluate("window.__queued")
+    check("+ queue emits queue:add with the YouTube clip", len(got) == 1 and got[0]["app"] == "youtube"
+          and all(got[0]["item"].get(k) for k in ("id", "title", "url")), str(got))
+    check("+ queue shows a toast", pg.locator("#toasts .toast").count() >= 1)
+    pg.click(".dock-item[data-app=home]")
+    pg.wait_for_timeout(400)
+    pg.fill("#home-search-input", "ข่าว")
+    pg.press("#home-search-input", "Enter")
+    pg.wait_for_timeout(500)
+    check("search from home: every app shows results", pg.evaluate(SEARCH_SECTIONS) == "music,tv,yt",
+          pg.evaluate(SEARCH_SECTIONS))
+    # owner 2026-12-15: each app has its own queue, so a TV result goes to the TV queue only
+    pg.evaluate("() => { window.__queued = []; }")
+    pg.locator("#rs-tv .q-add.sm").first.click()
+    pg.wait_for_timeout(200)
+    got = pg.evaluate("window.__queued")
+    check("TV result + queue goes to the TV queue", len(got) == 1 and got[0]["app"] == "tv", str(got))
+    pg.evaluate("BlipOS.openView('tv')")
+    pg.wait_for_timeout(300)
+    pg.click("[data-queue-app=tv]")
+    pg.wait_for_timeout(300)
+    check("the TV queue lists that channel", pg.locator("#qs-list .q-item").count() == 1)
+    pg.close()
+
+
 def main():
     proc, base, data = start_server()
     try:
@@ -349,7 +506,7 @@ def main():
             b = p.chromium.launch(channel="chrome")
             for t in (test_consent_gate, test_logos_and_covers, test_no_scroll, test_player_controls,
                       test_clear_data, test_english, test_mockup_parity, test_tap_hides_controls, test_top_bar, test_report_and_music,
-                      test_responsive):
+                      test_background_and_queue, test_scoped_search, test_responsive, test_polish):
                 t(b, base)
             b.close()
     finally:

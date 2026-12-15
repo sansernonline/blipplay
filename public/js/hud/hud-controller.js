@@ -248,10 +248,13 @@ export function createHudController(os) {
   }
 
   // ---------- Load Video into YouTube IFrame API ----------
-  function loadVideo(video, { autoplay = true } = {}) {
+  function loadVideo(video, { autoplay = true, takeOver = true } = {}) {
     if (!video || !video.id) return;
-    os.pauseMusic();
-    os.state.activeMediaSource = 'player';
+    if (takeOver) { // owner 2026-12-15: only a new play stops the other media; just opening the page must not
+      os.pauseMusic();
+      os.bus.emit('media:stopTv');
+      os.state.activeMediaSource = 'player';
+    }
     currentVideo = video;
     activeMode = 'youtube';
     stageEl?.classList.add('yt');
@@ -322,6 +325,7 @@ export function createHudController(os) {
                 const autoNext = $('sw-autoplay')?.getAttribute('aria-checked') === 'true';
                 if (autoNext) nextClip();
               }
+              os.bus.emit('media:state', { source: 'player', playing: e.data === 1 || e.data === 3 }); // 3 = buffering: keep the pause icon steady
               paintTime();
             },
             onError: (e) => {
@@ -562,6 +566,11 @@ export function createHudController(os) {
   });
 
   // ---------- OS Bus Hooks ----------
+  os.bus.on('player:playFromQueue', (videoId) => {
+    os.openView('player');
+    playFromQueue(videoId);
+  });
+
   os.bus.on('player:playVideo', (video) => {
     os.openView('player');
     loadVideo(video, { autoplay: true });
@@ -570,17 +579,20 @@ export function createHudController(os) {
   os.bus.on('media:stopVideo', () => {
     E.pause();
   });
+  os.bus.on('media:toggle', (source) => {
+    if (source === 'player') E.paused() ? E.play() : E.pause();
+  });
 
   os.bus.on('view:changed', ({ view }) => {
     if (view === 'player') {
       paintVideoInfo(currentVideo);
       renderQueue();
       hudShow();
-      if (!ytPlayer && currentVideo) loadVideo(currentVideo, { autoplay: false });
+      if (!ytPlayer && currentVideo) loadVideo(currentVideo, { autoplay: false, takeOver: false });
     } else {
       closePopovers();
       qEdit.exit();
-      if (!E.paused()) E.pause();
+      // owner 2026-12-15: leaving the player page keeps the video playing (mini player in the dock)
     }
   });
 

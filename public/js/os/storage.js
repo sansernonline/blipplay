@@ -16,6 +16,14 @@ const KEYS = {
   theaterNotify: 'blipplay_theater_notify_v1'
 };
 
+// owner 2026-12-15: each app keeps its own queue
+const APP_QUEUE_KEYS = {
+  youtube: 'blipplay_queue_v1', // the player's own queue (loadQueue): one YouTube queue only
+  music: 'blipplay_queue_music_v1',
+  tv: 'blipplay_queue_tv_v1'
+};
+export const QUEUE_APPS = Object.keys(APP_QUEUE_KEYS);
+
 function readJson(key, fallback) {
   try {
     const raw = localStorage.getItem(key);
@@ -163,6 +171,15 @@ export function saveQueue(queue) {
   return writeJson(KEYS.queue, Array.isArray(queue) ? queue : []);
 }
 
+export function loadAppQueue(app) {
+  const stored = readJson(APP_QUEUE_KEYS[app], []);
+  return Array.isArray(stored) ? stored : [];
+}
+
+export function saveAppQueue(app, items) {
+  return writeJson(APP_QUEUE_KEYS[app], items);
+}
+
 export function loadNowHero() {
   return readJson(KEYS.nowHero, {
     app: 'player',
@@ -193,7 +210,7 @@ export function saveTheaterNotify(val) {
 }
 
 export function resetAllData() {
-  Object.values(KEYS).forEach((k) => {
+  [...Object.values(KEYS), ...Object.values(APP_QUEUE_KEYS)].forEach((k) => {
     try { localStorage.removeItem(k); } catch { /* ignore */ }
   });
   try { localStorage.setItem(KEYS.schema, String(SCHEMA_VERSION)); } catch { /* ignore */ }

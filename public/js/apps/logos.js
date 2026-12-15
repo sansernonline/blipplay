@@ -13,6 +13,7 @@ const LOGO_BY_NAME = {
   'ไทยรัฐทีวี': 'thairath-tv.png',
   'amarin tv': 'amarin-tv.png',
   'fm 100.5 อสมท': 'fm-100-5.png',
+  'fm 100.5 mhz mcot news network': 'fm-100-5.png',
   'fm 96.5 คลื่นความคิด': 'fm-100-5.png',
   'bbc world service': 'bbc-world-service.png',
   'nhk world radio japan': 'nhk-world-radio-japan.png',
@@ -21,7 +22,18 @@ const LOGO_BY_NAME = {
   'bloomberg radio': 'bloomberg-radio.png',
   'cool 93 fahrenheit': 'cool-93-fahrenheit.png',
   'cool 93': 'cool-93-fahrenheit.png',
-  'spin9': 'spin9.png'
+  'spin9': 'spin9.png',
+  'pptv hd': 'pptv-hd.png',
+  'altv 4': 'altv4.png',
+  'ททบ.5 hd': 'ch5-hd.png',
+  'mcot hd': 'mcot-hd.png',
+  'mono 29': 'mono29.png',
+  'true4u': 'true4u.png',
+  'nbt 2 hd': 'nbt-2-hd.png',
+  'lofi girl': 'lofi-girl.png',
+  'boomtharis': 'boomtharis.png',
+  'blender studio': 'blender.png',
+  'blender': 'blender.png'
 };
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));

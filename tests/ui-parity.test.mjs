@@ -71,7 +71,9 @@ const LIABILITY = 'ความรับผิดของเรามีเพ�
     assert.ok(existsSync(join(ROOT, url)), `file ${url}`);
   }
   assert.equal(logoFor('thai pbs'), logoFor('Thai PBS'), 'case-insensitive');
-  assert.equal(logoFor('PPTV HD'), '', 'PPTV keeps letters, as in the mockup');
+  assert.equal(logoFor('Green Wave 106.5'), '', 'stations with no logo keep letters');
+  const { PHASE1_TV_CHANNELS } = await import('../public/js/apps/phase1-data.js');
+  for (const ch of PHASE1_TV_CHANNELS) assert.ok(logoFor(ch.name), `TV logo for ${ch.name}`);
   assert.match(badgeHtml('ch-logo', 'Thai PBS', 'PBS', '#000'), /class="ch-logo img"><img class="logo-img" src="\/img\/logos\/thai-pbs.png"/);
   const plain = badgeHtml('pin-av', 'Lofi Night Drive', '<b>', '#6D28D9');
   assert.equal(plain, '<span class="pin-av" style="background:#6D28D9">&lt;b&gt;</span>');

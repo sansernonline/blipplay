@@ -58,6 +58,7 @@ export function createBlipOS() {
     musicPlaying: false,
     // Active media source for dock volume / mini-player
     activeMediaSource: 'music', // 'player' | 'tv' | 'music'
+    mediaPlaying: { player: false, tv: false }, // reported by the video and TV pages through 'media:state'
     activeEngineRef: null // optional { setVolume, setMuted, pause }
   };
 
@@ -228,8 +229,13 @@ export function createBlipOS() {
       img.className = 'ph'; img.alt = ''; img.src = src;
       $('mini-art')?.replaceChildren(img);
       if ($('mini-t')) $('mini-t').textContent = name || '';
-      if ($('mini-s')) $('mini-s').textContent = source === 'player' ? t('YouTube · หยุดไว้ แตะเพื่อดูต่อ') : t('ทีวีสด · แตะเพื่อดูต่อ');
-      $('mini-play-ic')?.setAttribute('href', '#i-play');
+      const isOn = state.mediaPlaying[source];
+      if ($('mini-s')) {
+        $('mini-s').textContent = source === 'player'
+          ? (isOn ? t('YouTube · เล่นอยู่เบื้องหลัง', 'YouTube · Playing in background') : t('YouTube · หยุดไว้ แตะเพื่อดูต่อ'))
+          : (isOn ? t('ทีวีสด · เล่นอยู่เบื้องหลัง', 'Live TV · Playing in background') : t('ทีวีสด · แตะเพื่อดูต่อ'));
+      }
+      $('mini-play-ic')?.setAttribute('href', isOn ? '#i-pause' : '#i-play');
       return;
     }
     const trk = currentTrack();
@@ -392,7 +398,7 @@ export function createBlipOS() {
     return n || t('คนขับ');
   };
   // bump when the drawings in public/img/avatars change: static files are cached for an hour (server.js)
-  const avatarSrc = (key) => `/img/avatars/${key}.svg?v=2`;
+  const avatarSrc = (key) => `/img/avatars/${key}.svg?v=3`;
   function paintAvatar() {
     const key = avatarKeys().includes(state.settings.avatar) ? state.settings.avatar : 'driver';
     document.querySelectorAll('#btn-me img, #prof-me img').forEach((img) => { img.src = avatarSrc(key); });
@@ -429,6 +435,8 @@ export function createBlipOS() {
 
   // ---------- View Router (with First-Run Consent Gate) ----------
   function openView(viewId, opts = {}) {
+    // owner 2026-12-15: the profile page now lives in settings; old links to #view=profiles still land there
+    if (viewId === 'profiles') return openView('settings', { ...opts, pane: 'profile' });
     const hasConsent = Boolean(loadConsent());
     const target = (!hasConsent && viewId !== 'consent') ? 'consent' : viewId;
 
@@ -450,15 +458,14 @@ export function createBlipOS() {
     document.querySelectorAll('.dock-item').forEach((btn) => {
       btn.setAttribute('aria-current', String(btn.dataset.app === dockApp));
     });
-    $('btn-settings')?.classList.toggle('active', target === 'settings');
+    $('btn-me')?.classList.toggle('active', target === 'settings');
 
-    // Dock right zone: volume + mute slider on stage views (player/tv/music), mini-player elsewhere
-    const inStage = ['player', 'tv', 'music'].includes(target);
-    const hideDockRight = target === 'consent';
-    if ($('dock-mini')) $('dock-mini').style.display = (inStage || hideDockRight) ? 'none' : 'flex';
-    if ($('dock-vol')) $('dock-vol').style.display = inStage ? 'flex' : 'none';
+    // owner 2026-12-15: the volume slider is only on the video player page; every other page shows the mini player
+    const inPlayer = target === 'player';
+    if ($('dock-mini')) $('dock-mini').style.display = (inPlayer || target === 'consent') ? 'none' : 'flex';
+    if ($('dock-vol')) $('dock-vol').style.display = inPlayer ? 'flex' : 'none';
 
-    if (inStage) keepScreenAwake();
+    if (['player', 'tv', 'music'].includes(target)) keepScreenAwake();
     bus.emit('view:changed', { view: target, opts });
   }
 
@@ -468,14 +475,13 @@ export function createBlipOS() {
     // Phase 1 has no accounts or paid plans: the chips match the mockup and explain that instead of opening pages
     // owner 2026-12-14: both open their own page; phase 1 shows one local profile and the Free plan only
     $('btn-plan')?.addEventListener('click', () => openView('plans'));
-    $('btn-me')?.addEventListener('click', () => openView('profiles'));
+    $('btn-me')?.addEventListener('click', () => openView('settings', { pane: 'profile' }));
     $('btn-prof-data')?.addEventListener('click', () => openView('settings', { pane: 'privacy' }));
     $('prof-me')?.addEventListener('click', openProfileSheet);
     document.querySelectorAll('#avatar-grid button').forEach((btn) => btn.addEventListener('click', () => pickSheetAvatar(btn.dataset.av)));
     $('pe-save')?.addEventListener('click', saveProfileSheet);
     $('pe-cancel')?.addEventListener('click', closeProfileSheet);
     $('prof-sheet')?.addEventListener('click', (e) => { if (e.target === $('prof-sheet')) closeProfileSheet(); });
-    $('btn-settings')?.addEventListener('click', () => openView('settings', { pane: 'display' }));
     $('dock-home-brand')?.addEventListener('click', () => openView('home'));
 
     document.querySelectorAll('.dock-item').forEach((btn) => {
@@ -497,7 +503,11 @@ export function createBlipOS() {
     $('mini-play-btn')?.addEventListener('click', (e) => {
       e.stopPropagation();
       if (miniSource() === 'music') toggleMusicPlay();
-      else openMiniSource(); // a paused video or TV channel resumes on its own page
+      else bus.emit('media:toggle', miniSource());
+    });
+    bus.on('media:state', ({ source, playing }) => {
+      state.mediaPlaying[source] = playing;
+      paintMiniPlayer();
     });
     bus.on('hero:changed', paintMiniPlayer);
     bus.on('tv:playing', paintMiniPlayer);

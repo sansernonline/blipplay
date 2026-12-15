@@ -220,12 +220,28 @@ export function createHomeApp(os) {
     qBtn.className = 'q-add';
     qBtn.type = 'button';
     qBtn.title = os.t('ต่อคิว', 'Add to queue');
-    qBtn.innerHTML = `<svg class="ic sm"><use href="#i-list"/></svg><span>${os.t('ต่อคิว', 'Add to queue')}</span>`;
+    qBtn.innerHTML = `<svg class="ic sm"><use href="#i-list"/></svg><span>${os.t('+ คิว', '+ Queue')}</span>`;
     qBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      os.enqueueVideo(v);
+      const url = v.url || `https://www.youtube.com/watch?v=${v.id}`;
+      os.bus.emit('queue:add', { app: 'youtube', item: { id: v.id, title: v.title, thumb: v.thumb, sub: v.channelTitle || 'YouTube', url } });
     });
     wrap.appendChild(qBtn);
+    return wrap;
+  }
+
+  // owner 2026-12-15: every app keeps its own queue, so radio and TV results can be queued too
+  function withQueueBtn(card, app, item) {
+    const wrap = document.createElement('div');
+    wrap.className = 'rs-q';
+    const qBtn = document.createElement('button');
+    qBtn.className = 'q-add sm';
+    qBtn.type = 'button';
+    qBtn.title = os.t('ต่อคิว', 'Add to queue');
+    qBtn.setAttribute('aria-label', qBtn.title);
+    qBtn.innerHTML = '<svg class="ic sm"><use href="#i-list"/></svg>';
+    qBtn.addEventListener('click', () => os.bus.emit('queue:add', { app, item }));
+    wrap.append(card, qBtn);
     return wrap;
   }
 
@@ -279,7 +295,7 @@ export function createHomeApp(os) {
           }, { autoPlay: true });
           os.openView('music');
         });
-        audioBox.appendChild(btn);
+        audioBox.appendChild(withQueueBtn(btn, 'music', { id: st.id || st.url, title: st.name, sub: st.subtitle || '', url: st.url }));
       }
     }
 
@@ -303,7 +319,7 @@ export function createHomeApp(os) {
           os.openView('tv');
           os.bus.emit('tv:select', ch.id);
         });
-        tvBox.appendChild(btn);
+        tvBox.appendChild(withQueueBtn(btn, 'tv', { id: ch.id, title: ch.name, sub: ch.program || '' }));
       }
     }
 
@@ -350,9 +366,12 @@ export function createHomeApp(os) {
     renderSearchResults({ videos: ytResults, radio: radioResults, tv: tvResults, banner });
 
     // Query live /api/radio & /api/youtube in parallel
+    // Each app's page searches only its own source; home ('all') asks every source
+    const wantsRadio = currentScope === 'all' || currentScope === 'music';
+    const wantsYt = currentScope === 'all' || currentScope === 'yt';
     const [radioRes, ytRes] = await Promise.allSettled([
-      searchRadio(currentQuery),
-      currentQuery ? searchYouTube({ q: currentQuery, type: 'video' }, os.state.settings) : Promise.resolve(null)
+      wantsRadio ? searchRadio(currentQuery) : Promise.resolve(null),
+      currentQuery && wantsYt ? searchYouTube({ q: currentQuery, type: 'video' }, os.state.settings) : Promise.resolve(null)
     ]);
 
     if (radioRes.status === 'fulfilled' && Array.isArray(radioRes.value?.stations) && radioRes.value.stations.length) {
@@ -387,7 +406,10 @@ export function createHomeApp(os) {
     if (e.key === 'Enter') executeSearch(e.currentTarget.value);
   });
   document.querySelectorAll('#scope-tabs .seg-tab').forEach((tab) => {
-    tab.addEventListener('click', () => setSearchScope(tab.dataset.scope));
+    tab.addEventListener('click', () => {
+      setSearchScope(tab.dataset.scope);
+      executeSearch(currentQuery); // the other sources were skipped while the scope was narrower
+    });
   });
   document.querySelectorAll('[data-more]').forEach((btn) => {
     btn.addEventListener('click', () => setSearchScope(btn.dataset.more));

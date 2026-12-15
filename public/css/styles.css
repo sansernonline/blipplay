@@ -89,6 +89,10 @@ html[lang="en"] .nw::before { content: ' '; }
 .me-btn::after { content: ''; position: absolute; inset: -6px; }
 .prof-av { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; flex-shrink: 0; }
 .prof-av img { width: 100%; height: 100%; display: block; }
+.me-btn.active .prof-av { box-shadow: 0 0 0 2px var(--accent); }
+/* small gear on the picture: the picture is the way into settings (owner 2026-12-15) */
+.me-gear { position: absolute; right: -4px; bottom: -4px; width: 16px; height: 16px; border-radius: 50%; background: var(--bg-raised); border: 1px solid var(--line-strong); display: flex; align-items: center; justify-content: center; color: var(--text-2); }
+.me-gear .ic { width: 11px; height: 11px; }
 .plan-chip { position: relative; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-2); cursor: pointer; }
 .plan-chip::after { content: ''; position: absolute; inset: -6px -4px; }
 .plan-chip:hover { background: var(--bg-hover); }
@@ -313,7 +317,7 @@ img.ph { width: 100%; height: 100%; object-fit: cover; display: block; }
 }
 .pin-x i {
   width: 28px; height: 28px; border-radius: 50%;
-  background: var(--text-1); color: var(--bg-page);
+  background: var(--danger); color: #FFFFFF;
   display: flex; align-items: center; justify-content: center;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45);
 }
@@ -426,6 +430,10 @@ img.ph { width: 100%; height: 100%; object-fit: cover; display: block; }
   font-size: var(--fs-xs); font-weight: 600; z-index: 2;
 }
 .q-add:hover { background: rgba(0, 0, 0, 0.9); }
+.rs-q { position: relative; min-width: 0; display: flex; }
+.rs-q .rs-card { flex: 1; padding-right: 64px; }
+.q-add.sm { top: 14px; right: 12px; width: 44px; padding: 0; justify-content: center; background: var(--bg-raised); color: var(--text-1); border-color: var(--line-strong); }
+.q-add.sm:hover { background: var(--bg-hover); }
 .search-banner {
   padding: 10px 14px; border-radius: 12px; background: rgba(245, 158, 11, 0.12);
   border: 1px solid rgba(245, 158, 11, 0.32); color: #FBBF24; font-size: var(--fs-xs);
@@ -622,7 +630,9 @@ img.ph { width: 100%; height: 100%; object-fit: cover; display: block; }
   display: none; width: 44px; height: 44px; border-radius: 10px; border: 0;
   background: transparent; color: var(--text-3); align-items: center; justify-content: center; flex-shrink: 0;
 }
-.q-del:hover { background: var(--bg-raised); color: var(--text-1); }
+.q-del:hover { background: var(--accent-soft); color: var(--danger); }
+.editing .q-del { background: var(--danger); color: #FFFFFF; }
+.editing .q-del:hover { background: var(--danger); filter: brightness(1.1); }
 .editing .q-grip, .editing .q-del { display: flex; }
 .q-thumb { width: 88px; aspect-ratio: 16 / 9; border-radius: 8px; overflow: hidden; position: relative; flex-shrink: 0; }
 .q-thumb .dur { right: 4px; bottom: 4px; }
@@ -1101,6 +1111,8 @@ html[data-fit-h="short"] .set-pane { overflow-y: auto; }
 /* ---------- Round 2026-12-14b (owner): profile and plan pages, report page dropdown, music source ---------- */
 /* Text input that hides its value without being a password field, so Chrome does not autofill a saved login nearby */
 .field.secret { -webkit-text-security: disc; }
+.set-pane.prof-pane.active { display: block; overflow-y: auto; }
+.prof-pane .prof { padding: 0; }
 .prof { padding: 24px 32px; display: flex; flex-direction: column; gap: 24px; }
 .prof-head h1, .plans-head h1 { font-size: var(--fs-xl); font-weight: 700; }
 .prof-head p { margin-top: 8px; }
@@ -1163,3 +1175,18 @@ select.field option { background: var(--bg-surface); color: var(--text-1); }
 .m-app .s { display: block; font-size: var(--fs-xs); color: var(--text-3); }
 html[data-fit-w="narrow"] .m-apps, html[data-fit-w="narrow"] .prof-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 html[data-fit-w="mid"] .prof-row { grid-template-columns: repeat(3, 1fr); }
+
+/* ===== Per-app queue button + sheet (owner 2026-12-15) ===== */
+.q-btn { width: 48px; height: 48px; flex: none; }
+/* TV head keeps its mockup height: a small button with a 48px tap area (owner 2026-12-15 queue button) */
+.guide-head .top .hint { margin-left: auto; }
+.guide-head .q-btn { position: relative; width: 32px; height: 32px; margin-left: 8px; }
+.guide-head .q-btn::after { content: ''; position: absolute; inset: -8px; }
+.guide-head .q-btn .ic { width: 18px; height: 18px; }
+.qs { width: 640px; max-width: calc(100vw - 32px); max-height: calc(100% - 48px); padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+.qs-head { display: flex; align-items: center; gap: 12px; }
+.qs-head h2 { flex: 1; font-size: var(--fs-lg); font-weight: 600; }
+.qs-list { overflow-y: auto; min-height: 0; }
+.qs-list .q-item { align-items: center; }
+.qs-play { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+.qs-thumb { width: 88px; aspect-ratio: 16 / 9; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
