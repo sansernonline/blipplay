@@ -67,8 +67,8 @@ def crown_edge(grow=0, bump=2.2, n=13):
              TY + (RY + grow + (bump if i % 2 and 0 < i < n - 1 else 0)) * math.sin(math.radians(180 + 180 * i / (n - 1)))) for i in range(n)]
 
 
-def fringe(p, spec, fill, spiky=False, side_y=TY + 10, bump=2.2):
-    top = crown_edge(bump=bump)
+def fringe(p, spec, fill, spiky=False, side_y=TY + 10):
+    top = crown_edge()
     side = [(HX + HW - .6, side_y), (HX + HW * .84, BROW - 2, "c")]
     return p.add(corner(top) + side + edge(spec, spiky) + mirror(side, HX), fill)
 
@@ -320,8 +320,8 @@ def hijab_scarf(p, scarf):
 # ---------- people ----------
 # boy: shorter eyes + thick straight brows + squarer jaw + no pink blush (owner 2026-12-15: driver should read as a man)
 PEOPLE = {
-    "driver": dict(bg="#7BA3B8", skin="#F0C4A2", hair="#17171A", hl="#45454D", iris="#35679A", cloth="#33415C", top="jacket", mouth="smirk", brow=0, boy=True,
-                   bangs=zig([(.9, -11), (.62, -7), (.34, -3), (.06, -1), (-.24, -4), (-.54, -8), (-.86, -12)], -14), back="crop", crop=True),  # owner 2026-12-16: short men's crop, open forehead, sides above the ears
+    "driver": dict(bg="#7BA3B8", skin="#F0C4A2", hair="#17171A", hl="#45454D", iris="#35679A", cloth="#33415C", top="jacket", mouth="smirk", brow=2, boy=True,
+                   bangs=[(.92, -12, "t"), (.7, -14, "n"), (.4, -8, "t"), (.1, -3, "t"), (-.2, 1, "t"), (-.5, 3.5, "t"), (-.74, 4, "t"), (-.92, 0, "t")], back="short"),  # owner 2026-12-16: side-swept fringe (option 1), side hair down to mid-ear
     "long": dict(bg="#A497C4", skin="#F8DAC6", hair="#5E3427", hl="#8E5540", iris="#A9662F", cloth="#3D8A80", top="knit", mouth="open", brow=-1,
                  bangs=[(.86, 2, "t"), (.5, -2, "n"), (.3, 2.5, "t"), (.08, -10, "n"), (-.15, 2, "t"), (-.38, -4, "n"), (-.62, 2.5, "t"), (-.86, 0, "t")], back="long", locks=True),
     "cap": dict(bg="#E0B054", skin="#F5CEB0", hair="#4A3327", hl="#6E4D3B", iris="#7A4A2C", cloth="#4A5C7B", top="hoodie", mouth="grin", brow=-1, boy=True, back="short"),
@@ -366,8 +366,6 @@ def person(p, who):
         back_hair(p, "#ABA4BE", TY + 14, flare=1)
     elif back in ("short", "pony"):
         back_hair(p, hs, TY + 6)
-    elif back == "crop":  # tight short back, ends above the ears so it never reads as a bob
-        back_hair(p, hs, TY - 6)
     torso(p, sk, cf["cloth"], cf["top"])
     if boy and back != "bald":
         ears(p, sk)
@@ -417,11 +415,8 @@ def person(p, who):
     elif who == "hijab":
         hijab_scarf(p, cf["scarf"])
     elif cf.get("bangs"):
-        d = fringe(p, cf["bangs"], hair, spiky, side_y=TY - 4 if cf.get("crop") else TY + (4 if boy else 10), bump=1 if cf.get("crop") else 2.2)
+        d = fringe(p, cf["bangs"], hair, spiky, side_y=TY + (4 if boy else 10))
         p.clipdef("fr", d)
-        if cf.get("crop"):  # short tapered sideburns in front of the ears
-            for sd in (-1, 1):
-                p.add([(HX + sd * (FHALF + 2), TY - 6, "c"), (HX + sd * (FHALF - 3), TY - 6, "c"), (HX + sd * (FHALF - 1.4), TY + 6, "c"), (HX + sd * (FHALF + .4), TY + 4, "c")], hair, sharp=True)
         if who == "driver":  # crown tuft
             t = TY - RY
             p.add([(HX + 1, t + 3, "c"), (HX + 4, t - 4), (HX + 12, t - 8, "c"), (HX + 7, t - 2.4), (HX + 8, t + 3, "c")], hair, sharp=True)
