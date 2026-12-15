@@ -18,7 +18,7 @@ const KEYS = {
 
 // owner 2026-12-15: each app keeps its own queue
 const APP_QUEUE_KEYS = {
-  youtube: 'blipplay_queue_youtube_v1',
+  youtube: 'blipplay_queue_v1', // the player's own queue (loadQueue): one YouTube queue only
   music: 'blipplay_queue_music_v1',
   tv: 'blipplay_queue_tv_v1'
 };

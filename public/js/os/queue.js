@@ -20,41 +20,50 @@ function cleanItem(item) {
 
 export function createQueues(os) {
   let lists;
-  const reload = () => { lists = Object.fromEntries(QUEUE_APPS.map((app) => [app, loadAppQueue(app)])); };
+  const reload = () => { lists = Object.fromEntries(QUEUE_APPS.filter((app) => app !== 'youtube').map((app) => [app, loadAppQueue(app)])); };
   reload();
   let openApp = null;
 
-  function commit(app) {
-    saveAppQueue(app, lists[app]);
+  // The YouTube queue is the player's own list (os.state.queue, owner 2026-12-15: one queue, seen everywhere)
+  const toVideo = (i) => ({ id: i.id, title: i.title, thumb: i.thumb, channelTitle: i.sub || '', duration: '', viewCount: NaN, publishedAt: '' });
+  const toItem = (v) => cleanItem({ id: v.id, title: v.title, thumb: v.thumb, sub: v.channelTitle });
+  const read = (app) => (app === 'youtube' ? os.state.queue.map(toItem).filter(Boolean) : lists[app]);
+
+  function write(app, items) {
+    if (app === 'youtube') {
+      const known = new Map(os.state.queue.map((v) => [v.id, v]));
+      os.setQueue(items.map((i) => known.get(i.id) || toVideo(i)));
+    } else {
+      lists[app] = items;
+      saveAppQueue(app, items);
+    }
     os.bus.emit('queues:changed', { app });
   }
 
   function add(app, rawItem) {
     const item = cleanItem(rawItem);
     if (!QUEUE_APPS.includes(app) || !item) return false;
-    if (lists[app].some((q) => q.id === item.id)) {
+    const items = read(app);
+    if (items.some((q) => q.id === item.id)) {
       showToast(os.t('อยู่ในคิวแล้ว', 'Already in the queue'));
       return false;
     }
-    lists[app] = [...lists[app], item].slice(-MAX_ITEMS);
-    commit(app);
+    write(app, [...items, item].slice(-MAX_ITEMS));
     showToast(os.t(`เพิ่ม "${item.title}" เข้าคิวแล้ว`, `Added "${item.title}" to the queue`));
     return true;
   }
 
   function remove(app, id) {
-    lists[app] = lists[app].filter((q) => q.id !== id);
-    commit(app);
+    write(app, read(app).filter((q) => q.id !== id));
   }
 
   function clear(app) {
-    lists[app] = [];
-    commit(app);
+    write(app, []);
   }
 
   function play(app, item) {
     if (app === 'youtube') {
-      os.bus.emit('player:playVideo', { id: item.id, title: item.title, thumb: item.thumb, channelTitle: item.sub || '', duration: '', viewCount: NaN, publishedAt: '' });
+      os.bus.emit('player:playVideo', os.state.queue.find((v) => v.id === item.id) || toVideo(item));
     } else if (app === 'music') {
       os.playMusicTrack({ id: item.id, name: item.title, subtitle: item.sub || '', url: item.url, thumb: item.thumb, category: 'radio', type: 'audio' }, { autoPlay: true });
     } else {
@@ -98,7 +107,7 @@ export function createQueues(os) {
 
   function paintSheet() {
     if (!openApp) return;
-    const items = lists[openApp];
+    const items = read(openApp);
     $('qs-h').textContent = os.t(...APP_NAMES[openApp]);
     $('qs-clear').disabled = !items.length;
     const list = $('qs-list');
@@ -129,7 +138,8 @@ export function createQueues(os) {
   $('queue-sheet')?.addEventListener('click', (e) => { if (e.target === $('queue-sheet')) closeSheet(); });
   os.bus.on('queue:add', ({ app, item } = {}) => add(app, item));
   os.bus.on('queues:changed', paintSheet);
+  os.bus.on('queue:changed', paintSheet); // the player page edits the same YouTube list
   os.bus.on('view:changed', ({ view }) => { if (view === 'consent') { reload(); closeSheet(); } }); // after "clear local data"
 
-  return { get: (app) => [...lists[app]], add, remove, clear };
+  return { get: (app) => [...read(app)], add, remove, clear };
 }
