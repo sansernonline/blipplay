@@ -86,11 +86,14 @@ def ears(p, sk, y=TY + 3):
         p.add([(x + s * .3, y + 2.4, "c"), (x + s * 2.6, y + 2.6), (x + s * 2.4, y + 7.6), (x + s * .3, y + 8, "c")], cel(sk, .2))
 
 
-def face_pts(jaw):
-    """jaw 0 = round chibi chin, 1 = squarer boy jaw"""
+def face_pts(boy):
+    """girls: round chibi chin · boys: slimmer V jaw that tapers to a longer chin (owner 2026-12-15: male face slimmer)"""
     c, h = HX, FHALF
-    right = [(c + h + .6, CHEEK - 10), (c + h - .4 + jaw, CHEEK), (c + h * (.78 + .08 * jaw), CHIN - 10 + jaw), (c + h * (.42 + .1 * jaw), CHIN - 1.5 + jaw * .5)]
-    return [(c - h, FTOP), (c + h, FTOP)] + right + [(c, CHIN + jaw * .4)] + mirror(right, c)
+    if boy:
+        right = [(c + h + .4, CHEEK - 12), (c + h - 2.4, CHEEK - 1), (c + h * .6, CHIN - 8), (c + h * .26, CHIN), (c + 3, CHIN + 1.8, "c")]
+        return [(c - h, FTOP), (c + h, FTOP)] + right + mirror(right, c)
+    right = [(c + h + .6, CHEEK - 10), (c + h - .4, CHEEK), (c + h * .78, CHIN - 10), (c + h * .42, CHIN - 1.5)]
+    return [(c - h, FTOP), (c + h, FTOP)] + right + [(c, CHIN)] + mirror(right, c)
 
 
 # ---------- clothes ----------
@@ -250,9 +253,11 @@ def moustache(p, c, wide=1.0):
 
 
 def chin_beard(p, c):
-    """short beard along the jaw and round the chin, open around the mouth"""
-    p.add([(HX - FHALF - 1, CHEEK - 4, "c"), (HX - FHALF * .8, CHIN - 8), (HX - 12, CHIN), (HX, CHIN + 3), (HX + 12, CHIN), (HX + FHALF * .8, CHIN - 8), (HX + FHALF + 1, CHEEK - 4, "c"),
-           (HX + FHALF - 4, CHEEK + 1), (HX + 13, MY + 2), (HX + 7, MY + 6), (HX, MY + 7), (HX - 7, MY + 6), (HX - 13, MY + 2), (HX - FHALF + 4, CHEEK + 1)], c, clip="face")
+    """short beard along the jaw that fully covers the chin (owner 2026-12-15), open only around the mouth"""
+    h = FHALF  # follows the slim boy jaw from face_pts, 1-2 units outside it
+    right = [(HX + h + 1, CHEEK - 8, "c"), (HX + h - 1.4, CHEEK), (HX + h * .6 + 1.6, CHIN - 7), (HX + h * .26 + 1.4, CHIN + 1.8), (HX + 3, CHIN + 3.6)]
+    inner = [(HX + h - 4, CHEEK + 1), (HX + 12, MY + 1), (HX + 6, MY + 4.4), (HX, MY + 5)]
+    p.add(mirror(right, HX)[::-1] + right[::-1] + inner + mirror(inner, HX)[1:], c)
 
 
 def glasses(p, c):
@@ -366,7 +371,7 @@ def person(p, who):
         ears(p, sk)
     if back == "bald":  # bald crown in skin with grey hair only around the sides
         p.add(arc(0, 180, 360, 10) + [(HX + HW, TY + 6, "c"), (HX - HW, TY + 6, "c")], sk)
-    fd = p.add(face_pts(1.6 if boy else 0), sk)
+    fd = p.add(face_pts(boy), sk)
     p.clipdef("face", fd)
     spiky = boy and who != "beard"
     if cf.get("bangs"):
