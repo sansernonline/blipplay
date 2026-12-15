@@ -305,7 +305,7 @@ def test_report_and_music(b, base):
     pg.click(".dock-item[data-app=youtube]")
     pg.wait_for_timeout(500)
     check("YouTube: says which account is in use, and the search has a red button",
-          "ไม่ได้เข้าสู่ระบบ" in pg.inner_text("#yt-acct") and pg.is_visible("#yt-head-search-btn"))
+          "ไม่ผูกบัญชี YouTube" in pg.inner_text("#yt-acct") and pg.is_visible("#yt-head-search-btn"))
     pg.close()
 
 
@@ -342,6 +342,43 @@ def test_responsive(b, base):
             pg.close()
 
 
+SEARCH_SECTIONS = "() => [...document.querySelectorAll('#v-search .rs-sec')].filter(e => e.offsetParent).map(e => e.dataset.k).sort().join()"
+
+
+def test_scoped_search(b, base):
+    # owner 2026-12-15: an app's own page searches only that app, home searches every app
+    pg = page(b, base + "#view=music")
+    pg.fill("#music-search-input", "เพลง")
+    pg.press("#music-search-input", "Enter")
+    pg.wait_for_timeout(500)
+    check("search from music: only music and radio results", pg.evaluate(SEARCH_SECTIONS) == "music",
+          pg.evaluate(SEARCH_SECTIONS))
+    pg.click(".dock-item[data-app=youtube]")
+    pg.wait_for_timeout(400)
+    pg.fill("#yt-head-search", "ข่าว")
+    pg.press("#yt-head-search", "Enter")
+    pg.wait_for_timeout(500)
+    check("search from YouTube: only YouTube results", pg.evaluate(SEARCH_SECTIONS) == "yt",
+          pg.evaluate(SEARCH_SECTIONS))
+    check("YouTube result has a + queue button", pg.locator("#rs-yt .q-add").count() >= 1
+          and "คิว" in pg.inner_text("#rs-yt .q-add"))
+    pg.evaluate("() => { window.__queued = []; BlipOS.bus.on('queue:add', (e) => window.__queued.push(e)); }")
+    pg.locator("#rs-yt .q-add").first.click()
+    pg.wait_for_timeout(200)
+    got = pg.evaluate("window.__queued")
+    check("+ queue emits queue:add with the YouTube clip", len(got) == 1 and got[0]["app"] == "youtube"
+          and all(got[0]["item"].get(k) for k in ("id", "title", "url")), str(got))
+    check("+ queue shows a toast", pg.locator("#toasts .toast").count() >= 1)
+    pg.click(".dock-item[data-app=home]")
+    pg.wait_for_timeout(400)
+    pg.fill("#home-search-input", "ข่าว")
+    pg.press("#home-search-input", "Enter")
+    pg.wait_for_timeout(500)
+    check("search from home: every app shows results", pg.evaluate(SEARCH_SECTIONS) == "music,tv,yt",
+          pg.evaluate(SEARCH_SECTIONS))
+    pg.close()
+
+
 def main():
     proc, base, data = start_server()
     try:
@@ -349,7 +386,7 @@ def main():
             b = p.chromium.launch(channel="chrome")
             for t in (test_consent_gate, test_logos_and_covers, test_no_scroll, test_player_controls,
                       test_clear_data, test_english, test_mockup_parity, test_tap_hides_controls, test_top_bar, test_report_and_music,
-                      test_responsive):
+                      test_scoped_search, test_responsive):
                 t(b, base)
             b.close()
     finally:
