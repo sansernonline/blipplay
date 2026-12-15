@@ -222,7 +222,8 @@ def test_tap_hides_controls(b, base):
 
 def test_top_bar(b, base):
     pg = page(b, base + "#view=home")
-    check("profile and Free chip in the top bar", pg.is_visible("#btn-me") and pg.inner_text("#btn-plan").strip() == "Free")
+    check("profile in the top bar, no package chip there (package lives in the profile page)", pg.is_visible("#btn-me")
+          and pg.locator(".status-right .plan-chip").count() == 0)
     seen = []
     for _ in range(3):
         pg.click("#btn-theme")
@@ -240,9 +241,9 @@ def test_top_bar(b, base):
     check("profile is the first settings item and is selected", pg.is_visible("#v-settings")
           and pg.get_attribute("#set-nav .set-link >> nth=0", "data-pane") == "profile"
           and pg.get_attribute("#set-nav [data-pane=profile]", "aria-selected") == "true")
-    check("top bar right to left: picture, package, bell, theme; no gear button", pg.evaluate(
+    check("top bar right to left: picture, bell, theme; no gear button", pg.evaluate(
           "[...document.querySelector('#btn-me').parentElement.children].filter(e => e.tagName !== 'SPAN' || e.querySelector('#btn-notif'))"
-          ".map(e => e.id || e.querySelector('button').id).join(',')") == "btn-theme,btn-notif,btn-plan,btn-me"
+          ".map(e => e.id || e.querySelector('button').id).join(',')") == "btn-theme,btn-notif,btn-me"
           and pg.locator("#btn-settings").count() == 0)
     pg.goto(base + "#view=profiles")
     pg.reload()
@@ -267,6 +268,8 @@ def test_top_bar(b, base):
     pg.wait_for_timeout(200)
     pg.click("#pe-cancel")
     check("cancel closes the sheet without changes", not pg.is_visible("#prof-sheet") and pg.inner_text("#prof-me-name") == "แม่")
+    check("profile page shows the package card with Free", pg.is_visible("#pane-profile .plan-card")
+          and pg.inner_text("#pane-profile .plan-now") == "Free")
     pg.click("#btn-plan")
     pg.wait_for_timeout(200)
     check("plan page: Free is the only plan", pg.is_visible("#v-plans") and pg.locator("#v-plans .pl").count() == 1
