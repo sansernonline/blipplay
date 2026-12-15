@@ -384,7 +384,7 @@ def test_polish(b, base):
     pg.wait_for_timeout(900)
     bg = pg.evaluate("getComputedStyle(document.querySelector('.editing .pin-x i')).backgroundColor")
     check("edit mode: the x button is red", bg.startswith("rgb(") and int(bg[4:].split(",")[0]) > 200 and int(bg.split(",")[1]) < 80, bg)
-    pg.screenshot(path=os.environ.get("POLISH_SHOT", "polish-edit-mode.png"))
+    pg.screenshot(path=os.environ.get("POLISH_SHOT", os.path.join(tempfile.gettempdir(), "blipplay-polish-edit-mode.png")))  # keep the repo clean
     pg.mouse.up()
     pg.close()
 
