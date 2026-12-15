@@ -484,6 +484,17 @@ def test_scoped_search(b, base):
     pg.wait_for_timeout(500)
     check("search from home: every app shows results", pg.evaluate(SEARCH_SECTIONS) == "music,tv,yt",
           pg.evaluate(SEARCH_SECTIONS))
+    # owner 2026-12-15: each app has its own queue, so a TV result goes to the TV queue only
+    pg.evaluate("() => { window.__queued = []; }")
+    pg.locator("#rs-tv .q-add.sm").first.click()
+    pg.wait_for_timeout(200)
+    got = pg.evaluate("window.__queued")
+    check("TV result + queue goes to the TV queue", len(got) == 1 and got[0]["app"] == "tv", str(got))
+    pg.evaluate("BlipOS.openView('tv')")
+    pg.wait_for_timeout(300)
+    pg.click("[data-queue-app=tv]")
+    pg.wait_for_timeout(300)
+    check("the TV queue lists that channel", pg.locator("#qs-list .q-item").count() == 1)
     pg.close()
 
 

@@ -325,7 +325,7 @@ export function createHudController(os) {
                 const autoNext = $('sw-autoplay')?.getAttribute('aria-checked') === 'true';
                 if (autoNext) nextClip();
               }
-              os.bus.emit('media:state', { source: 'player', playing: e.data === 1 });
+              os.bus.emit('media:state', { source: 'player', playing: e.data === 1 || e.data === 3 }); // 3 = buffering: keep the pause icon steady
               paintTime();
             },
             onError: (e) => {
@@ -566,6 +566,11 @@ export function createHudController(os) {
   });
 
   // ---------- OS Bus Hooks ----------
+  os.bus.on('player:playFromQueue', (videoId) => {
+    os.openView('player');
+    playFromQueue(videoId);
+  });
+
   os.bus.on('player:playVideo', (video) => {
     os.openView('player');
     loadVideo(video, { autoplay: true });

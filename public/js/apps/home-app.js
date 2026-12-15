@@ -225,9 +225,23 @@ export function createHomeApp(os) {
       e.stopPropagation();
       const url = v.url || `https://www.youtube.com/watch?v=${v.id}`;
       os.bus.emit('queue:add', { app: 'youtube', item: { id: v.id, title: v.title, thumb: v.thumb, sub: v.channelTitle || 'YouTube', url } });
-      showToast(os.t('เพิ่มเข้าคิวแล้ว', 'Added to queue'));
     });
     wrap.appendChild(qBtn);
+    return wrap;
+  }
+
+  // owner 2026-12-15: every app keeps its own queue, so radio and TV results can be queued too
+  function withQueueBtn(card, app, item) {
+    const wrap = document.createElement('div');
+    wrap.className = 'rs-q';
+    const qBtn = document.createElement('button');
+    qBtn.className = 'q-add sm';
+    qBtn.type = 'button';
+    qBtn.title = os.t('ต่อคิว', 'Add to queue');
+    qBtn.setAttribute('aria-label', qBtn.title);
+    qBtn.innerHTML = '<svg class="ic sm"><use href="#i-list"/></svg>';
+    qBtn.addEventListener('click', () => os.bus.emit('queue:add', { app, item }));
+    wrap.append(card, qBtn);
     return wrap;
   }
 
@@ -281,7 +295,7 @@ export function createHomeApp(os) {
           }, { autoPlay: true });
           os.openView('music');
         });
-        audioBox.appendChild(btn);
+        audioBox.appendChild(withQueueBtn(btn, 'music', { id: st.id || st.url, title: st.name, sub: st.subtitle || '', url: st.url }));
       }
     }
 
@@ -305,7 +319,7 @@ export function createHomeApp(os) {
           os.openView('tv');
           os.bus.emit('tv:select', ch.id);
         });
-        tvBox.appendChild(btn);
+        tvBox.appendChild(withQueueBtn(btn, 'tv', { id: ch.id, title: ch.name, sub: ch.program || '' }));
       }
     }
 

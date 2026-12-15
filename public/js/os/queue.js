@@ -20,7 +20,8 @@ function cleanItem(item) {
 
 export function createQueues(os) {
   let lists;
-  const reload = () => { lists = Object.fromEntries(QUEUE_APPS.filter((app) => app !== 'youtube').map((app) => [app, loadAppQueue(app)])); };
+  // saved lists pass the same filter as new items: storage can be edited by hand or by an older version
+  const reload = () => { lists = Object.fromEntries(QUEUE_APPS.filter((app) => app !== 'youtube').map((app) => [app, loadAppQueue(app).map(cleanItem).filter(Boolean).slice(0, MAX_ITEMS)])); };
   reload();
   let openApp = null;
 
@@ -48,7 +49,11 @@ export function createQueues(os) {
       showToast(os.t('อยู่ในคิวแล้ว', 'Already in the queue'));
       return false;
     }
-    write(app, [...items, item].slice(-MAX_ITEMS));
+    if (items.length >= MAX_ITEMS) { // never drop the next item silently
+      showToast(os.t(`คิวเต็มแล้ว (${MAX_ITEMS} รายการ) เอาบางรายการออกก่อน`, `The queue is full (${MAX_ITEMS}). Remove something first`));
+      return false;
+    }
+    write(app, [...items, item]);
     showToast(os.t(`เพิ่ม "${item.title}" เข้าคิวแล้ว`, `Added "${item.title}" to the queue`));
     return true;
   }
@@ -63,7 +68,8 @@ export function createQueues(os) {
 
   function play(app, item) {
     if (app === 'youtube') {
-      os.bus.emit('player:playVideo', os.state.queue.find((v) => v.id === item.id) || toVideo(item));
+      os.bus.emit('player:playFromQueue', item.id); // the player keeps it in its back history and takes it off the list
+      return;
     } else if (app === 'music') {
       os.playMusicTrack({ id: item.id, name: item.title, subtitle: item.sub || '', url: item.url, thumb: item.thumb, category: 'radio', type: 'audio' }, { autoPlay: true });
     } else {
