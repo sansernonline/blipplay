@@ -211,7 +211,27 @@ export function createBlipOS() {
     return state.musicTracks[state.musicIdx] || state.musicTracks[0];
   }
 
+  // owner 2026-12-15: the dock's mini player is whatever is current; tapping it opens that page
+  function miniSource() {
+    if (state.activeMediaSource === 'player' && state.nowHero?.video) return 'player';
+    if (state.activeMediaSource === 'tv' && state.nowTv) return 'tv';
+    return 'music';
+  }
   function paintMiniPlayer() {
+    const source = miniSource();
+    $('dock-mini')?.setAttribute('title', { player: t('เปิดเครื่องเล่น YouTube'), tv: t('เปิดทีวีสด'), music: t('เปิดหน้าเพลง') }[source]);
+    if (source !== 'music') {
+      const item = source === 'player' ? state.nowHero.video : state.nowTv;
+      const name = source === 'player' ? item.title : item.name;
+      const src = (source === 'player' && item.thumb) || logoFor(name) || makeThumbFallback(item.color || '#B91C1C', (name || 'TV').slice(0, 2));
+      const img = document.createElement('img'); // src may come from saved history: set it as a property
+      img.className = 'ph'; img.alt = ''; img.src = src;
+      $('mini-art')?.replaceChildren(img);
+      if ($('mini-t')) $('mini-t').textContent = name || '';
+      if ($('mini-s')) $('mini-s').textContent = source === 'player' ? t('YouTube · หยุดไว้ แตะเพื่อดูต่อ') : t('ทีวีสด · แตะเพื่อดูต่อ');
+      $('mini-play-ic')?.setAttribute('href', '#i-play');
+      return;
+    }
     const trk = currentTrack();
     if (!trk) return;
     const art = $('mini-art');
@@ -242,6 +262,7 @@ export function createBlipOS() {
     state.musicIdx = idx;
     const trk = state.musicTracks[idx];
     if (!trk) return;
+    if (autoPlay) rememberRecent('recentMusic', trk.id);
 
     if (trk.type === 'youtube' && trk.videoId) {
       pauseMusic();
@@ -276,6 +297,22 @@ export function createBlipOS() {
     }
     paintMiniPlayer();
     bus.emit('music:changed', { idx: state.musicIdx, track: trk, playing: state.musicPlaying });
+  }
+
+  // Per-device play history that orders each app's suggestions (owner 2026-12-15)
+  function rememberRecent(key, item) {
+    const id = item?.id ?? item;
+    if (!id) return;
+    const list = Array.isArray(state.settings[key]) ? state.settings[key] : [];
+    state.settings = { ...state.settings, [key]: [item, ...list.filter((x) => (x?.id ?? x) !== id)].slice(0, 20) };
+    saveSettings(state.settings);
+  }
+
+  function openMiniSource() {
+    const source = miniSource();
+    if (source !== 'music') { openView(source); return; }
+    bus.emit('music:source', 'radio'); // the playing station lives in the radio tab
+    openView('music');
   }
 
   function toggleMusicPlay() {
@@ -354,9 +391,11 @@ export function createBlipOS() {
     const n = typeof state.settings.profileName === 'string' ? state.settings.profileName.trim().slice(0, 20) : '';
     return n || t('คนขับ');
   };
+  // bump when the drawings in public/img/avatars change: static files are cached for an hour (server.js)
+  const avatarSrc = (key) => `/img/avatars/${key}.svg?v=2`;
   function paintAvatar() {
     const key = avatarKeys().includes(state.settings.avatar) ? state.settings.avatar : 'driver';
-    document.querySelectorAll('#btn-me img, #prof-me img').forEach((img) => { img.src = `/img/avatars/${key}.svg`; });
+    document.querySelectorAll('#btn-me img, #prof-me img').forEach((img) => { img.src = avatarSrc(key); });
     if ($('prof-me-name')) $('prof-me-name').textContent = profileName();
     $('btn-me')?.setAttribute('title', profileName());
   }
@@ -368,7 +407,7 @@ export function createBlipOS() {
     $('prof-sheet').classList.add('open');
   }
   function pickSheetAvatar(key) {
-    $('pe-img').src = `/img/avatars/${key}.svg`;
+    $('pe-img').src = avatarSrc(key);
     $('pe-img').dataset.av = key;
     document.querySelectorAll('#avatar-grid button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.av === key)));
   }
@@ -424,17 +463,6 @@ export function createBlipOS() {
   }
 
   function bindGlobalChrome() {
-    $('btn-lang')?.addEventListener('click', () => {
-      const next = getLang() === 'th' ? 'en' : 'th';
-      setLang(next, () => {
-        paintVolumeUI();
-        paintMiniPlayer();
-        updateOnlineStatus();
-        paintAvatar();
-        bus.emit('lang:changed', next);
-      });
-    });
-
     $('btn-theme')?.addEventListener('click', () => cycleTheme());
     darkQuery?.addEventListener?.('change', () => { if (state.settings.theme === 'auto') applyTheme('auto'); });
     // Phase 1 has no accounts or paid plans: the chips match the mockup and explain that instead of opening pages
@@ -464,12 +492,15 @@ export function createBlipOS() {
     // Mini-player controls
     $('dock-mini')?.addEventListener('click', (e) => {
       if (e.target.closest('button')) return;
-      openView('music');
+      openMiniSource();
     });
     $('mini-play-btn')?.addEventListener('click', (e) => {
       e.stopPropagation();
-      toggleMusicPlay();
+      if (miniSource() === 'music') toggleMusicPlay();
+      else openMiniSource(); // a paused video or TV channel resumes on its own page
     });
+    bus.on('hero:changed', paintMiniPlayer);
+    bus.on('tv:playing', paintMiniPlayer);
     $('mini-next-btn')?.addEventListener('click', (e) => {
       e.stopPropagation();
       playMusicTrack(state.musicIdx + 1, { autoPlay: true });
@@ -541,6 +572,7 @@ export function createBlipOS() {
     setVolume,
     toggleMute,
     registerEngine: (ref) => { state.activeEngineRef = ref; },
+    rememberRecent,
     clearAllLocalData: () => {
       resetAllData();
       clearConsent();

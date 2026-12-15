@@ -106,9 +106,10 @@ def test_no_scroll(b, base):
     for view in ["home", "search", "youtube", "player", "music", "tv", "theater", "settings"]:
         p2 = page(b, base + f"#view={view}")
         over = p2.evaluate("""() => [...document.querySelectorAll('.view.active, .view.active *')]
+          .filter(e => !['tracks', 'channels', 'yt-grid'].includes(e.id)) // owner 2026-12-15: the 20-item suggestion lists scroll inside; the page itself does not
           .filter(e => { const c = getComputedStyle(e); return /(auto|scroll)/.test(c.overflowY) && e.scrollHeight > e.clientHeight + 1; })
           .map(e => e.id || e.className).slice(0, 3)""")
-        check(f"{view}: nothing scrolls at 1360x826", not over, str(over))
+        check(f"{view}: the page does not scroll at 1360x826 (suggestion lists may)", not over, str(over))
         check(f"{view}: no page errors", not p2.errors, "; ".join(p2.errors))
         p2.close()
 
@@ -160,7 +161,7 @@ def test_english(b, base):
 PARITY = [
     ("home", "home", [".home-search", ".now-hero", ".apps-row", ".pin-row", ".dock"]),
     ("youtube", "youtube", [".app-head", ".chips", ".yt-grid"]),
-    ("music", "music", [".music-now", ".m-right", ".radio-search", ".m-controls"]),
+    ("music", "music", [".music-now", ".m-right", ".m-head .head-search", ".m-controls"]),
     # the channel list fills the guide in the app (more channels), so check its first row instead of the list box
     ("tv", "tv", [".guide-head", ".ch", ".tv-stage-col", ".stage", ".zapper", ".lower-third"]),
     ("theater", "theater", [".soon-card", ".soon-logos"]),
@@ -232,8 +233,8 @@ def test_top_bar(b, base):
     pg.wait_for_timeout(200)
     pg.reload()
     pg.wait_for_timeout(900)
-    check("picked picture and name stay after reload", pg.get_attribute("#btn-me img", "src") == "/img/avatars/beard.svg"
-          and pg.get_attribute("#prof-me img", "src") == "/img/avatars/beard.svg" and pg.inner_text("#prof-me-name") == "แม่")
+    check("picked picture and name stay after reload", pg.get_attribute("#btn-me img", "src") == "/img/avatars/beard.svg?v=2"
+          and pg.get_attribute("#prof-me img", "src") == "/img/avatars/beard.svg?v=2" and pg.inner_text("#prof-me-name") == "แม่")
     pg.click("#btn-me")
     pg.wait_for_timeout(200)
     pg.click("#prof-me")
@@ -260,13 +261,51 @@ def test_report_and_music(b, base):
     check("report: contact takes any text up to 120 characters", pg.get_attribute("#rp-contact", "type") == "text"
           and pg.get_attribute("#rp-contact", "maxlength") == "120")
     pg.click(".dock-item[data-app=music]")
-    pg.click("#music-src [data-src=apps]")
-    pg.wait_for_timeout(200)
-    check("music: switching to music apps shows the apps and hides the radio list",
-          pg.locator("#music-apps .m-app:visible").count() == 6 and not pg.is_visible("#tracks"))
+    pg.wait_for_timeout(300)
+    # owner 2026-12-15: music apps first, real logos, grey and disabled with a notice
+    check("music: opens on the music apps tab first",
+          pg.get_attribute("#music-src [data-src=apps]", "aria-selected") == "true"
+          and pg.locator("#music-apps .m-app:visible").count() == 6 and not pg.is_visible("#tracks"))
+    check("music: every app tile has its logo, is disabled and says no account is linked",
+          pg.locator("#music-apps .m-app.off[aria-disabled=true] .mark img").count() == 6
+          and pg.locator("#music-apps .acct-s").all_inner_texts().count("ยังไม่ได้เชื่อมบัญชี") == 6
+          and pg.is_visible("#music-apps .m-note"))
+    gray = pg.evaluate("getComputedStyle(document.querySelector('#music-apps .m-app .mark')).filter")
+    check("music: app logos are grey", "grayscale" in gray, gray)
+    pg.locator("#music-apps .m-app").first.click(force=True)
+    pg.wait_for_timeout(300)
+    check("music: tapping a disabled app says why and opens no new tab",
+          "ยังใช้ไม่ได้" in pg.locator(".toast").first.inner_text() and len(pg.context.pages) == 1)
+    check("music: compact search with a red button sits on the right of the header",
+          pg.is_visible(".m-head .head-search #music-search-input") and pg.is_visible("#music-search-btn"))
     pg.click("#music-src [data-src=radio]")
-    pg.wait_for_timeout(200)
-    check("music: back to FM radio", pg.is_visible("#tracks") and not pg.is_visible("#music-apps"))
+    pg.wait_for_timeout(1500)
+    check("music: radio tab shows the station list", pg.is_visible("#tracks") and not pg.is_visible("#music-apps"))
+    n = pg.locator("#tracks .trk").count()
+    check("music: about 20 suggestions in the list", 6 <= n <= 20, f"{n} rows")
+    # owner 2026-12-15: the dock mini player opens the page of what is playing
+    pg.click(".dock-item[data-app=tv]")
+    pg.wait_for_timeout(1200)
+    pg.click(".dock-item[data-app=home]")
+    pg.wait_for_timeout(300)
+    pg.click("#mini-t")
+    pg.wait_for_timeout(400)
+    check("dock mini player: tapping it opens the TV page when TV was the last thing on",
+          pg.evaluate("document.querySelector('.view.active').id") == "v-tv")
+    # owner 2026-12-15: language moves to settings; the top bar gets a notifications bell
+    check("top bar: no language switch, it lives in settings", pg.locator("#btn-lang").count() == 0 and pg.locator("#lang-seg button").count() == 2)
+    check("top bar: bell shows the unread count", pg.is_visible("#notif-badge") and int(pg.inner_text("#notif-badge")) >= 2, pg.inner_text("#notif-badge"))
+    pg.click("#btn-notif")
+    pg.wait_for_timeout(300)
+    check("notifications: the panel lists the notices", pg.is_visible("#notif-pop") and pg.locator("#notif-list .notif-row").count() >= 2)
+    pg.locator("#notif-list .notif-row", has_text="ตั้งค่า").click()
+    pg.wait_for_timeout(400)
+    check("notifications: tapping a notice opens its page and marks all read",
+          pg.evaluate("document.querySelector('.view.active').id") == "v-settings" and not pg.is_visible("#notif-badge"))
+    pg.click(".dock-item[data-app=youtube]")
+    pg.wait_for_timeout(500)
+    check("YouTube: says which account is in use, and the search has a red button",
+          "ไม่ได้เข้าสู่ระบบ" in pg.inner_text("#yt-acct") and pg.is_visible("#yt-head-search-btn"))
     pg.close()
 
 

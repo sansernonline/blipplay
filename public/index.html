@@ -21,6 +21,7 @@
     <symbol id="i-yt" viewBox="0 0 24 24"><rect x="2.5" y="5" width="19" height="14" rx="4"/><path d="m10 9 5 3-5 3z"/></symbol>
     <symbol id="i-tv" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="2"/><path d="m8 2 4 4 4-4"/></symbol>
     <symbol id="i-film" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4M17 9h4M3 15h4M17 15h4"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
@@ -66,12 +67,17 @@
         <span class="meta" id="topbar-device">เบราว์เซอร์รถ · พร้อมใช้งาน</span>
       </div>
       <div class="status-right">
-        <button class="me-btn" id="btn-me" type="button" title="โปรไฟล์ในเครื่องนี้" aria-label="โปรไฟล์ในเครื่องนี้"><span class="prof-av"><img src="/img/avatars/driver.svg" alt=""></span></button>
+        <button class="me-btn" id="btn-me" type="button" title="โปรไฟล์ในเครื่องนี้" aria-label="โปรไฟล์ในเครื่องนี้"><span class="prof-av"><img src="/img/avatars/driver.svg?v=2" alt=""></span></button>
         <button class="plan-chip" id="btn-plan" type="button" title="แพ็กเกจของคุณ" aria-label="แพ็กเกจของคุณ: Free"><b>Free</b></button>
-        <button class="lang-chip" id="btn-lang" type="button" title="สลับภาษา ไทย / English" aria-label="สลับภาษา ไทย / English">
-          <span data-l="th">TH</span>
-          <span data-l="en">EN</span>
-        </button>
+        <span class="notif-wrap">
+          <button class="sbtn icon" id="btn-notif" type="button" title="การแจ้งเตือน" aria-label="การแจ้งเตือน" aria-haspopup="true" aria-expanded="false" aria-controls="notif-pop">
+            <svg class="ic sm"><use href="#i-bell"/></svg><span class="notif-badge" id="notif-badge" hidden>0</span>
+          </button>
+          <div class="notif-pop" id="notif-pop" role="dialog" aria-label="การแจ้งเตือน" hidden>
+            <div class="notif-head"><b>การแจ้งเตือน</b><button class="btn ghost" id="notif-clear" type="button">ล้างทั้งหมด</button></div>
+            <div class="notif-list" id="notif-list"></div>
+          </div>
+        </span>
         <button class="sbtn icon" id="btn-theme" type="button" title="โหมดจอ กลางวัน / กลางคืน / อัตโนมัติ" aria-label="โหมดจอ กลางวัน / กลางคืน / อัตโนมัติ">
           <svg class="ic sm"><use id="theme-icon" href="#i-sun"/></svg><span class="theme-lbl" id="theme-lbl" aria-label="อัตโนมัติ" hidden>A</span>
         </button>
@@ -269,9 +275,11 @@
             <button class="seg-tab" role="tab" aria-selected="false" data-yttab="pinned">ช่องที่ปักหมุด</button>
             <button class="seg-tab" role="tab" aria-selected="false" data-yttab="queue">ดูภายหลัง</button>
           </div>
+          <span class="acct" id="yt-acct" title="บัญชี YouTube ที่ใช้อยู่"><svg class="ic sm"><use href="#i-user"/></svg><span>ไม่ได้เข้าสู่ระบบ · ดูแบบสาธารณะ</span></span>
           <label class="head-search">
             <svg class="ic sm" style="color:var(--text-3)"><use href="#i-search"/></svg>
             <input id="yt-head-search" type="text" placeholder="ค้นหาใน YouTube" autocomplete="off">
+            <button class="hs-btn" id="yt-head-search-btn" type="button" title="ค้นหา" aria-label="ค้นหา"><svg class="ic sm"><use href="#i-search"/></svg></button>
           </label>
         </div>
         <div class="chips" id="yt-chips">
@@ -397,13 +405,9 @@
           <div class="m-right">
             <div class="m-head">
               <h2 class="sec-title" style="font-size:var(--fs-lg)">เพลงและวิทยุ</h2>
-              <div class="seg-tabs" id="music-src" role="tablist" aria-label="ฟังจาก"><button class="seg-tab" role="tab" type="button" data-src="radio" aria-selected="true">วิทยุ FM</button><button class="seg-tab" role="tab" type="button" data-src="apps" aria-selected="false">แอปเพลง</button></div>
+              <div class="seg-tabs" id="music-src" role="tablist" aria-label="ฟังจาก"><button class="seg-tab" role="tab" type="button" data-src="apps" aria-selected="true">แอปเพลง</button><button class="seg-tab" role="tab" type="button" data-src="radio" aria-selected="false">วิทยุ FM</button></div>
+              <label class="head-search"><svg class="ic sm" style="color:var(--text-3)"><use href="#i-search"/></svg><input id="music-search-input" type="text" placeholder="ค้นหาเพลงหรือสถานีวิทยุ" autocomplete="off"><button class="hs-btn" id="music-search-btn" type="button" title="ค้นหา" aria-label="ค้นหา"><svg class="ic sm"><use href="#i-search"/></svg></button></label>
             </div>
-            <label class="search-box radio-search radio-only">
-              <svg class="ic"><use href="#i-radio"/></svg>
-              <input id="radio-search-input" type="text" placeholder="ค้นหาวิทยุออนไลน์ ชื่อสถานี แนวเพลง หรือประเทศ" autocomplete="off">
-              <button class="btn" id="radio-search-btn" type="button">ค้นหา</button>
-            </label>
             <div class="chips radio-only" id="music-chips" style="padding:0">
               <button class="chip" type="button" aria-pressed="true" data-mcat="all">ทั้งหมด</button>
               <button class="chip" type="button" aria-pressed="false" data-mcat="radio">วิทยุสด</button>
@@ -412,7 +416,7 @@
               <button class="chip" type="button" aria-pressed="false" data-mcat="podcast">พอดแคสต์</button>
             </div>
             <div class="track-list radio-only" id="tracks"></div>
-            <div class="m-apps" id="music-apps"><button class="m-app" type="button" data-url="https://open.spotify.com/"><span class="mark" style="background:#1DB954">S</span><span><span class="n">Spotify</span><span class="s">เปิดเว็บเพลเยอร์</span></span></button><button class="m-app" type="button" data-url="https://music.youtube.com/"><span class="mark" style="background:#FF0033">YM</span><span><span class="n">YouTube Music</span><span class="s">เปิดเว็บเพลเยอร์</span></span></button><button class="m-app" type="button" data-url="https://music.apple.com/"><span class="mark" style="background:#FA2D48">A</span><span><span class="n">Apple Music</span><span class="s">เปิดเว็บเพลเยอร์</span></span></button><button class="m-app" type="button" data-url="https://www.joox.com/"><span class="mark" style="background:#2DD36F">J</span><span><span class="n">JOOX</span><span class="s">เปิดเว็บเพลเยอร์</span></span></button><button class="m-app" type="button" data-url="https://soundcloud.com/"><span class="mark" style="background:#FF5500">SC</span><span><span class="n">SoundCloud</span><span class="s">เปิดเว็บเพลเยอร์</span></span></button><button class="m-app" type="button" data-url="https://www.deezer.com/"><span class="mark" style="background:#A238FF">D</span><span><span class="n">Deezer</span><span class="s">เปิดเว็บเพลเยอร์</span></span></button><p class="hint">เปิดในแท็บใหม่ของเบราว์เซอร์รถ แล้วเข้าสู่ระบบด้วยบัญชีของคุณเอง เสียงจากแอปเหล่านี้ไม่ผ่านแถบเล่นของ BlipPlay</p></div>
+            <div class="m-apps" id="music-apps"><div class="m-note" role="note"><svg class="ic sm"><use href="#i-info"/></svg><span><b>แอปเพลงยังใช้ไม่ได้ในระยะนี้</b> ต้องเชื่อมบัญชีของแต่ละแอปก่อน ซึ่งจะเปิดในระยะถัดไป ระหว่างนี้ฟังวิทยุ FM ได้ที่แท็บข้าง ๆ</span></div><button class="m-app off" type="button" aria-disabled="true" data-app="spotify"><span class="mark" style="background:#1DB954"><img src="/img/logos/apps/spotify.svg" alt=""></span><span><span class="n">Spotify</span><span class="s acct-s">ยังไม่ได้เชื่อมบัญชี</span></span></button><button class="m-app off" type="button" aria-disabled="true" data-app="ytmusic"><span class="mark" style="background:#FF0033"><img src="/img/logos/apps/youtubemusic.svg" alt=""></span><span><span class="n">YouTube Music</span><span class="s acct-s">ยังไม่ได้เชื่อมบัญชี</span></span></button><button class="m-app off" type="button" aria-disabled="true" data-app="apple"><span class="mark" style="background:#FA2D48"><img src="/img/logos/apps/applemusic.svg" alt=""></span><span><span class="n">Apple Music</span><span class="s acct-s">ยังไม่ได้เชื่อมบัญชี</span></span></button><button class="m-app off" type="button" aria-disabled="true" data-app="joox"><span class="mark full" style="background:#2DD36F"><img src="/img/logos/apps/joox.png" alt=""></span><span><span class="n">JOOX</span><span class="s acct-s">ยังไม่ได้เชื่อมบัญชี</span></span></button><button class="m-app off" type="button" aria-disabled="true" data-app="soundcloud"><span class="mark" style="background:#FF5500"><img src="/img/logos/apps/soundcloud.svg" alt=""></span><span><span class="n">SoundCloud</span><span class="s acct-s">ยังไม่ได้เชื่อมบัญชี</span></span></button><button class="m-app off" type="button" aria-disabled="true" data-app="deezer"><span class="mark" style="background:#A238FF"><img src="/img/logos/apps/deezer.svg" alt=""></span><span><span class="n">Deezer</span><span class="s acct-s">ยังไม่ได้เชื่อมบัญชี</span></span></button></div>
           </div>
         </div>
       </section>
@@ -424,7 +428,7 @@
             <div class="guide-head">
               <div class="top">
                 <span class="sec-title" style="font-size:var(--fs-lg)">ทีวีสด</span>
-                <span class="hint">ฟรีทีวีไทย 15 ช่อง</span>
+                <span class="hint">ฟรีทีวีไทย 15 ช่อง · ไม่ต้องใช้บัญชี</span>
               </div>
               <div class="tv-cats" role="tablist" id="tv-cats">
                 <button class="tv-cat" role="tab" aria-selected="true" data-tvcat="all">ทั้งหมด</button>
@@ -489,7 +493,7 @@
         <div class="prof">
           <div class="prof-head"><div><h1>โปรไฟล์</h1><p class="hint">ระยะนี้ใช้ได้ 1 โปรไฟล์ ไม่ต้องมีบัญชี เก็บในเบราว์เซอร์ของรถคันนี้ · แตะโปรไฟล์เพื่อเลือกรูปและชื่อ</p></div></div>
           <div class="prof-row">
-            <button class="prof-t on" id="prof-me" type="button"><span class="prof-av"><img src="/img/avatars/driver.svg" alt=""></span><span class="prof-n" id="prof-me-name">คนขับ</span><span class="prof-s"><span class="use-pill"><i></i>ใช้อยู่</span></span></button>
+            <button class="prof-t on" id="prof-me" type="button"><span class="prof-av"><img src="/img/avatars/driver.svg?v=2" alt=""></span><span class="prof-n" id="prof-me-name">คนขับ</span><span class="prof-s"><span class="use-pill"><i></i>ใช้อยู่</span></span></button>
           </div>
           <div class="card p1-note">
             <h3>หลายโปรไฟล์และหลายคัน มาในระยะถัดไป</h3>
@@ -732,12 +736,12 @@
       <div class="card pe" role="dialog" aria-labelledby="pe-h">
         <h2 id="pe-h">แก้ไขโปรไฟล์</h2>
         <div class="pe-body">
-          <img class="pe-big" id="pe-img" src="/img/avatars/driver.svg" alt="">
+          <img class="pe-big" id="pe-img" src="/img/avatars/driver.svg?v=2" alt="">
           <div class="pe-side">
             <label class="pe-l" for="pe-name">ชื่อที่แสดง</label>
             <input class="field" id="pe-name" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="เช่น พ่อ แม่ ลูก">
             <div class="pe-l">เลือกรูป (วาดเอง ไม่ใช่รูปคนจริง)</div>
-            <div class="pe-pics" id="avatar-grid"><button type="button" data-av="driver" title="ผู้ชายผมสั้น" aria-pressed="false"><img src="/img/avatars/driver.svg" alt="ผู้ชายผมสั้น"></button><button type="button" data-av="long" title="ผู้หญิงผมยาว" aria-pressed="false"><img src="/img/avatars/long.svg" alt="ผู้หญิงผมยาว"></button><button type="button" data-av="cap" title="เด็กใส่หมวก" aria-pressed="false"><img src="/img/avatars/cap.svg" alt="เด็กใส่หมวก"></button><button type="button" data-av="grandma" title="ยายใส่แว่น" aria-pressed="false"><img src="/img/avatars/grandma.svg" alt="ยายใส่แว่น"></button><button type="button" data-av="beard" title="ผู้ชายมีหนวด" aria-pressed="false"><img src="/img/avatars/beard.svg" alt="ผู้ชายมีหนวด"></button><button type="button" data-av="buns" title="เด็กผู้หญิงผมจุก" aria-pressed="false"><img src="/img/avatars/buns.svg" alt="เด็กผู้หญิงผมจุก"></button><button type="button" data-av="bob" title="ผู้หญิงผมบ๊อบ" aria-pressed="false"><img src="/img/avatars/bob.svg" alt="ผู้หญิงผมบ๊อบ"></button><button type="button" data-av="glasses" title="หนุ่มแว่น" aria-pressed="false"><img src="/img/avatars/glasses.svg" alt="หนุ่มแว่น"></button><button type="button" data-av="phones" title="วัยรุ่นใส่หูฟัง" aria-pressed="false"><img src="/img/avatars/phones.svg" alt="วัยรุ่นใส่หูฟัง"></button><button type="button" data-av="grandpa" title="ตามีหนวด" aria-pressed="false"><img src="/img/avatars/grandpa.svg" alt="ตามีหนวด"></button><button type="button" data-av="hijab" title="ผู้หญิงคลุมฮิญาบ" aria-pressed="false"><img src="/img/avatars/hijab.svg" alt="ผู้หญิงคลุมฮิญาบ"></button><button type="button" data-av="ponytail" title="ผู้หญิงหางม้า" aria-pressed="false"><img src="/img/avatars/ponytail.svg" alt="ผู้หญิงหางม้า"></button></div>
+            <div class="pe-pics" id="avatar-grid"><button type="button" data-av="driver" title="ผู้ชายผมสั้น" aria-pressed="false"><img src="/img/avatars/driver.svg?v=2" alt="ผู้ชายผมสั้น"></button><button type="button" data-av="long" title="ผู้หญิงผมยาว" aria-pressed="false"><img src="/img/avatars/long.svg?v=2" alt="ผู้หญิงผมยาว"></button><button type="button" data-av="cap" title="เด็กใส่หมวก" aria-pressed="false"><img src="/img/avatars/cap.svg?v=2" alt="เด็กใส่หมวก"></button><button type="button" data-av="grandma" title="ยายใส่แว่น" aria-pressed="false"><img src="/img/avatars/grandma.svg?v=2" alt="ยายใส่แว่น"></button><button type="button" data-av="beard" title="ผู้ชายมีหนวด" aria-pressed="false"><img src="/img/avatars/beard.svg?v=2" alt="ผู้ชายมีหนวด"></button><button type="button" data-av="buns" title="เด็กผู้หญิงผมจุก" aria-pressed="false"><img src="/img/avatars/buns.svg?v=2" alt="เด็กผู้หญิงผมจุก"></button><button type="button" data-av="bob" title="ผู้หญิงผมบ๊อบ" aria-pressed="false"><img src="/img/avatars/bob.svg?v=2" alt="ผู้หญิงผมบ๊อบ"></button><button type="button" data-av="glasses" title="หนุ่มแว่น" aria-pressed="false"><img src="/img/avatars/glasses.svg?v=2" alt="หนุ่มแว่น"></button><button type="button" data-av="phones" title="วัยรุ่นใส่หูฟัง" aria-pressed="false"><img src="/img/avatars/phones.svg?v=2" alt="วัยรุ่นใส่หูฟัง"></button><button type="button" data-av="grandpa" title="ตามีหนวด" aria-pressed="false"><img src="/img/avatars/grandpa.svg?v=2" alt="ตามีหนวด"></button><button type="button" data-av="hijab" title="ผู้หญิงคลุมฮิญาบ" aria-pressed="false"><img src="/img/avatars/hijab.svg?v=2" alt="ผู้หญิงคลุมฮิญาบ"></button><button type="button" data-av="ponytail" title="ผู้หญิงหางม้า" aria-pressed="false"><img src="/img/avatars/ponytail.svg?v=2" alt="ผู้หญิงหางม้า"></button></div>
           </div>
         </div>
         <div class="row-actions"><button class="btn lg ghost" id="pe-cancel" type="button">ยกเลิก</button><button class="btn lg primary" id="pe-save" type="button">บันทึก</button></div>

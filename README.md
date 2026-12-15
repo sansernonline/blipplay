@@ -82,7 +82,7 @@ YouTube API: สร้างคีย์ได้ใน Google Cloud Console โ
 | `src/db/migrations/001_init.sql` | สคีมา PostgreSQL สำหรับย้ายขึ้นฐานข้อมูลจริงเมื่อพร้อมตั้ง `DATABASE_URL` |
 | `tests/` | ทดสอบตัวแยกลิงก์, การค้นหา YouTube, การค้นวิดีโอทุกเว็บ และค่าหน้าจอที่ต้องตรง mockup (`ui-parity.test.mjs`) |
 | `scripts/check-streams.mjs` | ตรวจว่าสตรีมวิทยุและทีวีสดทุกช่องยังตอบอยู่ และโหลดทันเล่นไหม (`npm run check:streams` ต้องต่อเน็ต) |
-| `scripts/draw_avatars.py` | วาดรูปโปรไฟล์ทั้ง 12 แบบใหม่ลง `public/img/avatars/` (`python scripts/draw_avatars.py`) |
+| `scripts/avatars/draw_avatars.py` | วาดรูปโปรไฟล์ทั้ง 12 แบบ (flat ประกอบหลายชิ้น) ลง `public/img/avatars/` (`python scripts/avatars/draw_avatars.py`) · รูปทรงพื้นฐานอยู่ใน `scripts/avatars/avatar_shapes.py` |
 | `tests/e2e/test_car_ui.py` | ทดสอบในเบราว์เซอร์จริงที่ 1360×826: หน้ายอมรับ โลโก้ ไม่มีหน้าไหนเลื่อน ปุ่มเครื่องเล่น การล้างข้อมูล ภาษาอังกฤษ ตำแหน่งกล่องเทียบ mockup แตะจอแล้วปุ่มหาย ป้าย Auto และกดปุ่มได้ทุกปุ่มบนจอ 8 ขนาด |
 | `tests/e2e/visual_diff.py` | ถ่ายภาพ mockup กับแอปทีละหน้าแล้วเทียบทีละพิกเซล ได้สัดส่วนที่ต่างและภาพจุดต่างสีแดงใน `_to_delete/visual-diff/` ตกเมื่อหน้าไหนต่างเกินเพดานใน `visual-limits.json` (`npm run test:visual`) |
 

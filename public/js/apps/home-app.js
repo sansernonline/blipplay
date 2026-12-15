@@ -1,6 +1,6 @@
 // Home (#v-home), Unified Search (#v-search), and YouTube Browse (#v-youtube) — Phase 1 exact match.
 import { createHoldEdit } from '../os/edit-mode.js';
-import { getPopularVideos, searchRadio, searchYouTube } from './search-client.js';
+import { getChannelLogos, getPopularVideos, searchRadio, searchYouTube } from './search-client.js';
 import { formatRelativeDate, formatViewCount } from '../youtube-api.js';
 import { PHASE1_MUSIC_TRACKS, PHASE1_TV_CHANNELS, STARTER_VIDEOS, makeThumbFallback } from './phase1-data.js';
 import { $, showToast } from '../os/ui.js';
@@ -12,6 +12,8 @@ export function createHomeApp(os) {
   let ytBrowseTab = 'home';
   let ytBrowseCat = 'all';
   let livePopularVideos = null;
+  const channelLogos = {}; // channelId -> picture URL from the YouTube API
+  const SUGGESTION_COUNT = 20;
 
   // ==================== 1. HOME (#v-home) ====================
   const pinsSection = $('pins-section');
@@ -192,15 +194,19 @@ export function createHomeApp(os) {
     card.className = 'vid';
     card.type = 'button';
     card.innerHTML = `
-      <div class="vid-thumb"><img class="ph" src="${thumbUrl}" alt="">${v.duration ? `<span class="dur">${v.duration}</span>` : ''}</div>
+      <div class="vid-thumb"><img class="ph" alt="">${v.duration ? '<span class="dur"></span>' : ''}</div>
       <div class="vid-body">
-        ${badgeHtml('ch-av', v.channelTitle, badge, v.channelColor || '#B91C1C')}
+        ${channelLogos[v.channelId] ? '<span class="ch-av img"><img alt=""></span>' : badgeHtml('ch-av', v.channelTitle, badge, v.channelColor || '#B91C1C')}
         <span style="min-width:0;flex:1"><div class="vid-title"></div><div class="vid-meta"></div></span>
       </div>
     `;
     card.querySelector('.vid-title').textContent = v.title || '';
     card.querySelector('.vid-meta').textContent = meta;
+    const logo = card.querySelector('.ch-av.img img:not([src])');
+    if (logo) logo.src = channelLogos[v.channelId];
     const img = card.querySelector('img');
+    img.src = thumbUrl; // set as a property: titles and thumbs may come from saved history
+    if (v.duration) card.querySelector('.dur').textContent = v.duration;
     img.onerror = () => { img.src = makeThumbFallback(v.channelColor || '#1F2229', v.channelTitle); };
     card.addEventListener('click', () => os.bus.emit('player:playVideo', v));
 
@@ -392,7 +398,12 @@ export function createHomeApp(os) {
     const grid = $('yt-grid');
     if (!grid) return;
 
-    let source = livePopularVideos || STARTER_VIDEOS;
+    // owner 2026-12-15: 20 suggestions for this person: what they watched and queued first, then popular clips
+    const recent = Array.isArray(os.state.settings.recentVideos) ? os.state.settings.recentVideos : [];
+    const seen = new Set();
+    let source = [...recent, ...os.state.queue, ...(livePopularVideos || STARTER_VIDEOS)]
+      .filter((v) => v?.id && !seen.has(v.id) && seen.add(v.id));
+    if (ytBrowseTab === 'popular') source = livePopularVideos || STARTER_VIDEOS;
     if (ytBrowseTab === 'queue') {
       source = os.state.queue.length ? os.state.queue : STARTER_VIDEOS;
     } else if (ytBrowseTab === 'pinned') {
@@ -410,8 +421,23 @@ export function createHomeApp(os) {
     }
 
     grid.innerHTML = '';
-    for (const v of source.slice(0, 8)) {
+    const shown = source.slice(0, SUGGESTION_COUNT);
+    for (const v of shown) {
       grid.appendChild(buildVideoCard(v, { showQueueBtn: false }));
+    }
+    loadChannelLogos(shown);
+  }
+
+  // Real channel pictures (owner 2026-12-15); without the API the known logos or letter badges stay
+  async function loadChannelLogos(videos) {
+    const missing = [...new Set(videos.map((v) => v.channelId).filter((id) => id && !(id in channelLogos)))];
+    if (!missing.length) return;
+    missing.forEach((id) => { channelLogos[id] = ''; }); // ask once per channel
+    try {
+      Object.assign(channelLogos, await getChannelLogos(missing, os.state.settings));
+      if (os.state.activeView === 'youtube') renderYouTubeBrowse();
+    } catch {
+      missing.forEach((id) => { delete channelLogos[id]; }); // offline or no key: keep letter badges, try again next visit
     }
   }
 
@@ -448,6 +474,14 @@ export function createHomeApp(os) {
   $('yt-head-search')?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') openUnifiedSearch(e.currentTarget.value, 'yt');
   });
+  $('yt-head-search-btn')?.addEventListener('click', () => openUnifiedSearch($('yt-head-search')?.value || '', 'yt'));
+
+  // Remember what this person watches, so their suggestions come first (kept on this device, at most 20)
+  os.bus.on('player:playVideo', (v) => {
+    if (!v?.id) return;
+    const slim = { id: v.id, title: v.title, channelId: v.channelId || '', channelTitle: v.channelTitle || '', thumb: v.thumb || '', duration: v.duration || '' };
+    os.rememberRecent('recentVideos', slim);
+  });
 
   // ==================== OS Bus Subscriptions ====================
   os.bus.on('pins:changed', renderPins);
@@ -457,7 +491,7 @@ export function createHomeApp(os) {
   os.bus.on('view:changed', ({ view }) => {
     if (view !== 'home') pinEdit.exit();
     if (view === 'home') { paintNowHero(); renderPins(); }
-    if (view === 'youtube') renderYouTubeBrowse();
+    if (view === 'youtube') { renderYouTubeBrowse(); loadPopularIfAvailable(); }
   });
   os.bus.on('lang:changed', () => {
     paintNowHero();

@@ -39,7 +39,7 @@ export function createTvApp(os) {
     const listEl = $('channels');
     if (!listEl) return;
     const ch = currentChannel();
-    const list = filteredChannels().slice(0, 9); // 9 rows fit cleanly in 690px with ZERO vertical scroll
+    const list = filteredChannels().slice(0, 20); // owner 2026-12-15: up to 20 suggestions, the list scrolls
 
     listEl.innerHTML = '';
     for (const item of list) {
@@ -102,6 +102,8 @@ export function createTvApp(os) {
     }
     os.pauseMusic();
     os.state.activeMediaSource = 'tv';
+    os.state.nowTv = ch;
+    os.bus.emit('tv:playing', ch);
     stateEl?.classList.add('hidden');
     stopStream();
 
