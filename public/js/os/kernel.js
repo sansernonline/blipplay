@@ -461,17 +461,6 @@ export function createBlipOS() {
   }
 
   function bindGlobalChrome() {
-    $('btn-lang')?.addEventListener('click', () => {
-      const next = getLang() === 'th' ? 'en' : 'th';
-      setLang(next, () => {
-        paintVolumeUI();
-        paintMiniPlayer();
-        updateOnlineStatus();
-        paintAvatar();
-        bus.emit('lang:changed', next);
-      });
-    });
-
     $('btn-theme')?.addEventListener('click', () => cycleTheme());
     darkQuery?.addEventListener?.('change', () => { if (state.settings.theme === 'auto') applyTheme('auto'); });
     // Phase 1 has no accounts or paid plans: the chips match the mockup and explain that instead of opening pages

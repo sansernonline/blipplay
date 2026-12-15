@@ -69,10 +69,15 @@
       <div class="status-right">
         <button class="me-btn" id="btn-me" type="button" title="โปรไฟล์ในเครื่องนี้" aria-label="โปรไฟล์ในเครื่องนี้"><span class="prof-av"><img src="/img/avatars/driver.svg" alt=""></span></button>
         <button class="plan-chip" id="btn-plan" type="button" title="แพ็กเกจของคุณ" aria-label="แพ็กเกจของคุณ: Free"><b>Free</b></button>
-        <button class="lang-chip" id="btn-lang" type="button" title="สลับภาษา ไทย / English" aria-label="สลับภาษา ไทย / English">
-          <span data-l="th">TH</span>
-          <span data-l="en">EN</span>
-        </button>
+        <span class="notif-wrap">
+          <button class="sbtn icon" id="btn-notif" type="button" title="การแจ้งเตือน" aria-label="การแจ้งเตือน" aria-haspopup="true" aria-expanded="false" aria-controls="notif-pop">
+            <svg class="ic sm"><use href="#i-bell"/></svg><span class="notif-badge" id="notif-badge" hidden>0</span>
+          </button>
+          <div class="notif-pop" id="notif-pop" role="dialog" aria-label="การแจ้งเตือน" hidden>
+            <div class="notif-head"><b>การแจ้งเตือน</b><button class="btn ghost" id="notif-clear" type="button">ล้างทั้งหมด</button></div>
+            <div class="notif-list" id="notif-list"></div>
+          </div>
+        </span>
         <button class="sbtn icon" id="btn-theme" type="button" title="โหมดจอ กลางวัน / กลางคืน / อัตโนมัติ" aria-label="โหมดจอ กลางวัน / กลางคืน / อัตโนมัติ">
           <svg class="ic sm"><use id="theme-icon" href="#i-sun"/></svg><span class="theme-lbl" id="theme-lbl" aria-label="อัตโนมัติ" hidden>A</span>
         </button>

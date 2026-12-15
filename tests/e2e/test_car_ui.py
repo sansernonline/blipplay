@@ -292,6 +292,16 @@ def test_report_and_music(b, base):
     pg.wait_for_timeout(400)
     check("dock mini player: tapping it opens the TV page when TV was the last thing on",
           pg.evaluate("document.querySelector('.view.active').id") == "v-tv")
+    # owner 2026-12-15: language moves to settings; the top bar gets a notifications bell
+    check("top bar: no language switch, it lives in settings", pg.locator("#btn-lang").count() == 0 and pg.locator("#lang-seg button").count() == 2)
+    check("top bar: bell shows the unread count", pg.is_visible("#notif-badge") and int(pg.inner_text("#notif-badge")) >= 2, pg.inner_text("#notif-badge"))
+    pg.click("#btn-notif")
+    pg.wait_for_timeout(300)
+    check("notifications: the panel lists the notices", pg.is_visible("#notif-pop") and pg.locator("#notif-list .notif-row").count() >= 2)
+    pg.locator("#notif-list .notif-row", has_text="ตั้งค่า").click()
+    pg.wait_for_timeout(400)
+    check("notifications: tapping a notice opens its page and marks all read",
+          pg.evaluate("document.querySelector('.view.active').id") == "v-settings" and not pg.is_visible("#notif-badge"))
     pg.click(".dock-item[data-app=youtube]")
     pg.wait_for_timeout(500)
     check("YouTube: says which account is in use, and the search has a red button",
