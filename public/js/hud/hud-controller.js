@@ -251,6 +251,7 @@ export function createHudController(os) {
   function loadVideo(video, { autoplay = true } = {}) {
     if (!video || !video.id) return;
     os.pauseMusic();
+    os.bus.emit('media:stopTv');
     os.state.activeMediaSource = 'player';
     currentVideo = video;
     activeMode = 'youtube';
@@ -322,6 +323,7 @@ export function createHudController(os) {
                 const autoNext = $('sw-autoplay')?.getAttribute('aria-checked') === 'true';
                 if (autoNext) nextClip();
               }
+              os.bus.emit('media:state', { source: 'player', playing: e.data === 1 });
               paintTime();
             },
             onError: (e) => {
@@ -570,6 +572,9 @@ export function createHudController(os) {
   os.bus.on('media:stopVideo', () => {
     E.pause();
   });
+  os.bus.on('media:toggle', (source) => {
+    if (source === 'player') E.paused() ? E.play() : E.pause();
+  });
 
   os.bus.on('view:changed', ({ view }) => {
     if (view === 'player') {
@@ -580,7 +585,7 @@ export function createHudController(os) {
     } else {
       closePopovers();
       qEdit.exit();
-      if (!E.paused()) E.pause();
+      // owner 2026-12-15: leaving the player page keeps the video playing (mini player in the dock)
     }
   });
 

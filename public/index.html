@@ -280,6 +280,7 @@
             <input id="yt-head-search" type="text" placeholder="ค้นหาใน YouTube" autocomplete="off">
             <button class="hs-btn" id="yt-head-search-btn" type="button" title="ค้นหา" aria-label="ค้นหา"><svg class="ic sm"><use href="#i-search"/></svg></button>
           </label>
+          <button class="round q-btn" type="button" data-queue-app="youtube" title="คิว" aria-label="คิว"><svg class="ic"><use href="#i-list"/></svg></button>
         </div>
         <div class="chips" id="yt-chips">
           <button class="chip" type="button" aria-pressed="true" data-ytcat="all">ทั้งหมด</button>
@@ -405,7 +406,7 @@
             <div class="m-head">
               <h2 class="sec-title" style="font-size:var(--fs-lg)">เพลงและวิทยุ</h2>
               <div class="seg-tabs" id="music-src" role="tablist" aria-label="ฟังจาก"><button class="seg-tab" role="tab" type="button" data-src="apps" aria-selected="true">แอปเพลง</button><button class="seg-tab" role="tab" type="button" data-src="radio" aria-selected="false">วิทยุ FM</button></div>
-              <label class="head-search"><svg class="ic sm" style="color:var(--text-3)"><use href="#i-search"/></svg><input id="music-search-input" type="text" placeholder="ค้นหาเพลงหรือสถานีวิทยุ" autocomplete="off"><button class="hs-btn" id="music-search-btn" type="button" title="ค้นหา" aria-label="ค้นหา"><svg class="ic sm"><use href="#i-search"/></svg></button></label>
+              <label class="head-search"><svg class="ic sm" style="color:var(--text-3)"><use href="#i-search"/></svg><input id="music-search-input" type="text" placeholder="ค้นหาเพลงหรือสถานีวิทยุ" autocomplete="off"><button class="hs-btn" id="music-search-btn" type="button" title="ค้นหา" aria-label="ค้นหา"><svg class="ic sm"><use href="#i-search"/></svg></button></label><button class="round q-btn" type="button" data-queue-app="music" title="คิว" aria-label="คิว"><svg class="ic"><use href="#i-list"/></svg></button>
             </div>
             <div class="chips radio-only" id="music-chips" style="padding:0">
               <button class="chip" type="button" aria-pressed="true" data-mcat="all">ทั้งหมด</button>
@@ -427,7 +428,7 @@
             <div class="guide-head">
               <div class="top">
                 <span class="sec-title" style="font-size:var(--fs-lg)">ทีวีสด</span>
-                <span class="hint">ฟรีทีวีไทย 15 ช่อง · ไม่ต้องใช้บัญชี</span>
+                <span class="hint">ฟรีทีวีไทย 15 ช่อง · ไม่ต้องใช้บัญชี</span><button class="round q-btn" type="button" data-queue-app="tv" title="คิว" aria-label="คิว"><svg class="ic"><use href="#i-list"/></svg></button>
               </div>
               <div class="tv-cats" role="tablist" id="tv-cats">
                 <button class="tv-cat" role="tab" aria-selected="true" data-tvcat="all">ทั้งหมด</button>
@@ -697,8 +698,8 @@
         <div class="mini" id="dock-mini" role="button" tabindex="0" title="เปิดหน้าเพลง">
           <span class="mini-art" id="mini-art"></span>
           <span class="mini-info">
-            <div class="mini-t" id="mini-t">Lo-Fi Night Drive Bangkok</div>
-            <div class="mini-s" id="mini-s">เพลง · เล่นอยู่เบื้องหลัง</div>
+            <div class="mini-t" id="mini-t"></div>
+            <div class="mini-s" id="mini-s"></div>
           </span>
           <button class="mini-btn" id="mini-play-btn" type="button" title="หยุด" aria-label="เล่น / หยุด"><svg class="ic"><use id="mini-play-ic" href="#i-play"/></svg></button>
           <button class="mini-btn" id="mini-next-btn" type="button" title="ถัดไป" aria-label="ถัดไป" style="background:transparent"><svg class="ic"><use href="#i-next"/></svg></button>
@@ -732,6 +733,16 @@
     </div>
 
     <!-- Profile sheet: tap the profile to pick a picture and a name (owner 2026-12-14) -->
+    <div class="backdrop" id="queue-sheet">
+      <div class="card qs" role="dialog" aria-labelledby="qs-h">
+        <div class="qs-head">
+          <h2 id="qs-h">คิว</h2>
+          <button class="btn ghost" id="qs-clear" type="button">ล้างคิว</button>
+          <button class="round q-btn" id="qs-close" type="button" title="ปิด" aria-label="ปิด"><svg class="ic"><use href="#i-close"/></svg></button>
+        </div>
+        <div class="q-list qs-list" id="qs-list"></div>
+      </div>
+    </div>
     <div class="backdrop" id="prof-sheet">
       <div class="card pe" role="dialog" aria-labelledby="pe-h">
         <h2 id="pe-h">แก้ไขโปรไฟล์</h2>

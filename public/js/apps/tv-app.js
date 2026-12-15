@@ -101,6 +101,7 @@ export function createTvApp(os) {
       return;
     }
     os.pauseMusic();
+    os.bus.emit('media:stopVideo'); // pauses the YouTube player; this page's own stream restarts just below
     os.state.activeMediaSource = 'tv';
     os.state.nowTv = ch;
     os.bus.emit('tv:playing', ch);
@@ -185,13 +186,18 @@ export function createTvApp(os) {
   os.bus.on('tv:select', (id) => selectChannelById(id, { play: true }));
   os.bus.on('tv:health', renderGuide);
   os.bus.on('media:stopVideo', stopStream);
+  os.bus.on('media:stopTv', stopStream);
+  os.bus.on('media:toggle', (source) => {
+    if (source === 'tv') videoEl.paused ? videoEl.play().catch(() => {}) : videoEl.pause();
+  });
+  videoEl?.addEventListener('play', () => os.bus.emit('media:state', { source: 'tv', playing: true }));
+  videoEl?.addEventListener('pause', () => os.bus.emit('media:state', { source: 'tv', playing: false }));
+  // owner 2026-12-15: the channel keeps playing when you leave this page; coming back must not restart it
   os.bus.on('view:changed', ({ view }) => {
-    if (view === 'tv') {
-      renderGuide();
-      playStream(currentChannel());
-    } else {
-      stopStream();
-    }
+    if (view !== 'tv') return;
+    renderGuide();
+    const isOnAir = os.state.activeMediaSource === 'tv' && os.state.nowTv?.id === currentChannel().id && !videoEl.paused;
+    if (!isOnAir) playStream(currentChannel());
   });
   os.bus.on('lang:changed', renderGuide);
 
