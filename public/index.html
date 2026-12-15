@@ -59,7 +59,7 @@
   <audio id="bg-audio" preload="none"></audio>
 
   <div class="car-display" id="car-display">
-    <!-- TOP STATUS BAR (60px) — Phase 1: Clock + Online status | TH/EN + Theme + Settings -->
+    <!-- TOP STATUS BAR (60px) — Phase 1: Clock + Online status | Plan + Theme + Bell + Profile (opens settings) -->
     <header class="status-bar">
       <div class="status-left">
         <span class="clock" id="topbar-clock">--:--</span>
@@ -67,8 +67,10 @@
         <span class="meta" id="topbar-device">เบราว์เซอร์รถ · พร้อมใช้งาน</span>
       </div>
       <div class="status-right">
-        <button class="me-btn" id="btn-me" type="button" title="โปรไฟล์ในเครื่องนี้" aria-label="โปรไฟล์ในเครื่องนี้"><span class="prof-av"><img src="/img/avatars/driver.svg?v=2" alt=""></span></button>
         <button class="plan-chip" id="btn-plan" type="button" title="แพ็กเกจของคุณ" aria-label="แพ็กเกจของคุณ: Free"><b>Free</b></button>
+        <button class="sbtn icon" id="btn-theme" type="button" title="โหมดจอ กลางวัน / กลางคืน / อัตโนมัติ" aria-label="โหมดจอ กลางวัน / กลางคืน / อัตโนมัติ">
+          <svg class="ic sm"><use id="theme-icon" href="#i-sun"/></svg><span class="theme-lbl" id="theme-lbl" aria-label="อัตโนมัติ" hidden>A</span>
+        </button>
         <span class="notif-wrap">
           <button class="sbtn icon" id="btn-notif" type="button" title="การแจ้งเตือน" aria-label="การแจ้งเตือน" aria-haspopup="true" aria-expanded="false" aria-controls="notif-pop">
             <svg class="ic sm"><use href="#i-bell"/></svg><span class="notif-badge" id="notif-badge" hidden>0</span>
@@ -78,12 +80,8 @@
             <div class="notif-list" id="notif-list"></div>
           </div>
         </span>
-        <button class="sbtn icon" id="btn-theme" type="button" title="โหมดจอ กลางวัน / กลางคืน / อัตโนมัติ" aria-label="โหมดจอ กลางวัน / กลางคืน / อัตโนมัติ">
-          <svg class="ic sm"><use id="theme-icon" href="#i-sun"/></svg><span class="theme-lbl" id="theme-lbl" aria-label="อัตโนมัติ" hidden>A</span>
-        </button>
-        <button class="sbtn icon" id="btn-settings" type="button" title="ตั้งค่า" aria-label="ตั้งค่า">
-          <svg class="ic sm"><use href="#i-gear"/></svg>
-        </button>
+        <!-- owner 2026-12-15: the bell sits beside the profile; profile and settings are one page, so the picture is the way in -->
+        <button class="me-btn" id="btn-me" type="button" title="โปรไฟล์และตั้งค่า" aria-label="โปรไฟล์และตั้งค่า"><span class="prof-av"><img src="/img/avatars/driver.svg?v=2" alt=""></span><span class="me-gear" aria-hidden="true"><svg class="ic"><use href="#i-gear"/></svg></span></button>
       </div>
     </header>
 
@@ -488,21 +486,6 @@
         </div>
       </section>
 
-      <!-- ============ PROFILE (phase 1: one local profile, no add) ============ -->
-      <section class="view" id="v-profiles">
-        <div class="prof">
-          <div class="prof-head"><div><h1>โปรไฟล์</h1><p class="hint">ระยะนี้ใช้ได้ 1 โปรไฟล์ ไม่ต้องมีบัญชี เก็บในเบราว์เซอร์ของรถคันนี้ · แตะโปรไฟล์เพื่อเลือกรูปและชื่อ</p></div></div>
-          <div class="prof-row">
-            <button class="prof-t on" id="prof-me" type="button"><span class="prof-av"><img src="/img/avatars/driver.svg?v=2" alt=""></span><span class="prof-n" id="prof-me-name">คนขับ</span><span class="prof-s"><span class="use-pill"><i></i>ใช้อยู่</span></span></button>
-          </div>
-          <div class="card p1-note">
-            <h3>หลายโปรไฟล์และหลายคัน มาในระยะถัดไป</h3>
-            <p class="hint">ตอนนี้ทุกคนในรถใช้โปรไฟล์เดียวกัน ถ้าอยากเริ่มใหม่ ล้างข้อมูลในเครื่องได้ที่หน้าข้อมูลส่วนตัว</p>
-            <div class="row-actions"><button class="btn" id="btn-prof-data" type="button">จัดการข้อมูลในเครื่อง</button></div>
-          </div>
-        </div>
-      </section>
-
       <!-- ============ PLAN (phase 1: Free only) ============ -->
       <section class="view" id="v-plans">
         <div class="plans">
@@ -514,15 +497,31 @@
         </div>
       </section>
 
-      <!-- ============ SETTINGS (Display · PDPA · Report · About) ============ -->
+      <!-- ============ SETTINGS (Profile · Display · PDPA · Report · About) ============ -->
       <section class="view" id="v-settings">
         <div class="settings">
           <nav class="set-nav" id="set-nav" aria-label="หมวดตั้งค่า">
+            <button class="set-link" type="button" data-pane="profile" aria-selected="false"><svg class="ic sm"><use href="#i-user"/></svg>โปรไฟล์</button>
             <button class="set-link" type="button" data-pane="display" aria-selected="true"><svg class="ic sm"><use href="#i-display"/></svg>หน้าจอและเสียง</button>
             <button class="set-link" type="button" data-pane="privacy" aria-selected="false"><svg class="ic sm"><use href="#i-shield"/></svg>ข้อมูลส่วนตัว (PDPA)</button>
             <button class="set-link" type="button" data-pane="report" aria-selected="false"><svg class="ic sm"><use href="#i-flag"/></svg>แจ้งปัญหา</button>
             <button class="set-link" type="button" data-pane="about" aria-selected="false"><svg class="ic sm"><use href="#i-info"/></svg>เกี่ยวกับ BlipPlay</button>
           </nav>
+
+          <!-- Pane 0: Profile (phase 1: one local profile, no add) · owner 2026-12-15 merged it into settings -->
+          <div class="set-pane prof-pane" id="pane-profile">
+            <div class="prof">
+            <div class="prof-head"><div><h1>โปรไฟล์</h1><p class="hint">ระยะนี้ใช้ได้ 1 โปรไฟล์ ไม่ต้องมีบัญชี เก็บในเบราว์เซอร์ของรถคันนี้ · แตะโปรไฟล์เพื่อเลือกรูปและชื่อ</p></div></div>
+            <div class="prof-row">
+              <button class="prof-t on" id="prof-me" type="button"><span class="prof-av"><img src="/img/avatars/driver.svg?v=2" alt=""></span><span class="prof-n" id="prof-me-name">คนขับ</span><span class="prof-s"><span class="use-pill"><i></i>ใช้อยู่</span></span></button>
+            </div>
+            <div class="card p1-note">
+              <h3>หลายโปรไฟล์และหลายคัน มาในระยะถัดไป</h3>
+              <p class="hint">ตอนนี้ทุกคนในรถใช้โปรไฟล์เดียวกัน ถ้าอยากเริ่มใหม่ ล้างข้อมูลในเครื่องได้ที่หน้าข้อมูลส่วนตัว</p>
+              <div class="row-actions"><button class="btn" id="btn-prof-data" type="button">จัดการข้อมูลในเครื่อง</button></div>
+            </div>
+            </div>
+          </div>
 
           <!-- Pane 1: Display & Connection -->
           <div class="set-pane active" id="pane-display">

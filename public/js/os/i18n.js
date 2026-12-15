@@ -176,7 +176,7 @@ export const EN_DICT = {
   'เกี่ยวกับ BlipPlay': 'About BlipPlay',
   'โหมดจอ': 'Display mode',
   'อัตโนมัติ: ตามโหมดมืดของรถเมื่อเบราว์เซอร์รถบอกมา ถ้าไม่บอกจะเป็นกลางวัน 06:00–18:00': "Auto follows the car's dark mode when its browser reports it, otherwise day is 06:00–18:00",
-  'โปรไฟล์ในเครื่องนี้': 'Profile on this device',
+  'โปรไฟล์และตั้งค่า': 'Profile and settings',
   'แพ็กเกจของคุณ': 'Your plan',
   'แพ็กเกจของคุณ: Free': 'Your plan: Free',
   'ระยะนี้ใช้ได้ 1 โปรไฟล์ ไม่ต้องมีบัญชี เก็บในเบราว์เซอร์ของรถคันนี้ · แตะโปรไฟล์เพื่อเลือกรูปและชื่อ': 'One profile for now, no account needed. It stays in this car\'s browser · tap the profile to pick a picture and name',

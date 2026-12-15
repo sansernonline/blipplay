@@ -89,6 +89,10 @@ html[lang="en"] .nw::before { content: ' '; }
 .me-btn::after { content: ''; position: absolute; inset: -6px; }
 .prof-av { display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 50%; overflow: hidden; flex-shrink: 0; }
 .prof-av img { width: 100%; height: 100%; display: block; }
+.me-btn.active .prof-av { box-shadow: 0 0 0 2px var(--accent); }
+/* small gear on the picture: the picture is the way into settings (owner 2026-12-15) */
+.me-gear { position: absolute; right: -4px; bottom: -4px; width: 16px; height: 16px; border-radius: 50%; background: var(--bg-raised); border: 1px solid var(--line-strong); display: flex; align-items: center; justify-content: center; color: var(--text-2); }
+.me-gear .ic { width: 11px; height: 11px; }
 .plan-chip { position: relative; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-2); cursor: pointer; }
 .plan-chip::after { content: ''; position: absolute; inset: -6px -4px; }
 .plan-chip:hover { background: var(--bg-hover); }
@@ -1101,6 +1105,8 @@ html[data-fit-h="short"] .set-pane { overflow-y: auto; }
 /* ---------- Round 2026-12-14b (owner): profile and plan pages, report page dropdown, music source ---------- */
 /* Text input that hides its value without being a password field, so Chrome does not autofill a saved login nearby */
 .field.secret { -webkit-text-security: disc; }
+.set-pane.prof-pane.active { display: block; overflow-y: auto; }
+.prof-pane .prof { padding: 0; }
 .prof { padding: 24px 32px; display: flex; flex-direction: column; gap: 24px; }
 .prof-head h1, .plans-head h1 { font-size: var(--fs-xl); font-weight: 700; }
 .prof-head p { margin-top: 8px; }

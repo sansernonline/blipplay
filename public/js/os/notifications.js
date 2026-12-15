@@ -122,7 +122,7 @@ export function createNotifications(os) {
   os.bus.on('lang:changed', paint);
 
   if (!localStorage.getItem(STORAGE_KEY)) {
-    add({ key: 'tip-lang', kind: 'tip', th: 'เปลี่ยนภาษาได้ที่หน้าตั้งค่า', en: 'Change the language in Settings', view: 'settings' });
+    add({ key: 'tip-lang', kind: 'tip', th: 'เปลี่ยนภาษาได้ที่รูปโปรไฟล์มุมขวาบน', en: 'Change the language from your picture, top right', view: 'settings' });
     add({ key: 'tip-music', kind: 'music', th: 'แอปเพลงจะเชื่อมบัญชีได้ในระยะถัดไป ตอนนี้ฟังวิทยุ FM ได้', en: 'Music apps can be linked in a later phase. FM radio works now', view: 'music' });
   }
   paint();

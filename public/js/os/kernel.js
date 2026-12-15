@@ -429,6 +429,8 @@ export function createBlipOS() {
 
   // ---------- View Router (with First-Run Consent Gate) ----------
   function openView(viewId, opts = {}) {
+    // owner 2026-12-15: the profile page now lives in settings; old links to #view=profiles still land there
+    if (viewId === 'profiles') return openView('settings', { ...opts, pane: 'profile' });
     const hasConsent = Boolean(loadConsent());
     const target = (!hasConsent && viewId !== 'consent') ? 'consent' : viewId;
 
@@ -450,7 +452,7 @@ export function createBlipOS() {
     document.querySelectorAll('.dock-item').forEach((btn) => {
       btn.setAttribute('aria-current', String(btn.dataset.app === dockApp));
     });
-    $('btn-settings')?.classList.toggle('active', target === 'settings');
+    $('btn-me')?.classList.toggle('active', target === 'settings');
 
     // Dock right zone: volume + mute slider on stage views (player/tv/music), mini-player elsewhere
     const inStage = ['player', 'tv', 'music'].includes(target);
@@ -468,14 +470,13 @@ export function createBlipOS() {
     // Phase 1 has no accounts or paid plans: the chips match the mockup and explain that instead of opening pages
     // owner 2026-12-14: both open their own page; phase 1 shows one local profile and the Free plan only
     $('btn-plan')?.addEventListener('click', () => openView('plans'));
-    $('btn-me')?.addEventListener('click', () => openView('profiles'));
+    $('btn-me')?.addEventListener('click', () => openView('settings', { pane: 'profile' }));
     $('btn-prof-data')?.addEventListener('click', () => openView('settings', { pane: 'privacy' }));
     $('prof-me')?.addEventListener('click', openProfileSheet);
     document.querySelectorAll('#avatar-grid button').forEach((btn) => btn.addEventListener('click', () => pickSheetAvatar(btn.dataset.av)));
     $('pe-save')?.addEventListener('click', saveProfileSheet);
     $('pe-cancel')?.addEventListener('click', closeProfileSheet);
     $('prof-sheet')?.addEventListener('click', (e) => { if (e.target === $('prof-sheet')) closeProfileSheet(); });
-    $('btn-settings')?.addEventListener('click', () => openView('settings', { pane: 'display' }));
     $('dock-home-brand')?.addEventListener('click', () => openView('home'));
 
     document.querySelectorAll('.dock-item').forEach((btn) => {

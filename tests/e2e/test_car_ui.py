@@ -220,8 +220,19 @@ def test_top_bar(b, base):
     # owner 2026-12-14: the profile and the Free chip open their own pages; phase 1 has one profile and one plan
     pg.click("#btn-me")
     pg.wait_for_timeout(200)
-    check("profile page: one profile, no add button", pg.is_visible("#v-profiles")
-          and pg.locator("#v-profiles .prof-t").count() == 1 and pg.locator("#v-profiles .add, #prof-add").count() == 0)
+    check("profile page: one profile, no add button", pg.is_visible("#pane-profile")
+          and pg.locator("#pane-profile .prof-t").count() == 1 and pg.locator("#pane-profile .add, #prof-add").count() == 0)
+    # owner 2026-12-15: profile is the first item of the settings menu, the bell sits right beside the picture, no separate gear
+    check("profile is the first settings item and is selected", pg.is_visible("#v-settings")
+          and pg.get_attribute("#set-nav .set-link >> nth=0", "data-pane") == "profile"
+          and pg.get_attribute("#set-nav [data-pane=profile]", "aria-selected") == "true")
+    check("bell sits right before the profile picture, no gear button", pg.evaluate(
+          "document.querySelector('#btn-me').previousElementSibling.contains(document.querySelector('#btn-notif'))")
+          and pg.locator("#btn-settings").count() == 0)
+    pg.goto(base + "#view=profiles")
+    pg.reload()
+    pg.wait_for_timeout(300)
+    check("old #view=profiles link lands on the profile pane", pg.is_visible("#pane-profile"))
     # owner 2026-12-14: tap the profile to pick a drawn picture and a name; the pick shows in the top bar after reload
     pg.click("#prof-me")
     pg.wait_for_timeout(200)
@@ -252,7 +263,7 @@ def test_top_bar(b, base):
 
 def test_report_and_music(b, base):
     pg = page(b, base + "#view=tv")
-    pg.click("#btn-settings")
+    pg.click("#btn-me")
     pg.click("[data-pane=report]")
     pg.wait_for_timeout(200)
     opts = pg.locator("#rp-page option").count()
@@ -298,7 +309,7 @@ def test_report_and_music(b, base):
     pg.click("#btn-notif")
     pg.wait_for_timeout(300)
     check("notifications: the panel lists the notices", pg.is_visible("#notif-pop") and pg.locator("#notif-list .notif-row").count() >= 2)
-    pg.locator("#notif-list .notif-row", has_text="ตั้งค่า").click()
+    pg.locator("#notif-list .notif-row", has_text="รูปโปรไฟล์").click()
     pg.wait_for_timeout(400)
     check("notifications: tapping a notice opens its page and marks all read",
           pg.evaluate("document.querySelector('.view.active').id") == "v-settings" and not pg.is_visible("#notif-badge"))
