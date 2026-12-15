@@ -9,6 +9,7 @@ import { createTheaterApp } from './apps/theater-app.js';
 import { createSettingsApp } from './apps/settings-app.js';
 import { createNotifications } from './os/notifications.js';
 import { createQueues } from './os/queue.js';
+import { enableDragScroll } from './os/drag-scroll.js';
 
 const os = createBlipOS();
 const hud = createHudController(os);
@@ -19,6 +20,7 @@ const theater = createTheaterApp(os);
 const settings = createSettingsApp(os);
 const notifications = createNotifications(os);
 const queues = createQueues(os);
+enableDragScroll();
 
 // Expose clean handle for automated Playwright verification & future Blip OS Mini-App SDK
 window.BlipOS = {
