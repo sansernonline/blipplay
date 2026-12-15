@@ -160,6 +160,19 @@ await handler({ query: { resource: 'videos', part: 'snippet', chart: 'mostPopula
 assert.equal(res.statusCode, 403);
 assert.match(res.body.error, /โควตา/);
 
+// owner 2026-12-15: real channel logos, many channel ids in one call
+{
+  const { buildChannelLogosParams, normalizeChannelLogos } = await import('../public/js/youtube-api.js');
+  const a = 'UC' + 'a'.repeat(22), b = 'UC' + 'b'.repeat(22);
+  const params = buildChannelLogosParams([a, b, a, 'bad id']);
+  assert.equal(params.get('id'), `${a},${b}`, 'dedupes and drops bad ids');
+  assert.equal(validateApiRequest({ resource: 'channels', part: 'snippet', id: `${a},${b}` }).ok, true, 'server accepts a list of channel ids');
+  assert.equal(validateApiRequest({ resource: 'channels', part: 'snippet', id: `${a},<script>` }).ok, false, 'server rejects anything else');
+  assert.deepEqual(normalizeChannelLogos({ items: [
+    { id: a, snippet: { thumbnails: { default: { url: 'https://yt3.ggpht.com/x' } } } },
+    { id: b, snippet: { thumbnails: { default: { url: 'javascript:alert(1)' } } } }
+  ] }), { [a]: 'https://yt3.ggpht.com/x' }, 'keeps https pictures only');
+}
 console.log('youtube-api: all checks passed');
 
 // Signed-in user's data

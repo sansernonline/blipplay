@@ -34,7 +34,7 @@ SCREENS = [
     ("home", "home", "home", None, True),
     ("youtube", "youtube", "youtube", None, True),
     ("player", "player", "player", None, True),
-    ("music", "music", "music", None, True),
+    ("music", "music", "music", None, True),  # owner 2026-12-15: the music page opens on the music apps tab
     ("tv", "tv", "tv", None, True),
     ("theater", "theater", "theater", None, True),
     ("privacy", "privacy", "settings", PRIVACY, True),
@@ -42,7 +42,7 @@ SCREENS = [
     # owner 2026-12-14: the mockup shows the full profiles and plans; the app is checked against the phase 1 variants
     ("profiles", "profiles-p1", "profiles", None, True),
     ("plans", "plans-p1", "plans", None, True),
-    ("music-apps", "music-apps", "music", "document.querySelector('#music-src [data-src=apps]').click()", True),
+    ("music-radio", "music-radio", "music", "document.querySelector('#music-src [data-src=radio]').click()", True),
 ]
 RECTS = "(sels) => sels.flatMap(s => [...document.querySelectorAll(s)]).map(e => e.getBoundingClientRect()).filter(r => r.width && r.height).map(r => [r.x, r.y, r.right, r.bottom])"
 

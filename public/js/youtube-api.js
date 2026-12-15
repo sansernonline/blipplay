@@ -143,6 +143,8 @@ const ALLOWED_PARAMS = {
   playlistItems: ['part', 'playlistId', 'maxResults', 'pageToken']
 };
 const SAFE_VALUE_RE = /^[A-Za-z0-9_\-@.,]{1,64}$/;
+// channels.list takes up to 50 ids in one call (1 quota unit): UC + 22 characters each
+const CHANNEL_ID_LIST_RE = /^UC[A-Za-z0-9_-]{22}(,UC[A-Za-z0-9_-]{22}){0,49}$/;
 
 /** Check a proxied request: known resource, known parameters, safe values. Used by the server. */
 export function validateApiRequest(query = {}) {
@@ -158,7 +160,9 @@ export function validateApiRequest(query = {}) {
       ? value.trim().length > 0 && value.length <= MAX_QUERY_LENGTH
       : (resource === 'videos' && key === 'id'
         ? /^[A-Za-z0-9_\-,]{1,320}$/.test(value)
-        : SAFE_VALUE_RE.test(value));
+        : (resource === 'channels' && key === 'id'
+          ? CHANNEL_ID_LIST_RE.test(value)
+          : SAFE_VALUE_RE.test(value)));
     if (!isValid) return { ok: false, error: `ค่า ${key} ไม่ถูกต้อง` };
     if (key === 'maxResults' && Number(value) > 50) return { ok: false, error: 'maxResults เกิน 50' };
     params.set(key, value);
@@ -190,6 +194,22 @@ export function buildChannelParams({ id = '', handle = '' }) {
   if (id) params.set('id', id);
   else params.set('forHandle', handle);
   return params;
+}
+
+/** Channel pictures for up to 50 channel ids in one call (owner 2026-12-15: real channel logos). */
+export function buildChannelLogosParams(ids = []) {
+  const clean = [...new Set((Array.isArray(ids) ? ids : []).filter((id) => CHANNEL_ID_RE.test(String(id))))].slice(0, 50);
+  return new URLSearchParams({ part: 'snippet', id: clean.join(',') });
+}
+
+/** channels.list -> { channelId: small picture URL } */
+export function normalizeChannelLogos(json) {
+  const out = {};
+  for (const raw of json?.items || []) {
+    const url = raw?.snippet?.thumbnails?.default?.url || raw?.snippet?.thumbnails?.medium?.url || '';
+    if (raw?.id && /^https:\/\//.test(url)) out[raw.id] = url;
+  }
+  return out;
 }
 
 export function buildUploadsParams({ playlistId, pageToken = '' }) {

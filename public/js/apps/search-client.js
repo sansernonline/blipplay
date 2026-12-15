@@ -9,6 +9,8 @@ import {
   buildVideoDetailsParams,
   buildChannelParams,
   buildUploadsParams,
+  buildChannelLogosParams,
+  normalizeChannelLogos,
   normalizeVideoList,
   normalizeChannel,
   normalizePlaylistItems,
@@ -129,6 +131,13 @@ export async function getChannel({ id = '', handle = '' }, settings) {
   const channel = normalizeChannel(await youtubeApi('channels', buildChannelParams({ id, handle }), settings));
   if (!channel) throw new SearchError('ไม่พบช่อง YouTube นี้');
   return channel;
+}
+
+/** { channelId: picture URL } for the channels of the clips on screen (1 quota unit per 50 ids). */
+export async function getChannelLogos(ids, settings) {
+  const params = buildChannelLogosParams(ids);
+  if (!params.get('id')) return {};
+  return normalizeChannelLogos(await youtubeApi('channels', params, settings));
 }
 
 export async function getChannelUploads({ playlistId, pageToken = '' }, settings) {
