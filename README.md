@@ -101,7 +101,14 @@ npm run dev
 
 ## Deploy บน HTTPS
 
-**Render (แนะนำ เพราะได้ Serverless Endpoint)**: push ขึ้น GitHub แล้วใน Render เลือก New → Blueprint ระบบจะอ่าน `render.yaml` (Node web service, `npm start`) และถามค่า `YOUTUBE_API_KEY`, `BRAVE_SEARCH_API_KEY` และ `GOOGLE_CLIENT_ID` ตอนสร้างครั้งแรก แผน Free จะหลับเมื่อไม่มีคนใช้ ครั้งแรกที่เปิดอาจรอสักครู่
+**Render (แนะนำ เพราะมี API ฝั่งเซิร์ฟเวอร์ครบ)**: ใช้ไฟล์ `render.yaml` ในโฟลเดอร์นี้ (Blueprint)
+1. merge งานเข้า `main` แล้ว push ขึ้น GitHub เพราะ Blueprint ผูกกับ branch `main` และ deploy เองทุก commit ที่เข้า `main`
+2. ใน Render Dashboard เลือก New → Blueprint แล้วเลือก repo นี้ Render จะสร้าง web service ชื่อ `blipplay` แผน Free ที่ภูมิภาค Singapore
+3. ตอนสร้าง Render จะถามค่าที่เป็นความลับ ให้พิมพ์ในหน้านั้นเอง: `YOUTUBE_API_KEY` (ต้องมี) · `BRAVE_SEARCH_API_KEY` · `GOOGLE_CLIENT_ID` · `ALERT_WEBHOOK_URL` · ค่า `B2_*` (ไม่บังคับ แต่ถ้าไม่ใส่ ข้อมูลที่บันทึกบนเซิร์ฟเวอร์จะหายทุกครั้งที่ deploy) · `ADMIN_TOKEN` Render สุ่มให้เอง ดูค่าได้ในหน้า Environment
+4. deploy เสร็จแล้วเปิด `https://<ชื่อ service>.onrender.com/api/health` ต้องได้ `"ok":true` และ `commit` ตรงกับ commit ล่าสุดของ `main`
+5. ถ้าใช้ปุ่มเชื่อม Google ให้เพิ่มโดเมน onrender.com ใน Authorized JavaScript origins ของ Client ID
+
+แผน Free หลับเมื่อไม่มีคนใช้ 15 นาที เปิดครั้งแรกหลังหลับรอราว 1 นาที ถ้าจะใช้กับลูกค้าจริงให้เปลี่ยน `plan` ใน `render.yaml` เป็นแผนจ่ายเงินหลังตั้งงบรายเดือนแล้ว
 
 **Vercel**: import repo (Framework Preset: Other, Output Directory: `public`) แล้วตั้ง `YOUTUBE_API_KEY`, `BRAVE_SEARCH_API_KEY` และ `GOOGLE_CLIENT_ID` ใน Environment Variables ไฟล์ใน `api/` จะกลายเป็น route `/api/...` เอง
 

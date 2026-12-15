@@ -93,11 +93,7 @@ html[lang="en"] .nw::before { content: ' '; }
 /* small gear on the picture: the picture is the way into settings (owner 2026-12-15) */
 .me-gear { position: absolute; right: -4px; bottom: -4px; width: 16px; height: 16px; border-radius: 50%; background: var(--bg-raised); border: 1px solid var(--line-strong); display: flex; align-items: center; justify-content: center; color: var(--text-2); }
 .me-gear .ic { width: 11px; height: 11px; }
-.plan-chip { position: relative; height: 32px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-xs); font-weight: 600; color: var(--text-2); cursor: pointer; }
-.plan-chip::after { content: ''; position: absolute; inset: -6px -4px; }
-.plan-chip:hover { background: var(--bg-hover); }
-.plan-chip b { color: var(--text-1); font-weight: 600; }
-.car-display.gate .me-btn, .car-display.gate .plan-chip { pointer-events: none; opacity: .35; }
+.car-display.gate .me-btn { pointer-events: none; opacity: .35; }
 .sbtn.active { background: var(--bg-raised); border-color: var(--line-strong); }
 /* Notifications bell and panel (owner 2026-12-15) */
 .notif-wrap { position: relative; display: inline-flex; }
@@ -1102,8 +1098,7 @@ html[data-fit-h="short"][data-fit-stack="no"] .player { overflow: visible; flex:
 html[data-fit-o="portrait"] .now-hero { grid-template-columns: 1fr; }
 html[data-fit-o="portrait"] .now-art { width: 100%; }
 html[data-fit-w="narrow"] .status-left,
-html[data-fit-w="narrow"] .status-right { gap: 8px; }
-html[data-fit-w="narrow"] #btn-plan { display: none; }
+html[data-fit-w="narrow"] .status-right .me-btn { margin-left: 8px; }
 /* Short screens: boxes that clip at 1360x826 scroll instead, so every channel and setting can still be reached */
 html[data-fit-h="short"] .ch-list,
 html[data-fit-h="short"] .set-pane { overflow-y: auto; }
@@ -1190,3 +1185,9 @@ html[data-fit-w="mid"] .prof-row { grid-template-columns: repeat(3, 1fr); }
 .qs-list .q-item { align-items: center; }
 .qs-play { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
 .qs-thumb { width: 88px; aspect-ratio: 16 / 9; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+
+/* top bar: equal visible gaps (owner 2026-12-15). Icon buttons are 44 px wide (tap target), so a 20 px icon has 12 px air each side; the profile picture and sync button get matching margins */
+.status-right{gap:0}
+.status-right .sbtn.icon{width:44px;min-width:44px}
+.status-right > .sbtn:not(.icon){padding-right:12px}
+.status-right .me-btn{margin-left:12px}

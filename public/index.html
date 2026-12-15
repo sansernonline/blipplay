@@ -80,9 +80,8 @@
             <div class="notif-list" id="notif-list"></div>
           </div>
         </span>
-        <!-- owner 2026-12-15: right to left = profile, package, bell, theme (sync mobile lives in the mockup only); profile and settings are one page, the picture is the way in -->
-        <button class="plan-chip" id="btn-plan" type="button" title="แพ็กเกจของคุณ" aria-label="แพ็กเกจของคุณ: Free"><b>Free</b></button>
-        <button class="me-btn" id="btn-me" type="button" title="โปรไฟล์และตั้งค่า" aria-label="โปรไฟล์และตั้งค่า"><span class="prof-av"><img src="/img/avatars/driver.svg?v=3" alt=""></span><span class="me-gear" aria-hidden="true"><svg class="ic"><use href="#i-gear"/></svg></span></button>
+        <!-- owner 2026-12-15: right to left = profile, bell, theme (sync mobile lives in the mockup only); the package moved into the profile page (owner 2026-12-16); profile and settings are one page, the picture is the way in -->
+        <button class="me-btn" id="btn-me" type="button" title="โปรไฟล์และตั้งค่า" aria-label="โปรไฟล์และตั้งค่า"><span class="prof-av"><img src="/img/avatars/driver.svg?v=4" alt=""></span><span class="me-gear" aria-hidden="true"><svg class="ic"><use href="#i-gear"/></svg></span></button>
       </div>
     </header>
 
@@ -515,7 +514,12 @@
             <div class="prof">
             <div class="prof-head"><div><h1>โปรไฟล์</h1><p class="hint">ระยะนี้ใช้ได้ 1 โปรไฟล์ ไม่ต้องมีบัญชี เก็บในเบราว์เซอร์ของรถคันนี้ · แตะโปรไฟล์เพื่อเลือกรูปและชื่อ</p></div></div>
             <div class="prof-row">
-              <button class="prof-t on" id="prof-me" type="button"><span class="prof-av"><img src="/img/avatars/driver.svg?v=3" alt=""></span><span class="prof-n" id="prof-me-name">คนขับ</span><span class="prof-s"><span class="use-pill"><i></i>ใช้อยู่</span></span></button>
+              <button class="prof-t on" id="prof-me" type="button"><span class="prof-av"><img src="/img/avatars/driver.svg?v=4" alt=""></span><span class="prof-n" id="prof-me-name">คนขับ</span><span class="prof-s"><span class="use-pill"><i></i>ใช้อยู่</span></span></button>
+            </div>
+            <div class="card p1-note plan-card">
+              <h3>แพ็กเกจ</h3>
+              <p class="hint">ตอนนี้ใช้ <b class="plan-now">Free</b> · แพ็กเกจแบบจ่ายเงินมาในระยะถัดไป</p>
+              <div class="row-actions"><button class="btn" id="btn-plan" type="button">ดูแพ็กเกจ</button></div>
             </div>
             <div class="card p1-note">
               <h3>หลายโปรไฟล์และหลายคัน มาในระยะถัดไป</h3>
@@ -747,12 +751,12 @@
       <div class="card pe" role="dialog" aria-labelledby="pe-h">
         <h2 id="pe-h">แก้ไขโปรไฟล์</h2>
         <div class="pe-body">
-          <img class="pe-big" id="pe-img" src="/img/avatars/driver.svg?v=3" alt="">
+          <img class="pe-big" id="pe-img" src="/img/avatars/driver.svg?v=4" alt="">
           <div class="pe-side">
             <label class="pe-l" for="pe-name">ชื่อที่แสดง</label>
             <input class="field" id="pe-name" type="text" maxlength="20" autocomplete="off" spellcheck="false" placeholder="เช่น พ่อ แม่ ลูก">
             <div class="pe-l">เลือกรูป (วาดเอง ไม่ใช่รูปคนจริง)</div>
-            <div class="pe-pics" id="avatar-grid"><button type="button" data-av="driver" title="ผู้ชายผมสั้น" aria-pressed="false"><img src="/img/avatars/driver.svg?v=3" alt="ผู้ชายผมสั้น"></button><button type="button" data-av="long" title="ผู้หญิงผมยาว" aria-pressed="false"><img src="/img/avatars/long.svg?v=2" alt="ผู้หญิงผมยาว"></button><button type="button" data-av="cap" title="เด็กใส่หมวก" aria-pressed="false"><img src="/img/avatars/cap.svg?v=2" alt="เด็กใส่หมวก"></button><button type="button" data-av="grandma" title="ยายใส่แว่น" aria-pressed="false"><img src="/img/avatars/grandma.svg?v=2" alt="ยายใส่แว่น"></button><button type="button" data-av="beard" title="ผู้ชายมีหนวด" aria-pressed="false"><img src="/img/avatars/beard.svg?v=2" alt="ผู้ชายมีหนวด"></button><button type="button" data-av="buns" title="เด็กผู้หญิงผมจุก" aria-pressed="false"><img src="/img/avatars/buns.svg?v=2" alt="เด็กผู้หญิงผมจุก"></button><button type="button" data-av="bob" title="ผู้หญิงผมบ๊อบ" aria-pressed="false"><img src="/img/avatars/bob.svg?v=2" alt="ผู้หญิงผมบ๊อบ"></button><button type="button" data-av="glasses" title="หนุ่มแว่น" aria-pressed="false"><img src="/img/avatars/glasses.svg?v=2" alt="หนุ่มแว่น"></button><button type="button" data-av="phones" title="วัยรุ่นใส่หูฟัง" aria-pressed="false"><img src="/img/avatars/phones.svg?v=2" alt="วัยรุ่นใส่หูฟัง"></button><button type="button" data-av="grandpa" title="ตามีหนวด" aria-pressed="false"><img src="/img/avatars/grandpa.svg?v=2" alt="ตามีหนวด"></button><button type="button" data-av="hijab" title="ผู้หญิงคลุมฮิญาบ" aria-pressed="false"><img src="/img/avatars/hijab.svg?v=2" alt="ผู้หญิงคลุมฮิญาบ"></button><button type="button" data-av="ponytail" title="ผู้หญิงหางม้า" aria-pressed="false"><img src="/img/avatars/ponytail.svg?v=2" alt="ผู้หญิงหางม้า"></button></div>
+            <div class="pe-pics" id="avatar-grid"><button type="button" data-av="driver" title="ผู้ชายผมสั้น" aria-pressed="false"><img src="/img/avatars/driver.svg?v=4" alt="ผู้ชายผมสั้น"></button><button type="button" data-av="long" title="ผู้หญิงผมยาว" aria-pressed="false"><img src="/img/avatars/long.svg?v=2" alt="ผู้หญิงผมยาว"></button><button type="button" data-av="cap" title="เด็กใส่หมวก" aria-pressed="false"><img src="/img/avatars/cap.svg?v=2" alt="เด็กใส่หมวก"></button><button type="button" data-av="grandma" title="ยายใส่แว่น" aria-pressed="false"><img src="/img/avatars/grandma.svg?v=2" alt="ยายใส่แว่น"></button><button type="button" data-av="beard" title="ผู้ชายมีหนวด" aria-pressed="false"><img src="/img/avatars/beard.svg?v=2" alt="ผู้ชายมีหนวด"></button><button type="button" data-av="buns" title="เด็กผู้หญิงผมจุก" aria-pressed="false"><img src="/img/avatars/buns.svg?v=2" alt="เด็กผู้หญิงผมจุก"></button><button type="button" data-av="bob" title="ผู้หญิงผมบ๊อบ" aria-pressed="false"><img src="/img/avatars/bob.svg?v=2" alt="ผู้หญิงผมบ๊อบ"></button><button type="button" data-av="glasses" title="หนุ่มแว่น" aria-pressed="false"><img src="/img/avatars/glasses.svg?v=2" alt="หนุ่มแว่น"></button><button type="button" data-av="phones" title="วัยรุ่นใส่หูฟัง" aria-pressed="false"><img src="/img/avatars/phones.svg?v=2" alt="วัยรุ่นใส่หูฟัง"></button><button type="button" data-av="grandpa" title="ตามีหนวด" aria-pressed="false"><img src="/img/avatars/grandpa.svg?v=2" alt="ตามีหนวด"></button><button type="button" data-av="hijab" title="ผู้หญิงคลุมฮิญาบ" aria-pressed="false"><img src="/img/avatars/hijab.svg?v=2" alt="ผู้หญิงคลุมฮิญาบ"></button><button type="button" data-av="ponytail" title="ผู้หญิงหางม้า" aria-pressed="false"><img src="/img/avatars/ponytail.svg?v=2" alt="ผู้หญิงหางม้า"></button></div>
           </div>
         </div>
         <div class="row-actions"><button class="btn lg ghost" id="pe-cancel" type="button">ยกเลิก</button><button class="btn lg primary" id="pe-save" type="button">บันทึก</button></div>
