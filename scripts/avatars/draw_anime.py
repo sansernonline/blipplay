@@ -87,10 +87,10 @@ def ears(p, sk, y=TY + 3):
 
 
 def face_pts(boy):
-    """girls: round chibi chin · boys: slimmer V jaw that tapers to a longer chin (owner 2026-12-15: male face slimmer)"""
+    """girls: round chibi chin · boys: slimmer cheeks and a short squared chin (owner 2026-12-15)"""
     c, h = HX, FHALF
-    if boy:
-        right = [(c + h + .4, CHEEK - 12), (c + h - 2.4, CHEEK - 1), (c + h * .6, CHIN - 8), (c + h * .26, CHIN), (c + 3, CHIN + 1.8, "c")]
+    if boy:  # slim cheeks, short squared chin (owner 2026-12-15: เหลี่ยมๆ หน่อย)
+        right = [(c + h + .4, CHEEK - 12), (c + h - 1.6, CHEEK), (c + h * .68, CHIN - 6), (c + h * .38, CHIN - .4, "c"), (c + h * .2, CHIN + .6)]
         return [(c - h, FTOP), (c + h, FTOP)] + right + mirror(right, c)
     right = [(c + h + .6, CHEEK - 10), (c + h - .4, CHEEK), (c + h * .78, CHIN - 10), (c + h * .42, CHIN - 1.5)]
     return [(c - h, FTOP), (c + h, FTOP)] + right + [(c, CHIN)] + mirror(right, c)
@@ -217,7 +217,7 @@ def bangs_shadow(p, sk, spec, spiky):
 def cap_hat(p, sk):
     """baseball cap worn a little turned: 6-panel crown that covers all the hair, eyelets,
     top button, and a curved peak that sticks out past the head on the left with a shadow under it"""
-    c, cb, ct, hw = HX, BROW - 4, TY - RY - 6, HW + 5
+    c, cb, ct, hw = HX, BROW - 4, TY - RY - 2, HW + 1.6  # owner 2026-12-15: smaller cap, still covering the hair
     crown = [(c - hw, cb, "c"), (c - hw - .6, cb - 12), (c - hw + 6, ct + 12), (c - 16, ct + 1.6), (c, ct), (c + 16, ct + 1.6), (c + hw - 6, ct + 12), (c + hw + .6, cb - 12), (c + hw, cb, "c")]
     dc = p.add(crown, RED)
     p.clipdef("capc", dc)
@@ -228,10 +228,10 @@ def cap_hat(p, sk):
     p.add([(c - 3, ct + 1, "c"), (c - 2, ct - 2.2), (c + 2, ct - 2.2), (c + 3, ct + 1, "c")], dark(RED, .3))
     # shadow of the peak on the forehead and bangs
     p.add([(c - FHALF, cb + 1, "c"), (c + FHALF, cb + 1, "c"), (c + FHALF, cb + 7), (c, cb + 10.4), (c - FHALF, cb + 7)], cel(sk, .2), clip="face")
-    peak = [(c - hw - 12, cb + 4, "c"), (c - hw + 4, cb - 3), (c, cb - 3.6), (c + hw - 6, cb - 2), (c + hw - 2, cb + 1, "c"),
-            (c + hw - 10, cb + 4.6), (c, cb + 8), (c - hw + 2, cb + 9.4), (c - hw - 10, cb + 7.4, "c")]
+    peak = [(c - hw - 6, cb + 4, "c"), (c - hw + 4, cb - 3), (c, cb - 3.6), (c + hw - 6, cb - 2), (c + hw - 2, cb + 1, "c"),
+            (c + hw - 10, cb + 4.6), (c, cb + 8), (c - hw + 2, cb + 9.4), (c - hw - 4.6, cb + 7.4, "c")]
     p.add(peak, dark(RED, .06))
-    p.add([(c - hw - 10, cb + 7.4, "c"), (c - hw - 12, cb + 4, "c"), (c - hw + 2, cb + 5.6), (c, cb + 4.6), (c + hw - 2, cb + 1, "c"),
+    p.add([(c - hw - 4.6, cb + 7.4, "c"), (c - hw - 6, cb + 4, "c"), (c - hw + 2, cb + 5.6), (c, cb + 4.6), (c + hw - 2, cb + 1, "c"),
            (c + hw - 10, cb + 4.6), (c, cb + 8), (c - hw + 2, cb + 9.4)], dark(RED, .45))
 
 
@@ -254,8 +254,8 @@ def moustache(p, c, wide=1.0):
 
 def chin_beard(p, c):
     """short beard along the jaw that fully covers the chin (owner 2026-12-15), open only around the mouth"""
-    h = FHALF  # follows the slim boy jaw from face_pts, 1-2 units outside it
-    right = [(HX + h + 1, CHEEK - 8, "c"), (HX + h - 1.4, CHEEK), (HX + h * .6 + 1.6, CHIN - 7), (HX + h * .26 + 1.4, CHIN + 1.8), (HX + 3, CHIN + 3.6)]
+    h = FHALF  # follows the boy jaw from face_pts, 1-2 units outside it
+    right = [(HX + h + 1, CHEEK - 8, "c"), (HX + h - .6, CHEEK), (HX + h * .68 + 1.6, CHIN - 5.4), (HX + h * .38 + 1.4, CHIN + 1.4, "c"), (HX + h * .2, CHIN + 2.8)]
     inner = [(HX + h - 4, CHEEK + 1), (HX + 12, MY + 1), (HX + 6, MY + 4.4), (HX, MY + 5)]
     p.add(mirror(right, HX)[::-1] + right[::-1] + inner + mirror(inner, HX)[1:], c)
 
@@ -320,7 +320,7 @@ def hijab_scarf(p, scarf):
 # ---------- people ----------
 # boy: shorter eyes + thick straight brows + squarer jaw + no pink blush (owner 2026-12-15: driver should read as a man)
 PEOPLE = {
-    "driver": dict(bg="#7BA3B8", skin="#F0C4A2", hair="#23263A", hl="#4D5577", iris="#35679A", cloth="#33415C", top="jacket", mouth="smirk", brow=0, boy=True,
+    "driver": dict(bg="#7BA3B8", skin="#F0C4A2", hair="#17171A", hl="#45454D", iris="#35679A", cloth="#33415C", top="jacket", mouth="smirk", brow=0, boy=True,
                    bangs=zig([(.92, -6), (.6, -1), (.3, 2.5), (-.02, 4), (-.34, 2), (-.62, 3), (-.9, -4)], -10), back="short"),
     "long": dict(bg="#A497C4", skin="#F8DAC6", hair="#5E3427", hl="#8E5540", iris="#A9662F", cloth="#3D8A80", top="knit", mouth="open", brow=-1,
                  bangs=[(.86, 2, "t"), (.5, -2, "n"), (.3, 2.5, "t"), (.08, -10, "n"), (-.15, 2, "t"), (-.38, -4, "n"), (-.62, 2.5, "t"), (-.86, 0, "t")], back="long", locks=True),
