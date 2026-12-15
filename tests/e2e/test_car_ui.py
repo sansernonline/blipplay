@@ -240,8 +240,9 @@ def test_top_bar(b, base):
     check("profile is the first settings item and is selected", pg.is_visible("#v-settings")
           and pg.get_attribute("#set-nav .set-link >> nth=0", "data-pane") == "profile"
           and pg.get_attribute("#set-nav [data-pane=profile]", "aria-selected") == "true")
-    check("bell sits right before the profile picture, no gear button", pg.evaluate(
-          "document.querySelector('#btn-me').previousElementSibling.contains(document.querySelector('#btn-notif'))")
+    check("top bar right to left: picture, package, bell, theme; no gear button", pg.evaluate(
+          "[...document.querySelector('#btn-me').parentElement.children].filter(e => e.tagName !== 'SPAN' || e.querySelector('#btn-notif'))"
+          ".map(e => e.id || e.querySelector('button').id).join(',')") == "btn-theme,btn-notif,btn-plan,btn-me"
           and pg.locator("#btn-settings").count() == 0)
     pg.goto(base + "#view=profiles")
     pg.reload()
