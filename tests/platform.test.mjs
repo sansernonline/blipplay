@@ -82,6 +82,7 @@ try {
     assert.equal(res.status, 200);
     assert.equal(json.ok, true);
     assert.equal(json.name, 'BlipPlay');
+    assert.match(json.version, /^\d+\.\d+\.\d+/, 'health reports the package.json version');
     assert.ok(res.headers.get('x-request-id'));
   }
 
