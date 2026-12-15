@@ -259,8 +259,8 @@ def test_top_bar(b, base):
     pg.wait_for_timeout(200)
     pg.reload()
     pg.wait_for_timeout(900)
-    check("picked picture and name stay after reload", pg.get_attribute("#btn-me img", "src") == "/img/avatars/beard.svg?v=3"
-          and pg.get_attribute("#prof-me img", "src") == "/img/avatars/beard.svg?v=3" and pg.inner_text("#prof-me-name") == "แม่")
+    check("picked picture and name stay after reload", pg.get_attribute("#btn-me img", "src") == "/img/avatars/beard.svg?v=4"
+          and pg.get_attribute("#prof-me img", "src") == "/img/avatars/beard.svg?v=4" and pg.inner_text("#prof-me-name") == "แม่")
     pg.click("#btn-me")
     pg.wait_for_timeout(200)
     pg.click("#prof-me")

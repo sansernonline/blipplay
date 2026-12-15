@@ -398,7 +398,7 @@ export function createBlipOS() {
     return n || t('คนขับ');
   };
   // bump when the drawings in public/img/avatars change: static files are cached for an hour (server.js)
-  const avatarSrc = (key) => `/img/avatars/${key}.svg?v=3`;
+  const avatarSrc = (key) => `/img/avatars/${key}.svg?v=4`;
   function paintAvatar() {
     const key = avatarKeys().includes(state.settings.avatar) ? state.settings.avatar : 'driver';
     document.querySelectorAll('#btn-me img, #prof-me img').forEach((img) => { img.src = avatarSrc(key); });
