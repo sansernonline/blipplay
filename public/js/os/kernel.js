@@ -391,9 +391,11 @@ export function createBlipOS() {
     const n = typeof state.settings.profileName === 'string' ? state.settings.profileName.trim().slice(0, 20) : '';
     return n || t('คนขับ');
   };
+  // bump when the drawings in public/img/avatars change: static files are cached for an hour (server.js)
+  const avatarSrc = (key) => `/img/avatars/${key}.svg?v=2`;
   function paintAvatar() {
     const key = avatarKeys().includes(state.settings.avatar) ? state.settings.avatar : 'driver';
-    document.querySelectorAll('#btn-me img, #prof-me img').forEach((img) => { img.src = `/img/avatars/${key}.svg`; });
+    document.querySelectorAll('#btn-me img, #prof-me img').forEach((img) => { img.src = avatarSrc(key); });
     if ($('prof-me-name')) $('prof-me-name').textContent = profileName();
     $('btn-me')?.setAttribute('title', profileName());
   }
@@ -405,7 +407,7 @@ export function createBlipOS() {
     $('prof-sheet').classList.add('open');
   }
   function pickSheetAvatar(key) {
-    $('pe-img').src = `/img/avatars/${key}.svg`;
+    $('pe-img').src = avatarSrc(key);
     $('pe-img').dataset.av = key;
     document.querySelectorAll('#avatar-grid button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.av === key)));
   }
