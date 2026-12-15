@@ -1197,3 +1197,9 @@ html[data-fit-w="mid"] .prof-row { grid-template-columns: repeat(3, 1fr); }
 html { touch-action: manipulation; }
 img { -webkit-user-drag: none; }
 .drag-scrolling { scroll-snap-type: none !important; scroll-behavior: auto !important; cursor: grabbing; }
+
+/* YouTube account link (owner 2026-12-16) */
+button.acct { cursor: pointer; font-family: inherit; }
+button.acct:hover { background: var(--bg-hover); }
+.acct.linked { color: var(--text-1); }
+.yt-grid .yt-msg { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 24px; color: var(--text-2); font-size: var(--fs-sm); }

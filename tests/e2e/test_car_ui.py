@@ -4,6 +4,7 @@ Run from blipplay/:  python tests/e2e/test_car_ui.py      (needs: pip install pl
 Starts its own server on a free port with a temporary DATA_DIR and no YouTube key, so it uses the starter data.
 Mockup checks are skipped when ../mockup/BlipPlay-mockup.html is not next to the code folder.
 """
+import json
 import os
 import pathlib
 import shutil
@@ -38,9 +39,10 @@ def free_port():
         return s.getsockname()[1]
 
 
-def start_server():
+def start_server(extra_env=None):
     port, data = free_port(), tempfile.mkdtemp(prefix="blipplay-e2e-")
-    env = {**os.environ, "PORT": str(port), "DATA_DIR": data, "LOG_SILENT": "1", "YOUTUBE_API_KEY": "", "BRAVE_SEARCH_API_KEY": ""}
+    env = {**os.environ, "PORT": str(port), "DATA_DIR": data, "LOG_SILENT": "1", "YOUTUBE_API_KEY": "", "BRAVE_SEARCH_API_KEY": "",
+           "GOOGLE_CLIENT_ID": "", **(extra_env or {})}
     proc = subprocess.Popen(["node", "server.js"], cwd=CODE, env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     base = f"http://127.0.0.1:{port}/"
     for _ in range(50):
@@ -270,6 +272,8 @@ def test_top_bar(b, base):
     check("cancel closes the sheet without changes", not pg.is_visible("#prof-sheet") and pg.inner_text("#prof-me-name") == "แม่")
     check("profile page shows the package card with Free", pg.is_visible("#pane-profile .plan-card")
           and pg.inner_text("#pane-profile .plan-now") == "Free")
+    check("YouTube account card shows, linking off while the server has no Google Client ID",
+          pg.is_visible("#pane-profile .yt-link-card") and pg.is_disabled("#btn-yt-link"))
     pg.click("#btn-plan")
     pg.wait_for_timeout(200)
     check("plan page: Free is the only plan", pg.is_visible("#v-plans") and pg.locator("#v-plans .pl").count() == 1
@@ -502,6 +506,51 @@ def test_scoped_search(b, base):
     pg.close()
 
 
+GIS_MOCK = ("window.google={accounts:{oauth2:{initTokenClient:(o)=>({requestAccessToken:()=>setTimeout(()=>"
+            "o.callback({access_token:'tok123',expires_in:3600}),50)}),revoke:(t,cb)=>{window.__revoked=t;cb&&cb()}}}};")
+LIKED_MOCK = {"items": [{"id": f"likedvid{i:03d}", "snippet": {"title": f"Liked clip {i}", "channelTitle": "My Channel", "channelId": "UC1",
+              "publishedAt": "2026-12-01T00:00:00Z", "thumbnails": {"medium": {"url": ""}}},
+              "contentDetails": {"duration": "PT4M2S"}, "status": {"embeddable": True, "privacyStatus": "public"}} for i in range(5)]}
+CHANNEL_MOCK = {"items": [{"snippet": {"title": "Somchai Drives", "thumbnails": {"default": {"url": ""}}}}]}
+
+
+def test_youtube_link(b, _base):
+    """Link flow with Google's sign-in window and API mocked (owner 2026-12-16)."""
+    proc, base, data = start_server({"GOOGLE_CLIENT_ID": "e2e-client.apps.googleusercontent.com"})
+    try:
+        pg = b.new_page(viewport=VIEW)
+        pg.add_init_script(FRESH % CONSENT)
+        auth = []
+        pg.route("https://accounts.google.com/gsi/client", lambda r: r.fulfill(body=GIS_MOCK, content_type="text/javascript"))
+
+        def api(route):
+            auth.append(route.request.headers.get("authorization", ""))
+            body = CHANNEL_MOCK if "mine=true" in route.request.url else LIKED_MOCK
+            route.fulfill(body=json.dumps(body), content_type="application/json")
+        pg.route("https://www.googleapis.com/youtube/v3/**", api)
+        pg.goto(base + "#view=profiles")
+        pg.wait_for_timeout(1200)
+        pg.click("#btn-yt-link")
+        pg.wait_for_timeout(1200)
+        check("linking sends the Google token and shows the channel name",
+              "Bearer tok123" in auth and pg.inner_text("#btn-yt-link") == "ยกเลิกการเชื่อม" and "Somchai Drives" in pg.inner_text("#yt-link-hint"))
+        pg.goto(base + "?reload=1#view=youtube")
+        pg.wait_for_timeout(1200)
+        pg.click('#yt-tabs [data-yttab="liked"]')
+        pg.wait_for_timeout(1200)
+        check("liked tab lists the account's liked clips after a page reload", pg.locator("#yt-grid").inner_text().count("Liked clip") == 5)
+        pg.goto(base + "?reload=2#view=profiles")
+        pg.wait_for_timeout(1200)
+        pg.click("#btn-yt-link")
+        pg.wait_for_timeout(300)
+        check("unlink revokes the token and forgets the account",
+              pg.evaluate("window.__revoked") == "tok123" and pg.evaluate("localStorage.getItem('blipplay.ytAccount')") is None)
+        pg.close()
+    finally:
+        proc.kill()
+        shutil.rmtree(data, ignore_errors=True)
+
+
 def main():
     proc, base, data = start_server()
     try:
@@ -509,7 +558,7 @@ def main():
             b = p.chromium.launch(channel="chrome")
             for t in (test_consent_gate, test_logos_and_covers, test_no_scroll, test_player_controls,
                       test_clear_data, test_english, test_mockup_parity, test_tap_hides_controls, test_top_bar, test_report_and_music,
-                      test_background_and_queue, test_scoped_search, test_responsive, test_polish):
+                      test_background_and_queue, test_scoped_search, test_responsive, test_polish, test_youtube_link):
                 t(b, base)
             b.close()
     finally:

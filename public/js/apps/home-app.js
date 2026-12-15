@@ -5,6 +5,7 @@ import { formatRelativeDate, formatViewCount } from '../youtube-api.js';
 import { PHASE1_MUSIC_TRACKS, PHASE1_TV_CHANNELS, STARTER_VIDEOS, makeThumbFallback } from './phase1-data.js';
 import { $, showToast } from '../os/ui.js';
 import { badgeHtml } from './logos.js';
+import { createYoutubeLink } from './youtube-link.js';
 
 export function createHomeApp(os) {
   let currentScope = 'all';
@@ -416,9 +417,43 @@ export function createHomeApp(os) {
   });
 
   // ==================== 3. YOUTUBE BROWSE (#v-youtube) ====================
+  const ytLink = createYoutubeLink(os, {
+    onLikedChanged: () => { if (os.state.activeView === 'youtube') renderYouTubeBrowse(); }
+  });
+
+  function renderLikedState(grid) {
+    const { videos, error, isLoading } = ytLink.getLiked();
+    if (videos?.length) return videos;
+    grid.innerHTML = '';
+    const box = document.createElement('div');
+    box.className = 'yt-msg';
+    if (error === 'needs-link') {
+      box.innerHTML = `<p>${os.t('ต้องยืนยันกับ Google อีกครั้ง เพราะสิทธิ์อยู่ได้ราว 1 ชั่วโมง หรือแอปถูกเปิดใหม่ แตะปุ่มด้านล่างเพื่อเชื่อมต่อ', 'Google access needs a refresh: it lasts about an hour, or the app was reopened. Tap below to reconnect.')}</p><button class="btn" type="button">${os.t('เชื่อมต่ออีกครั้ง', 'Reconnect')}</button>`;
+      box.querySelector('button').onclick = () => ytLink.relink();
+    } else if (error) {
+      box.textContent = error;
+    } else if (isLoading || !videos) {
+      box.textContent = os.t('กำลังโหลดคลิปที่ถูกใจ...', 'Loading liked videos...');
+      setTimeout(() => ytLink.loadLiked(), 0); // after this box is on screen, since loading repaints the grid
+    } else {
+      box.textContent = os.t('ยังไม่มีคลิปที่กดถูกใจในบัญชีนี้', 'No liked videos in this account yet');
+    }
+    grid.appendChild(box);
+    return null;
+  }
+
   function renderYouTubeBrowse() {
     const grid = $('yt-grid');
     if (!grid) return;
+    if (ytBrowseTab === 'liked') {
+      const likedVideos = renderLikedState(grid);
+      if (!likedVideos) return;
+      grid.innerHTML = '';
+      const shownLiked = likedVideos.slice(0, SUGGESTION_COUNT);
+      for (const v of shownLiked) grid.appendChild(buildVideoCard(v, { showQueueBtn: false }));
+      loadChannelLogos(shownLiked);
+      return;
+    }
 
     // owner 2026-12-15: 20 suggestions for this person: what they watched and queued first, then popular clips
     const recent = Array.isArray(os.state.settings.recentVideos) ? os.state.settings.recentVideos : [];

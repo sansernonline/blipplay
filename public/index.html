@@ -115,6 +115,7 @@
                 <ul>
                   <li>เก็บปักหมุด คิว ภาษา และธีมไว้ในเบราว์เซอร์เครื่องนี้ ไม่เก็บรหัสผ่าน</li>
                   <li>ไม่ขายข้อมูล และไม่ส่งข้อมูลส่วนตัวให้ผู้ลงโฆษณา</li>
+                  <li>ถ้าเชื่อมบัญชี YouTube แอปขอสิทธิ์อ่านอย่างเดียว เก็บสิทธิ์นั้นในแท็บนี้ไม่เกินราว 1 ชั่วโมง และจำแค่ชื่อกับรูปช่อง ไม่ส่งเข้าเซิร์ฟเวอร์ของเรา</li>
                   <li>ส่งบันทึกข้อผิดพลาดแบบไม่ระบุตัวตนเพื่อแก้บั๊ก ดาวน์โหลดหรือลบข้อมูลในเครื่องได้เองในตั้งค่า</li>
                 </ul>
               </div>
@@ -272,8 +273,9 @@
             <button class="seg-tab" role="tab" aria-selected="false" data-yttab="popular">ยอดนิยม</button>
             <button class="seg-tab" role="tab" aria-selected="false" data-yttab="pinned">ช่องที่ปักหมุด</button>
             <button class="seg-tab" role="tab" aria-selected="false" data-yttab="queue">ดูภายหลัง</button>
+            <button class="seg-tab" role="tab" aria-selected="false" data-yttab="liked" hidden>ถูกใจ</button>
           </div>
-          <span class="acct" id="yt-acct" title="แอปนี้ไม่มีการเข้าสู่ระบบ YouTube จึงมองไม่เห็นบัญชีที่คุณใช้ในเบราว์เซอร์ (คลิปที่ค้นและเล่นเป็นแบบสาธารณะ)"><svg class="ic sm"><use href="#i-user"/></svg><span>ไม่ผูกบัญชี YouTube · ดูแบบสาธารณะ</span></span>
+          <button class="acct" id="yt-acct" type="button" title="เชื่อมหรือยกเลิกบัญชี YouTube ได้ที่หน้าโปรไฟล์"><svg class="ic sm"><use href="#i-user"/></svg><span>ไม่ผูกบัญชี YouTube · ดูแบบสาธารณะ</span></button>
           <label class="head-search">
             <svg class="ic sm" style="color:var(--text-3)"><use href="#i-search"/></svg>
             <input id="yt-head-search" type="text" placeholder="ค้นหาใน YouTube" autocomplete="off">
@@ -515,6 +517,11 @@
             <div class="prof-head"><div><h1>โปรไฟล์</h1><p class="hint">ระยะนี้ใช้ได้ 1 โปรไฟล์ ไม่ต้องมีบัญชี เก็บในเบราว์เซอร์ของรถคันนี้ · แตะโปรไฟล์เพื่อเลือกรูปและชื่อ</p></div></div>
             <div class="prof-row">
               <button class="prof-t on" id="prof-me" type="button"><span class="prof-av"><img src="/img/avatars/driver.svg?v=4" alt=""></span><span class="prof-n" id="prof-me-name">คนขับ</span><span class="prof-s"><span class="use-pill"><i></i>ใช้อยู่</span></span></button>
+            </div>
+            <div class="card p1-note yt-link-card">
+              <h3>บัญชี YouTube</h3>
+              <p class="hint" id="yt-link-hint">เชื่อมบัญชีเพื่อดูคลิปที่คุณกดถูกใจบนจอรถ BlipPlay ขอสิทธิ์อ่านอย่างเดียว ไม่โพสต์หรือกดอะไรแทนคุณ</p>
+              <div class="row-actions"><button class="btn" id="btn-yt-link" type="button">เชื่อมบัญชี YouTube</button></div>
             </div>
             <div class="card p1-note plan-card">
               <h3>แพ็กเกจ</h3>
