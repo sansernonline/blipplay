@@ -8,6 +8,7 @@ import { createTvApp } from './apps/tv-app.js';
 import { createTheaterApp } from './apps/theater-app.js';
 import { createSettingsApp } from './apps/settings-app.js';
 import { createNotifications } from './os/notifications.js';
+import { createQueues } from './os/queue.js';
 
 const os = createBlipOS();
 const hud = createHudController(os);
@@ -17,6 +18,7 @@ const tv = createTvApp(os);
 const theater = createTheaterApp(os);
 const settings = createSettingsApp(os);
 const notifications = createNotifications(os);
+const queues = createQueues(os);
 
 // Expose clean handle for automated Playwright verification & future Blip OS Mini-App SDK
 window.BlipOS = {
@@ -27,7 +29,8 @@ window.BlipOS = {
   tv,
   theater,
   settings,
-  notifications
+  notifications,
+  queues
 };
 
 os.boot();

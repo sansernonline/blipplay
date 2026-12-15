@@ -342,6 +342,56 @@ def test_responsive(b, base):
             pg.close()
 
 
+def silent_wav(seconds=120, rate=8000):
+    """A silent 8-bit mono WAV, so the radio test needs no network."""
+    data = b"\x80" * (seconds * rate)
+    head = (b"RIFF" + (36 + len(data)).to_bytes(4, "little") + b"WAVEfmt " + (16).to_bytes(4, "little")
+            + (1).to_bytes(2, "little") + (1).to_bytes(2, "little") + rate.to_bytes(4, "little") + rate.to_bytes(4, "little")
+            + (1).to_bytes(2, "little") + (8).to_bytes(2, "little") + b"data" + len(data).to_bytes(4, "little"))
+    return head + data
+
+
+# owner 2026-12-15: what plays keeps playing on every page, queues are per app, volume only on the video player
+def test_background_and_queue(b, base):
+    pg = page(b, base)
+    pg.route("**/ice1.somafm.com/**", lambda r: r.fulfill(status=200, content_type="audio/wav", body=silent_wav()))
+    pg.click(".dock-item[data-app=music]")
+    pg.click("#music-src [data-src=radio]")
+    pg.click("#music-chips [data-mcat=radio]")
+    pg.locator("#tracks .trk").first.click()
+    pg.wait_for_timeout(1500)
+    name = pg.inner_text("#tracks .trk.on .trk-t")
+    check("background: the radio is playing", pg.evaluate("!document.getElementById('bg-audio').paused"))
+    for label, go in (("home", lambda: pg.click(".dock-item[data-app=home]")), ("settings", lambda: pg.click("#btn-settings")),
+                      ("search", lambda: pg.evaluate("BlipOS.bus.emit('search:open', { query: 'x', scope: 'music' })"))):
+        go()
+        pg.wait_for_timeout(500)
+        check(f"background: radio keeps playing on {label} and the mini player names it",
+              pg.evaluate("!document.getElementById('bg-audio').paused") and pg.is_visible("#dock-mini") and pg.inner_text("#mini-t") == name,
+              f"mini '{pg.inner_text('#mini-t')}' vs '{name}'")
+    check("volume: hidden on settings, the mini player is there", not pg.is_visible("#dock-vol") and pg.is_visible("#dock-mini"))
+    pg.click(".dock-item[data-app=home]")
+    check("volume: hidden on home", not pg.is_visible("#dock-vol"))
+    pg.click(".dock-item[data-app=music]")
+    check("volume: hidden on music, the mini player is there", not pg.is_visible("#dock-vol") and pg.is_visible("#dock-mini"))
+    pg.evaluate("""() => { BlipOS.bus.emit('queue:add', { app: 'youtube', item: { id: 'yt1', title: 'Clip A', sub: 'Chan' } });
+      BlipOS.bus.emit('queue:add', { app: 'music', item: { id: 'm1', title: 'Song B', url: 'https://example.com/b.mp3' } });
+      BlipOS.bus.emit('queue:add', { app: 'nope', item: { id: 'x', title: 'Bad' } }); }""")
+    pg.click("[data-queue-app=music]")
+    music_rows = pg.locator("#qs-list .q-title").all_inner_texts()
+    pg.click("#qs-close")
+    pg.click(".dock-item[data-app=youtube]")
+    pg.click("[data-queue-app=youtube]")
+    yt_rows = pg.locator("#qs-list .q-title").all_inner_texts()
+    pg.click("#qs-close")
+    check("queue: music and YouTube keep separate lists, unknown apps are ignored", music_rows == ["Song B"] and yt_rows == ["Clip A"], f"{music_rows} {yt_rows}")
+    check("queue: each app has its list icon button", all(pg.locator(f"[data-queue-app={a}]").count() == 1 for a in ("youtube", "music", "tv")))
+    pg.evaluate("BlipOS.openView('player')")
+    pg.wait_for_timeout(300)
+    check("volume: visible on the video player and the mini player gives way", pg.is_visible("#dock-vol") and not pg.is_visible("#dock-mini"))
+    pg.close()
+
+
 def main():
     proc, base, data = start_server()
     try:
@@ -349,7 +399,7 @@ def main():
             b = p.chromium.launch(channel="chrome")
             for t in (test_consent_gate, test_logos_and_covers, test_no_scroll, test_player_controls,
                       test_clear_data, test_english, test_mockup_parity, test_tap_hides_controls, test_top_bar, test_report_and_music,
-                      test_responsive):
+                      test_background_and_queue, test_responsive):
                 t(b, base)
             b.close()
     finally:

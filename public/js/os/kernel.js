@@ -58,6 +58,7 @@ export function createBlipOS() {
     musicPlaying: false,
     // Active media source for dock volume / mini-player
     activeMediaSource: 'music', // 'player' | 'tv' | 'music'
+    mediaPlaying: { player: false, tv: false }, // reported by the video and TV pages through 'media:state'
     activeEngineRef: null // optional { setVolume, setMuted, pause }
   };
 
@@ -228,8 +229,13 @@ export function createBlipOS() {
       img.className = 'ph'; img.alt = ''; img.src = src;
       $('mini-art')?.replaceChildren(img);
       if ($('mini-t')) $('mini-t').textContent = name || '';
-      if ($('mini-s')) $('mini-s').textContent = source === 'player' ? t('YouTube · หยุดไว้ แตะเพื่อดูต่อ') : t('ทีวีสด · แตะเพื่อดูต่อ');
-      $('mini-play-ic')?.setAttribute('href', '#i-play');
+      const isOn = state.mediaPlaying[source];
+      if ($('mini-s')) {
+        $('mini-s').textContent = source === 'player'
+          ? (isOn ? t('YouTube · เล่นอยู่เบื้องหลัง', 'YouTube · Playing in background') : t('YouTube · หยุดไว้ แตะเพื่อดูต่อ'))
+          : (isOn ? t('ทีวีสด · เล่นอยู่เบื้องหลัง', 'Live TV · Playing in background') : t('ทีวีสด · แตะเพื่อดูต่อ'));
+      }
+      $('mini-play-ic')?.setAttribute('href', isOn ? '#i-pause' : '#i-play');
       return;
     }
     const trk = currentTrack();
@@ -452,13 +458,12 @@ export function createBlipOS() {
     });
     $('btn-settings')?.classList.toggle('active', target === 'settings');
 
-    // Dock right zone: volume + mute slider on stage views (player/tv/music), mini-player elsewhere
-    const inStage = ['player', 'tv', 'music'].includes(target);
-    const hideDockRight = target === 'consent';
-    if ($('dock-mini')) $('dock-mini').style.display = (inStage || hideDockRight) ? 'none' : 'flex';
-    if ($('dock-vol')) $('dock-vol').style.display = inStage ? 'flex' : 'none';
+    // owner 2026-12-15: the volume slider is only on the video player page; every other page shows the mini player
+    const inPlayer = target === 'player';
+    if ($('dock-mini')) $('dock-mini').style.display = (inPlayer || target === 'consent') ? 'none' : 'flex';
+    if ($('dock-vol')) $('dock-vol').style.display = inPlayer ? 'flex' : 'none';
 
-    if (inStage) keepScreenAwake();
+    if (['player', 'tv', 'music'].includes(target)) keepScreenAwake();
     bus.emit('view:changed', { view: target, opts });
   }
 
@@ -497,7 +502,11 @@ export function createBlipOS() {
     $('mini-play-btn')?.addEventListener('click', (e) => {
       e.stopPropagation();
       if (miniSource() === 'music') toggleMusicPlay();
-      else openMiniSource(); // a paused video or TV channel resumes on its own page
+      else bus.emit('media:toggle', miniSource());
+    });
+    bus.on('media:state', ({ source, playing }) => {
+      state.mediaPlaying[source] = playing;
+      paintMiniPlayer();
     });
     bus.on('hero:changed', paintMiniPlayer);
     bus.on('tv:playing', paintMiniPlayer);

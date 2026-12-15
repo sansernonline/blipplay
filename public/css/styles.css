@@ -1163,3 +1163,13 @@ select.field option { background: var(--bg-surface); color: var(--text-1); }
 .m-app .s { display: block; font-size: var(--fs-xs); color: var(--text-3); }
 html[data-fit-w="narrow"] .m-apps, html[data-fit-w="narrow"] .prof-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 html[data-fit-w="mid"] .prof-row { grid-template-columns: repeat(3, 1fr); }
+
+/* ===== Per-app queue button + sheet (owner 2026-12-15) ===== */
+.q-btn { width: 48px; height: 48px; flex: none; }
+.qs { width: 640px; max-width: calc(100vw - 32px); max-height: calc(100% - 48px); padding: 24px; display: flex; flex-direction: column; gap: 16px; }
+.qs-head { display: flex; align-items: center; gap: 12px; }
+.qs-head h2 { flex: 1; font-size: var(--fs-lg); font-weight: 600; }
+.qs-list { overflow-y: auto; min-height: 0; }
+.qs-list .q-item { align-items: center; }
+.qs-play { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
+.qs-thumb { width: 88px; aspect-ratio: 16 / 9; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
