@@ -1,0 +1,27 @@
+/* Scrollbars (theme colours from tokens.css) and soft motion for the whole app.
+   Motion uses only opacity and the `translate` property, so layout, video and iframes are not touched. */
+
+html { scrollbar-color: var(--scroll-thumb) var(--scroll-track); }
+.view, .view * { overscroll-behavior: contain; }
+
+/* Older Chromium without scrollbar-color: 12px round thumb a finger can grab */
+@supports not (scrollbar-color: auto) {
+  ::-webkit-scrollbar { width: 12px; height: 12px; background: var(--scroll-track); }
+  ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 999px; border: 3px solid transparent; background-clip: content-box; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); background-clip: content-box; }
+}
+
+/* Page change: the view kernel marks active fades in and slides up a little */
+.view.active { animation: view-in 220ms ease-out; }
+@keyframes view-in { from { opacity: 0; translate: 0 8px; } }
+
+/* Popovers and menus open softly */
+.notif-pop:not([hidden]), .speed-menu:not([hidden]) { animation: pop-in 160ms ease-out; }
+@keyframes pop-in { from { opacity: 0; translate: 0 -6px; } }
+
+/* Buttons: smooth hover and a small press */
+:where(button, [role="button"], .pin, .q-item, .vid) {
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease, scale 120ms ease, filter 150ms ease;
+}
+:where(button, [role="button"], .pin, .q-item, .vid):active:not(:disabled, .btn) { scale: 0.97; }
+.pin-x:active, .q-del:active { scale: 0.9; }

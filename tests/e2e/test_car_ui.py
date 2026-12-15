@@ -342,6 +342,28 @@ def test_responsive(b, base):
             pg.close()
 
 
+def test_polish(b, base):
+    for theme in ("dark", "light"):
+        pg = page(b, base + "#view=home")
+        pg.evaluate(f"document.documentElement.setAttribute('data-theme', '{theme}')")
+        color = pg.evaluate("getComputedStyle(document.querySelector('.view.active')).scrollbarColor")
+        check(f"{theme}: scrollbar-color is set by the theme", color != "auto" and "rgb" in color, color)
+        pg.close()
+    pg = page(b, base + "#view=home")
+    anim = pg.evaluate("getComputedStyle(document.querySelector('.view.active')).animationName")
+    check(".view.active has an animation", anim not in ("", "none"), anim)
+    pin = pg.locator(".pin").first
+    box = pin.bounding_box()
+    pg.mouse.move(box["x"] + box["width"] / 2, box["y"] + box["height"] / 2)
+    pg.mouse.down()
+    pg.wait_for_timeout(900)
+    bg = pg.evaluate("getComputedStyle(document.querySelector('.editing .pin-x i')).backgroundColor")
+    check("edit mode: the x button is red", bg.startswith("rgb(") and int(bg[4:].split(",")[0]) > 200 and int(bg.split(",")[1]) < 80, bg)
+    pg.screenshot(path=os.environ.get("POLISH_SHOT", "polish-edit-mode.png"))
+    pg.mouse.up()
+    pg.close()
+
+
 def main():
     proc, base, data = start_server()
     try:
@@ -349,7 +371,7 @@ def main():
             b = p.chromium.launch(channel="chrome")
             for t in (test_consent_gate, test_logos_and_covers, test_no_scroll, test_player_controls,
                       test_clear_data, test_english, test_mockup_parity, test_tap_hides_controls, test_top_bar, test_report_and_music,
-                      test_responsive):
+                      test_responsive, test_polish):
                 t(b, base)
             b.close()
     finally:
