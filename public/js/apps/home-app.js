@@ -220,10 +220,12 @@ export function createHomeApp(os) {
     qBtn.className = 'q-add';
     qBtn.type = 'button';
     qBtn.title = os.t('ต่อคิว', 'Add to queue');
-    qBtn.innerHTML = `<svg class="ic sm"><use href="#i-list"/></svg><span>${os.t('ต่อคิว', 'Add to queue')}</span>`;
+    qBtn.innerHTML = `<svg class="ic sm"><use href="#i-list"/></svg><span>${os.t('+ คิว', '+ Queue')}</span>`;
     qBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      os.enqueueVideo(v);
+      const url = v.url || `https://www.youtube.com/watch?v=${v.id}`;
+      os.bus.emit('queue:add', { app: 'youtube', item: { id: v.id, title: v.title, thumb: v.thumb, sub: v.channelTitle || 'YouTube', url } });
+      showToast(os.t('เพิ่มเข้าคิวแล้ว', 'Added to queue'));
     });
     wrap.appendChild(qBtn);
     return wrap;
@@ -350,9 +352,12 @@ export function createHomeApp(os) {
     renderSearchResults({ videos: ytResults, radio: radioResults, tv: tvResults, banner });
 
     // Query live /api/radio & /api/youtube in parallel
+    // Each app's page searches only its own source; home ('all') asks every source
+    const wantsRadio = currentScope === 'all' || currentScope === 'music';
+    const wantsYt = currentScope === 'all' || currentScope === 'yt';
     const [radioRes, ytRes] = await Promise.allSettled([
-      searchRadio(currentQuery),
-      currentQuery ? searchYouTube({ q: currentQuery, type: 'video' }, os.state.settings) : Promise.resolve(null)
+      wantsRadio ? searchRadio(currentQuery) : Promise.resolve(null),
+      currentQuery && wantsYt ? searchYouTube({ q: currentQuery, type: 'video' }, os.state.settings) : Promise.resolve(null)
     ]);
 
     if (radioRes.status === 'fulfilled' && Array.isArray(radioRes.value?.stations) && radioRes.value.stations.length) {
@@ -387,7 +392,10 @@ export function createHomeApp(os) {
     if (e.key === 'Enter') executeSearch(e.currentTarget.value);
   });
   document.querySelectorAll('#scope-tabs .seg-tab').forEach((tab) => {
-    tab.addEventListener('click', () => setSearchScope(tab.dataset.scope));
+    tab.addEventListener('click', () => {
+      setSearchScope(tab.dataset.scope);
+      executeSearch(currentQuery); // the other sources were skipped while the scope was narrower
+    });
   });
   document.querySelectorAll('[data-more]').forEach((btn) => {
     btn.addEventListener('click', () => setSearchScope(btn.dataset.more));
