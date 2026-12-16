@@ -1200,8 +1200,12 @@ img { -webkit-user-drag: none; }
 
 /* YouTube account link (owner 2026-12-16) */
 button.acct { cursor: pointer; font-family: inherit; }
-button.acct:hover { background: var(--bg-hover); }
-.acct.linked { color: var(--text-1); }
+/* YouTube account chip is red (owner 2026-12-16): red outline when not linked, solid red once linked */
+#yt-acct { border-color: var(--brand-red); color: #FF6B6B; background: color-mix(in srgb, var(--brand-red) 10%, transparent); }
+#yt-acct:hover { background: color-mix(in srgb, var(--brand-red) 18%, transparent); }
+#yt-acct.linked { background: var(--brand-red); color: #FFF; }
+#yt-acct.linked:hover { background: #C81E1E; }
+[data-theme="light"] #yt-acct:not(.linked) { color: #B91C1C; }
 .yt-grid .yt-msg { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 24px; color: var(--text-2); font-size: var(--fs-sm); }
 /* Linked accounts pane: one place for every outside account (owner 2026-12-16) */
 .set-pane.acct-pane.active { display: block; overflow-y: auto; }
