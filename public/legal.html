@@ -13,49 +13,54 @@
     *, *::before, *::after { box-sizing: border-box; }
     body {
       margin: 0; min-height: 100dvh; background: var(--bg-page); color: var(--text-1);
-      font-family: var(--font-sans); padding: 24px 16px 56px; line-height: 1.65;
+      font-family: var(--font); -webkit-font-smoothing: antialiased;
+      padding: 24px 16px 64px; line-height: 1.75;
     }
-    .wrap { max-width: 780px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
-    .hdr { display: flex; align-items: center; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+    .wrap { max-width: 760px; margin: 0 auto; display: flex; flex-direction: column; gap: 24px; }
+    .hdr { display: flex; align-items: center; justify-content: space-between; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
     .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: inherit; }
-    .brand-name { font-size: 20px; font-weight: 800; }
+    .brand-name { font-size: 20px; font-weight: 700; }
     .brand-red { color: var(--brand-red); }
-    .back { color: var(--text-2); text-decoration: none; font-size: 14px; font-weight: 600; }
+    .back { color: var(--text-2); text-decoration: none; font-size: 14px; font-weight: 600; min-height: 44px; display: inline-flex; align-items: center; }
     .back:hover { color: var(--text-1); }
+    .meta { margin: 8px 0 0; font-size: 14px; color: var(--text-3); }
     .warn-box {
-      padding: 16px 18px; border-radius: var(--r-lg);
-      background: rgba(229, 34, 34, 0.12); border: 1px solid rgba(229, 34, 34, 0.4);
+      padding: 20px 24px; border-radius: var(--r-lg, 16px);
+      background: var(--accent-soft); border: 1px solid rgba(229, 34, 34, 0.4);
     }
+    .warn-box p { margin: 0; color: var(--text-1); }
     .card {
-      background: var(--bg-surface); border: 1px solid var(--line); border-radius: var(--r-lg);
-      padding: 20px 22px;
+      background: var(--bg-surface); border: 1px solid var(--line); border-radius: var(--r-lg, 16px);
+      padding: 24px;
     }
-    h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
-    h2 { margin: 0 0 10px; font-size: 18px; }
-    p, li { color: var(--text-2); font-size: 14px; }
-    ul { margin: 8px 0 0; padding-left: 20px; }
-    strong { color: var(--text-1); }
+    h1 { margin: 0; font-size: 28px; font-weight: 700; line-height: 1.35; }
+    h2 { margin: 0 0 12px; font-size: 20px; font-weight: 600; line-height: 1.4; }
+    p, li { color: var(--text-2); font-size: 16px; }
+    ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 12px; }
+    li::marker { color: var(--text-3); }
+    strong { color: var(--text-1); font-weight: 600; }
+    code { font-size: 14px; padding: 1px 6px; border-radius: 6px; background: var(--bg-raised); }
+    .foot { font-size: 14px; color: var(--text-3); margin: 0; }
   </style>
 </head>
 <body>
   <div class="wrap">
     <header class="hdr">
       <a class="brand" href="/">
-        <svg width="28" height="28" viewBox="0 0 64 64" fill="none" aria-hidden="true">
-          <rect width="64" height="64" rx="14" fill="#17191D" />
-          <path d="M18 11h9v17.2c2.4-2.5 5.8-4 9.8-4 8.2 0 14.2 6.3 14.2 14.8S45 53.8 36.8 53.8c-4.3 0-7.8-1.8-10.1-4.8v3.8H18V11zm17 34.4c4 0 7-3.1 7-7.4s-3-7.4-7-7.4-7 3.1-7 7.4 3 7.4 7 7.4z" fill="#E52222"/>
-          <circle cx="49" cy="15" r="5" fill="#FFFFFF"/>
-        </svg>
+        <svg width="32" height="32" viewBox="0 0 48 48" fill="none" aria-hidden="true"><path fill-rule="evenodd" clip-rule="evenodd" d="M11 8C11 6.895 11.895 6 13 6H17.5C18.605 6 19.5 6.895 19.5 8V18.4C21.2 16.9 23.5 16 26.2 16C33 16 38 21.1 38 28.5C38 35.9 33 41 26.2 41C18.5 41 11 35.5 11 26.5V8ZM25.4 23.2C22.2 23.2 19.8 25.4 19.8 28.5C19.8 31.6 22.2 33.8 25.4 33.8C28.5 33.8 30.8 31.6 30.8 28.5C30.8 25.4 28.5 23.2 25.4 23.2Z" fill="#E52222"/><circle cx="35.5" cy="10.5" r="4.8" fill="var(--brand-dot)"/></svg>
         <span class="brand-name"><span class="brand-red">Blip</span>Play</span>
       </a>
       <a class="back" href="/">← กลับหน้าแอป</a>
     </header>
 
-    <h1>นโยบายความเป็นส่วนตัว (PDPA) และข้อกำหนดการใช้งาน</h1>
+    <div>
+      <h1>นโยบายความเป็นส่วนตัว (PDPA) และข้อกำหนดการใช้งาน</h1>
+      <p class="meta">ใช้กับ BlipPlay รุ่น 2.2.0 · ปรับเนื้อหาล่าสุด 14 ธ.ค. 2569</p>
+    </div>
 
     <section class="warn-box">
       <h2>คำเตือนความปลอดภัยในการขับขี่</h2>
-      <p style="margin:0;color:var(--text-1);">
+      <p>
         <strong>BlipPlay ออกแบบมาเพื่อใช้งานขณะจอดรถนิ่ง (เกียร์ P) หรือระหว่างรอชาร์จไฟเท่านั้น</strong>
         ผู้ขับขี่มีหน้าที่ปฏิบัติตามกฎหมายจราจรและไม่รับชมวิดีโอหรือโต้ตอบหน้าจอขณะขับขี่ ทีมผู้พัฒนาไม่รับผิดชอบต่อความเสียหายหรืออุบัติเหตุที่เกิดจากการใช้งานขณะรถเคลื่อนที่
       </p>
@@ -78,12 +83,12 @@
       <h2>2. ข้อกำหนดการใช้งาน (Terms of Service)</h2>
       <ul>
         <li><strong>เนื้อหา YouTube:</strong> BlipPlay เล่นวิดีโอ YouTube ผ่าน YouTube Official IFrame Player API และปฏิบัติตามเงื่อนไขของ YouTube โดยไม่บล็อกหรือซ้อนโฆษณาทับหน้าจอวิดีโอ YouTube</li>
-        <li><strong>สตรีม Live TV / IPTV และลิงก์ภายนอก:</strong> ผู้ใช้เป็นผู้จัดหาลิงก์สตรีม (เช่น `.m3u8`) หรือเข้าสู่ระบบบริการสตรีมมิ่งด้วยบัญชีของตนเอง BlipPlay ทำหน้าที่เป็นหน้าจอจัดระเบียบและเครื่องเล่นเท่านั้น</li>
+        <li><strong>สตรีม Live TV / IPTV และลิงก์ภายนอก:</strong> ผู้ใช้เป็นผู้จัดหาลิงก์สตรีม (เช่น <code>.m3u8</code>) หรือเข้าสู่ระบบบริการสตรีมมิ่งด้วยบัญชีของตนเอง BlipPlay ทำหน้าที่เป็นหน้าจอจัดระเบียบและเครื่องเล่นเท่านั้น</li>
         <li><strong>ระยะนี้ใช้ฟรี:</strong> ยังไม่มีบัญชี ไม่มีแพ็กเกจจ่ายเงิน และไม่จำกัดจำนวนครั้งค้นหาต่อคน หากเปิดแพ็กเกจในอนาคต เราจะแจ้งเงื่อนไขก่อนเสมอ</li>
       </ul>
     </section>
 
-    <p style="font-size:12px;color:var(--text-3);margin:0;">อัปเดตล่าสุด: BlipPlay 2.1 ระยะที่ 1 (14 ธ.ค. 2569)</p>
+    <p class="foot">มีคำถามเรื่องข้อมูลส่วนตัว แจ้งผ่านเมนูตั้งค่า &gt; แจ้งปัญหา ในแอป</p>
   </div>
 </body>
 </html>

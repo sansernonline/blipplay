@@ -42,6 +42,10 @@ export function createSettingsApp(os) {
   document.querySelectorAll('#set-nav .set-link').forEach((btn) => {
     btn.addEventListener('click', () => openPane(btn.dataset.pane));
   });
+  // About sends people to the PDPA pane, the one home of the policy link
+  document.querySelectorAll('[data-goto-pane]').forEach((btn) => {
+    btn.addEventListener('click', () => openPane(btn.dataset.gotoPane));
+  });
 
   // ==================== 3. DISPLAY & CONNECTION PANE ====================
   function paintDisplayControls() {
