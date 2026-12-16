@@ -442,8 +442,8 @@ def test_background_and_queue(b, base):
     pg.wait_for_timeout(1500)
     name = pg.inner_text("#tracks .trk.on .trk-t")
     check("background: the radio is playing", pg.evaluate("!document.getElementById('bg-audio').paused"))
-    for label, go in (("home", lambda: pg.click(".dock-item[data-app=home]")), ("settings", lambda: pg.evaluate("BlipOS.openView('settings')")),
-                      ("search", lambda: pg.evaluate("BlipOS.bus.emit('search:open', { query: 'x', scope: 'music' })"))):
+    for label, go in (("home", lambda: pg.click(".dock-item[data-app=home]")), ("settings", lambda: pg.evaluate("StaxOS.openView('settings')")),
+                      ("search", lambda: pg.evaluate("StaxOS.bus.emit('search:open', { query: 'x', scope: 'music' })"))):
         go()
         pg.wait_for_timeout(500)
         check(f"background: radio keeps playing on {label} and the mini player names it",
@@ -454,9 +454,9 @@ def test_background_and_queue(b, base):
     check("volume: hidden on home", not pg.is_visible("#dock-vol"))
     pg.click(".dock-item[data-app=music]")
     check("volume: hidden on music, the mini player is there", not pg.is_visible("#dock-vol") and pg.is_visible("#dock-mini"))
-    pg.evaluate("""() => { BlipOS.queues.clear('youtube'); BlipOS.bus.emit('queue:add', { app: 'youtube', item: { id: 'yt1', title: 'Clip A', sub: 'Chan' } });
-      BlipOS.bus.emit('queue:add', { app: 'music', item: { id: 'm1', title: 'Song B', url: 'https://example.com/b.mp3' } });
-      BlipOS.bus.emit('queue:add', { app: 'nope', item: { id: 'x', title: 'Bad' } }); }""")
+    pg.evaluate("""() => { StaxOS.queues.clear('youtube'); StaxOS.bus.emit('queue:add', { app: 'youtube', item: { id: 'yt1', title: 'Clip A', sub: 'Chan' } });
+      StaxOS.bus.emit('queue:add', { app: 'music', item: { id: 'm1', title: 'Song B', url: 'https://example.com/b.mp3' } });
+      StaxOS.bus.emit('queue:add', { app: 'nope', item: { id: 'x', title: 'Bad' } }); }""")
     pg.click("[data-queue-app=music]")
     music_rows = pg.locator("#qs-list .q-title").all_inner_texts()
     pg.click("#qs-close")
@@ -466,19 +466,19 @@ def test_background_and_queue(b, base):
     pg.click("#qs-close")
     check("queue: music and YouTube keep separate lists, unknown apps are ignored", music_rows == ["Song B"] and yt_rows == ["Clip A"], f"{music_rows} {yt_rows}")
     check("queue: each app has its list icon button", all(pg.locator(f"[data-queue-app={a}]").count() == 1 for a in ("youtube", "music", "tv")))
-    pg.evaluate("BlipOS.openView('player')")
+    pg.evaluate("StaxOS.openView('player')")
     pg.wait_for_timeout(500)
     check("background: opening the player page without a new video keeps the radio playing",
           pg.evaluate("!document.getElementById('bg-audio').paused"))
     rail = pg.locator("#queue .q-title").all_inner_texts()
     check("queue: the player's My Queue shows the same YouTube queue", rail == ["Clip A"], str(rail))
-    pg.evaluate("BlipOS.hud.qEdit.enter()")
+    pg.evaluate("StaxOS.hud.qEdit.enter()")
     pg.click("#queue .q-del")
     pg.click(".dock-item[data-app=youtube]")
     pg.click("[data-queue-app=youtube]")
     check("queue: removing it in the player empties the YouTube queue list too", pg.locator("#qs-list .q-title").count() == 0)
     pg.click("#qs-close")
-    pg.evaluate("BlipOS.openView('player')")
+    pg.evaluate("StaxOS.openView('player')")
     check("volume: visible on the video player and the mini player gives way", pg.is_visible("#dock-vol") and not pg.is_visible("#dock-mini"))
     pg.close()
 
@@ -503,7 +503,7 @@ def test_scoped_search(b, base):
           pg.evaluate(SEARCH_SECTIONS))
     check("YouTube result has a + queue button", pg.locator("#rs-yt .q-add").count() >= 1
           and "คิว" in pg.inner_text("#rs-yt .q-add"))
-    pg.evaluate("() => { window.__queued = []; BlipOS.bus.on('queue:add', (e) => window.__queued.push(e)); }")
+    pg.evaluate("() => { window.__queued = []; StaxOS.bus.on('queue:add', (e) => window.__queued.push(e)); }")
     pg.locator("#rs-yt .q-add").first.click()
     pg.wait_for_timeout(200)
     got = pg.evaluate("window.__queued")
@@ -523,7 +523,7 @@ def test_scoped_search(b, base):
     pg.wait_for_timeout(200)
     got = pg.evaluate("window.__queued")
     check("TV result + queue goes to the TV queue", len(got) == 1 and got[0]["app"] == "tv", str(got))
-    pg.evaluate("BlipOS.openView('tv')")
+    pg.evaluate("StaxOS.openView('tv')")
     pg.wait_for_timeout(300)
     pg.click("[data-queue-app=tv]")
     pg.wait_for_timeout(300)

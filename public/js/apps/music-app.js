@@ -1,5 +1,5 @@
 // Music & Online Radio App (#v-music) — Phase 1 exact match.
-// Plays via Blip OS background audio engine so playback continues when switching screens.
+// Plays via Stax OS background audio engine so playback continues when switching screens.
 import { $, showToast } from '../os/ui.js';
 import { badgeHtml } from './logos.js';
 import { searchRadio } from './search-client.js';

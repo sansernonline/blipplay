@@ -1,4 +1,4 @@
-// Blip OS Core (Layer 3 — Phase 1 Kernel & System Services):
+// Stax OS Core (Layer 3 — Phase 1 Kernel & System Services):
 // Manages Event Bus, View Router + Consent Gate, Live Clock, Auto/Day/Night Theme,
 // TH/EN i18n, Global Volume/Mute + Drag Slider, Background Audio Engine, Pins/Queue/NowHero persistence.
 import { createEventBus } from './bus.js';
@@ -38,7 +38,7 @@ export function attachDragSlider(el, onSet) {
   el.addEventListener('pointercancel', end);
 }
 
-export function createBlipOS() {
+export function createStaxOS() {
   const bus = createEventBus();
   const bgAudio = $('bg-audio');
 
