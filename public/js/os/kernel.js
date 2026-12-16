@@ -526,6 +526,7 @@ export function createBlipOS() {
     window.addEventListener('online', updateOnlineStatus);
     window.addEventListener('offline', updateOnlineStatus);
     document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') updateClock();
       if (document.visibilityState === 'visible' && ['player', 'tv', 'music'].includes(state.activeView)) {
         keepScreenAwake();
       }
@@ -542,7 +543,7 @@ export function createBlipOS() {
     paintAvatar();
     bindGlobalChrome();
     updateClock();
-    setInterval(updateClock, 15000);
+    setInterval(() => { if (!document.hidden) updateClock(); }, 15000);
     updateOnlineStatus();
     paintVolumeUI();
     paintMiniPlayer();
