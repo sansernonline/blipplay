@@ -20,8 +20,9 @@ export function createYoutubeLink(os, { onLikedChanged }) {
     const likedTab = document.querySelector('#yt-tabs [data-yttab="liked"]');
     if (likedTab) likedTab.hidden = !account;
     const summary = $('acct-sum');
-    if (summary) summary.textContent = `${account ? `YouTube เชื่อมกับ ${account.title} แล้ว` : 'YouTube ยังไม่ได้เชื่อม'} · แอปเพลงเชื่อมได้ในระยะถัดไป`;
+    if (summary) summary.textContent = account ? `เชื่อมกับ ${account.title} แล้ว` : 'ยังไม่ได้เชื่อม';
     $('acct-yt')?.classList.toggle('linked', Boolean(account));
+    $('prof-acct-yt')?.classList.toggle('linked', Boolean(account));
 
     const btn = $('btn-yt-link');
     const hint = $('yt-link-hint');

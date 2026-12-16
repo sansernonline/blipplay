@@ -439,6 +439,8 @@ export function createStaxOS() {
     // owner 2026-12-15: the profile page now lives in settings; old links to #view=profiles still land there
     if (viewId === 'profiles') return openView('settings', { ...opts, pane: 'profile' });
     if (viewId === 'accounts') return openView('settings', { ...opts, pane: 'accounts' });
+    // owner 2026-12-16: the package page moved into the settings menu; old links to #view=plans land there
+    if (viewId === 'plans') return openView('settings', { ...opts, pane: 'plan' });
     const hasConsent = Boolean(loadConsent());
     const target = (!hasConsent && viewId !== 'consent') ? 'consent' : viewId;
 

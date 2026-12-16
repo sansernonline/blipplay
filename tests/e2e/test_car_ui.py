@@ -287,10 +287,12 @@ def test_top_bar(b, base):
     pg.wait_for_timeout(200)
     pg.click("#pe-cancel")
     check("cancel closes the sheet without changes", not pg.is_visible("#prof-sheet") and pg.inner_text("#prof-me-name") == "แม่")
-    check("profile page shows the package card with Free", pg.is_visible("#pane-profile .plan-card")
-          and pg.inner_text("#pane-profile .plan-now") == "Free")
-    check("profile page shows the linked-accounts summary", pg.is_visible("#pane-profile .acct-card")
-          and "YouTube ยังไม่ได้เชื่อม" in pg.inner_text("#acct-sum"))
+    check("profile page shows the current plan: Free, in use, 0 baht", pg.is_visible("#pane-profile .plan-card")
+          and pg.inner_text("#pane-profile .plan-now") == "Free" and pg.is_visible("#pane-profile .plan-card .use-pill")
+          and "0 บาท" in pg.inner_text("#pane-profile .plan-price"))
+    check("profile page lists each linked account: YouTube not linked, music apps later",
+          pg.is_visible("#prof-acct-yt") and pg.inner_text("#acct-sum") == "ยังไม่ได้เชื่อม"
+          and pg.locator("#pane-profile .prof-acct").count() == 2 and pg.locator("#pane-profile .prof-acct.off").count() == 1)
     pg.click("#btn-accounts")
     pg.wait_for_timeout(200)
     check("linked-accounts pane: menu selected, YouTube row plus 6 music apps not yet linkable",
@@ -301,8 +303,13 @@ def test_top_bar(b, base):
     pg.wait_for_timeout(200)
     pg.click("#btn-plan")
     pg.wait_for_timeout(200)
-    check("plan page: Free is the only plan", pg.is_visible("#v-plans") and pg.locator("#v-plans .pl").count() == 1
-          and pg.inner_text("#v-plans .pl-name").startswith("Free"))
+    check("package pane in the settings menu: menu selected, Free is the only plan",
+          pg.is_visible("#pane-plan") and pg.get_attribute("#set-nav [data-pane=plan]", "aria-selected") == "true"
+          and pg.locator("#pane-plan .pl").count() == 1 and pg.inner_text("#pane-plan .pl-name").startswith("Free"))
+    pg.goto(base + "#view=plans")
+    pg.reload()
+    pg.wait_for_timeout(300)
+    check("old #view=plans link lands on the package pane", pg.is_visible("#pane-plan"))
     check("no password field, so Chrome does not fill a saved login into a search box",
           pg.locator("input[type=password]").count() == 0)
     pg.close()

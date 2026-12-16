@@ -790,7 +790,7 @@ img.ph { width: 100%; height: 100%; object-fit: cover; display: block; }
 
 /* ===== SETTINGS, PDPA & REPORT (#v-settings) ===== */
 .settings { display: grid; grid-template-columns: 280px 1fr; flex: 1; min-height: 0; overflow: hidden; }
-.set-nav { background: var(--bg-bar); border-right: 1px solid var(--line); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; }
+.set-nav { background: var(--bg-bar); border-right: 1px solid var(--line); padding: 16px 12px; display: flex; flex-direction: column; gap: 4px; min-height: 0; overflow-y: auto; }
 .set-link {
   height: 52px; display: flex; align-items: center; gap: 12px; padding: 0 16px;
   border-radius: 12px; border: 0; background: transparent; color: var(--text-2);
@@ -1155,7 +1155,21 @@ html[data-fit-w="narrow"] .pe-body { flex-direction: column; align-items: center
 html[data-fit-w="narrow"] .pe-big { width: 112px; height: 112px; }
 html[data-fit-w="narrow"] .pe-pics { grid-template-columns: repeat(4, 56px); }
 html[data-fit-w="narrow"] .pe-pics button { width: 56px; height: 56px; }
-.plans { padding: 24px 32px; display: flex; flex-direction: column; gap: 16px; }
+.set-pane.plan-pane.active { display: block; overflow-y: auto; }
+.plan-pane .p1-plan { margin-top: 24px; }
+/* owner 2026-12-16: profile shows each linked account and the current plan side by side */
+.prof-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.prof-cards .p1-note { max-width: none; }
+html[data-fit-w="narrow"] .prof-cards { grid-template-columns: 1fr; }
+.prof-acct { display: flex; align-items: center; gap: 12px; min-height: 56px; }
+.prof-acct .mark { width: 36px; height: 36px; border-radius: 10px; display: grid; place-items: center; color: #FFF; flex: none; }
+.prof-acct .n { display: block; font-size: var(--fs-sm); font-weight: 600; }
+.prof-acct .s { display: block; font-size: var(--fs-xs); color: var(--text-3); line-height: 1.5; }
+.prof-acct.linked .s { color: var(--ok); }
+.prof-acct.off .mark { color: var(--text-2); }
+.plan-now-row { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; }
+.plan-now-row .plan-now { font-size: var(--fs-xl); font-weight: 700; }
+.plan-now-row .plan-price { font-size: var(--fs-sm); color: var(--text-2); font-variant-numeric: tabular-nums; }
 .p1-plan { max-width: 480px; display: flex; flex-direction: column; gap: 12px; }
 .pl { display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 16px; background: var(--bg-surface); border: 1px solid var(--accent); box-shadow: 0 0 0 1px var(--accent) inset; color: var(--text-1); }
 .pl .pl-name { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: var(--fs-lg); font-weight: 700; }

@@ -1,4 +1,4 @@
-// Consent Gate (#v-consent) + Settings (#v-settings: Display, PDPA, Report Issue, About) — Phase 1 exact match.
+// Consent Gate (#v-consent) + Settings (#v-settings: Profile, Accounts, Package, Display, PDPA, Report Issue, About) — Phase 1 exact match.
 import { formatConsentDate, loadConsent, saveConsent, updateConsentReco } from '../os/consent.js';
 import { exportBackupPayload } from '../os/storage.js';
 import { getDiagnosticsSnapshot, getDeviceHash, getLastRequestId, recordResponseRequestId } from '../os/telemetry.js';
@@ -28,7 +28,7 @@ export function createSettingsApp(os) {
 
   // ==================== 2. SETTINGS NAVIGATION ====================
   function openPane(paneId) {
-    const valid = ['profile', 'accounts', 'display', 'privacy', 'report', 'about'].includes(paneId) ? paneId : 'display';
+    const valid = ['profile', 'accounts', 'plan', 'display', 'privacy', 'report', 'about'].includes(paneId) ? paneId : 'display';
     document.querySelectorAll('#set-nav .set-link').forEach((btn) => {
       btn.setAttribute('aria-selected', String(btn.dataset.pane === valid));
     });
