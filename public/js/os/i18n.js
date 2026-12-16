@@ -79,9 +79,9 @@ export const EN_DICT = {
 
   // Player HUD & Queue
   'ย่อ': 'Collapse',
-  'ย่อ เล่นต่อในแถบล่าง': 'Collapse, keep playing in bottom bar',
+  'กลับหน้าแรก YouTube คลิปเล่นต่อในแถบล่าง': 'Back to YouTube home, the clip keeps playing in the bottom bar',
+  'ออกจากเต็มจอ กลับหน้าเครื่องเล่น': 'Exit fullscreen, back to the player',
   'ปิด': 'Close',
-  'ปิดเครื่องเล่น': 'Close player',
   'คลิปก่อนหน้า': 'Previous clip',
   'ย้อน 10 วินาที': 'Back 10 sec',
   'เล่น / หยุด': 'Play / Pause',

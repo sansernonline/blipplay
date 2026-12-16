@@ -231,7 +231,7 @@ export function createSettingsApp(os) {
           contact: rpContact?.value.trim() || '',
           deviceHash: getDeviceHash(),
           lastRequestId: getLastRequestId(),
-          diagnostics: { ...getDiagnosticsSnapshot({ appVersion: '2.1.0-phase1' }), reportedPage: $('rp-page')?.value || 'unsure' }
+          diagnostics: { ...getDiagnosticsSnapshot({ appVersion: '2.2.0-phase1' }), reportedPage: $('rp-page')?.value || 'unsure' }
         })
       });
       recordResponseRequestId(res);

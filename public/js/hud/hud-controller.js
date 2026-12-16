@@ -140,18 +140,29 @@ export function createHudController(os) {
     stageEl?.classList.add('hud-off');
   }
 
+  // Looked up once: paintTime runs every 500 ms on the player page, and car browsers are slow
+  const trackEl = $('pv-track');
+  const trackFill = trackEl?.querySelector('i');
+  const trackKnob = trackEl?.querySelector('b');
+  const timeEl = $('pv-time');
+  const playIconUse = document.querySelector('#hud-play use');
+  let paintedTime = { pct: -1, text: '', icon: '' };
+
   function paintTime() {
     const cur = E.time();
     const dur = E.dur();
     const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
-    const fill = document.querySelector('#pv-track i');
-    const knob = document.querySelector('#pv-track b');
-    if (fill) fill.style.width = `${pct}%`;
-    if (knob) knob.style.left = `${pct}%`;
-    $('pv-track')?.setAttribute('aria-valuenow', String(Math.round(pct)));
-    if ($('pv-time')) $('pv-time').textContent = `${fmtTime(cur)} / ${fmtTime(dur)}`;
-    const playUse = document.querySelector('#hud-play use');
-    if (playUse) playUse.setAttribute('href', E.paused() ? '#i-play' : '#i-pause');
+    const text = `${fmtTime(cur)} / ${fmtTime(dur)}`;
+    const icon = E.paused() ? '#i-play' : '#i-pause';
+    // Write to the page only what changed, so a paused clip costs no layout work
+    if (pct !== paintedTime.pct) {
+      if (trackFill) trackFill.style.width = `${pct}%`;
+      if (trackKnob) trackKnob.style.left = `${pct}%`;
+      trackEl?.setAttribute('aria-valuenow', String(Math.round(pct)));
+    }
+    if (text !== paintedTime.text && timeEl) timeEl.textContent = text;
+    if (icon !== paintedTime.icon) playIconUse?.setAttribute('href', icon);
+    paintedTime = { pct, text, icon };
 
     if (dur > 0 && currentVideo) {
       const rem = Math.max(0, dur - cur);
@@ -424,7 +435,7 @@ export function createHudController(os) {
     const idx = os.state.queue.findIndex((x) => x.id === videoId);
     if (idx === -1) return;
     const picked = os.state.queue[idx];
-    if (currentVideo) playedHistory.push(currentVideo);
+    if (currentVideo) playedHistory = [...playedHistory.slice(-49), currentVideo]; // keep the last 50 for "previous clip"
     const remaining = os.state.queue.filter((x) => x.id !== videoId);
     os.setQueue(remaining);
     loadVideo(picked, { autoplay: true });
@@ -491,11 +502,11 @@ export function createHudController(os) {
     if (!stageEl.classList.contains('hud-off')) hudShow();
   });
 
-  $('btn-hud-collapse')?.addEventListener('click', () => os.openView('youtube'));
-  $('btn-hud-close')?.addEventListener('click', () => {
-    E.pause();
-    os.openView('home');
+  $('btn-hud-back')?.addEventListener('click', () => {
+    os.openView('youtube');
+    document.querySelector('#yt-tabs .seg-tab[data-yttab="home"]')?.click();
   });
+  $('btn-hud-fs-close')?.addEventListener('click', exitFullscreen);
   $('btn-hud-prev')?.addEventListener('click', () => { prevClip(); hudShow(); });
   $('btn-hud-next')?.addEventListener('click', () => { nextClip(); hudShow(); });
   $('btn-hud-back10')?.addEventListener('click', () => { E.seek(E.time() - 10); paintTime(); hudShow(); });
@@ -552,8 +563,27 @@ export function createHudController(os) {
   });
 
   $('btn-player-fs')?.addEventListener('click', () => {
-    stageEl?.requestFullscreen?.().catch(() => {});
+    const enter = stageEl?.requestFullscreen || stageEl?.webkitRequestFullscreen;
+    enter?.call(stageEl)?.catch?.(() => {});
   });
+
+  function exitFullscreen() {
+    const exit = document.exitFullscreen || document.webkitExitFullscreen;
+    if (document.fullscreenElement || document.webkitFullscreenElement) exit?.call(document)?.catch?.(() => {});
+  }
+
+  // Leaving fullscreen: the screen size changes back, so re-fit the UI and show the HUD again, so the page
+  // never looks stuck behind a hidden HUD with focus left inside the YouTube iframe.
+  function onFullscreenChange() {
+    const isFullscreen = (document.fullscreenElement || document.webkitFullscreenElement) === stageEl;
+    stageEl.classList.toggle('is-fs', isFullscreen);
+    if (isFullscreen) return;
+    if (document.activeElement instanceof HTMLIFrameElement) document.activeElement.blur();
+    window.dispatchEvent(new Event('resize'));
+    hudShow();
+  }
+  document.addEventListener('fullscreenchange', onFullscreenChange);
+  document.addEventListener('webkitfullscreenchange', onFullscreenChange);
 
   $('btn-q-clear')?.addEventListener('click', () => {
     os.setQueue([]);
@@ -603,9 +633,21 @@ export function createHudController(os) {
     renderQueue();
   });
 
-  tickTimer = setInterval(() => {
-    if (os.state.activeView === 'player') paintTime();
-  }, 500);
+  // The progress bar ticks only while the player page is on screen; other pages and a hidden tab cost no timer
+  function startTimeTicker() {
+    if (!tickTimer) tickTimer = setInterval(paintTime, 500);
+  }
+  function stopTimeTicker() {
+    clearInterval(tickTimer);
+    tickTimer = null;
+  }
+  function syncTimeTicker() {
+    if (os.state.activeView === 'player' && !document.hidden) startTimeTicker();
+    else stopTimeTicker();
+  }
+  os.bus.on('view:changed', syncTimeTicker);
+  document.addEventListener('visibilitychange', syncTimeTicker);
+  syncTimeTicker();
 
   // Initial paint
   paintVideoInfo(currentVideo);
@@ -616,6 +658,6 @@ export function createHudController(os) {
     qEdit,
     enterQueueEdit: () => qEdit.enter(),
     hideHudForPreview: () => { clearTimeout(hudTimer); stageEl?.classList.add('hud-off'); },
-    destroy: () => clearInterval(tickTimer)
+    destroy: stopTimeTicker
   };
 }
