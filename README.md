@@ -1,4 +1,4 @@
-# BlipPlay — In-Car Web App Hub & Video Player *(ตระกูล Blip OS · เดิมชื่อ Drive Cast)*
+# BlipPlay — In-Car Web App Hub & Video Player *(ตระกูล Stax OS เดิมชื่อ Blip OS · เดิมชื่อ Drive Cast)*
 
 หน้าตา (UI Mockup): [../mockup/BlipPlay-mockup.html](../mockup/BlipPlay-mockup.html) · โลโก้และแนวทางแบรนด์: [../assets/BlipPlay-logo-v2-red.html](../assets/BlipPlay-logo-v2-red.html) · เอกสารระบบทั้งหมด: [../docs/README.md](../docs/README.md) · บันทึกการเปลี่ยนแปลง: [CHANGELOG.md](CHANGELOG.md)
 
