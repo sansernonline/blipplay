@@ -272,8 +272,16 @@ def test_top_bar(b, base):
     check("cancel closes the sheet without changes", not pg.is_visible("#prof-sheet") and pg.inner_text("#prof-me-name") == "แม่")
     check("profile page shows the package card with Free", pg.is_visible("#pane-profile .plan-card")
           and pg.inner_text("#pane-profile .plan-now") == "Free")
-    check("YouTube account card shows, linking off while the server has no Google Client ID",
-          pg.is_visible("#pane-profile .yt-link-card") and pg.is_disabled("#btn-yt-link"))
+    check("profile page shows the linked-accounts summary", pg.is_visible("#pane-profile .acct-card")
+          and "YouTube ยังไม่ได้เชื่อม" in pg.inner_text("#acct-sum"))
+    pg.click("#btn-accounts")
+    pg.wait_for_timeout(200)
+    check("linked-accounts pane: menu selected, YouTube row plus 6 music apps not yet linkable",
+          pg.is_visible("#pane-accounts") and pg.get_attribute("#set-nav [data-pane=accounts]", "aria-selected") == "true"
+          and pg.locator("#pane-accounts .acct-row").count() == 7 and pg.locator("#pane-accounts .acct-row.off").count() == 6)
+    check("YouTube linking is off while the server has no Google Client ID", pg.is_disabled("#btn-yt-link"))
+    pg.click("[data-pane=profile]")
+    pg.wait_for_timeout(200)
     pg.click("#btn-plan")
     pg.wait_for_timeout(200)
     check("plan page: Free is the only plan", pg.is_visible("#v-plans") and pg.locator("#v-plans .pl").count() == 1
@@ -528,18 +536,19 @@ def test_youtube_link(b, _base):
             body = CHANNEL_MOCK if "mine=true" in route.request.url else LIKED_MOCK
             route.fulfill(body=json.dumps(body), content_type="application/json")
         pg.route("https://www.googleapis.com/youtube/v3/**", api)
-        pg.goto(base + "#view=profiles")
+        pg.goto(base + "#view=accounts")
         pg.wait_for_timeout(1200)
         pg.click("#btn-yt-link")
         pg.wait_for_timeout(1200)
         check("linking sends the Google token and shows the channel name",
               "Bearer tok123" in auth and pg.inner_text("#btn-yt-link") == "ยกเลิกการเชื่อม" and "Somchai Drives" in pg.inner_text("#yt-link-hint"))
+        check("profile summary names the linked channel", "Somchai Drives" in pg.evaluate("document.getElementById('acct-sum').textContent"))
         pg.goto(base + "?reload=1#view=youtube")
         pg.wait_for_timeout(1200)
         pg.click('#yt-tabs [data-yttab="liked"]')
         pg.wait_for_timeout(1200)
         check("liked tab lists the account's liked clips after a page reload", pg.locator("#yt-grid").inner_text().count("Liked clip") == 5)
-        pg.goto(base + "?reload=2#view=profiles")
+        pg.goto(base + "?reload=2#view=accounts")
         pg.wait_for_timeout(1200)
         pg.click("#btn-yt-link")
         pg.wait_for_timeout(300)

@@ -28,7 +28,7 @@ export function createSettingsApp(os) {
 
   // ==================== 2. SETTINGS NAVIGATION ====================
   function openPane(paneId) {
-    const valid = ['profile', 'display', 'privacy', 'report', 'about'].includes(paneId) ? paneId : 'display';
+    const valid = ['profile', 'accounts', 'display', 'privacy', 'report', 'about'].includes(paneId) ? paneId : 'display';
     document.querySelectorAll('#set-nav .set-link').forEach((btn) => {
       btn.setAttribute('aria-selected', String(btn.dataset.pane === valid));
     });

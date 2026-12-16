@@ -1203,3 +1203,20 @@ button.acct { cursor: pointer; font-family: inherit; }
 button.acct:hover { background: var(--bg-hover); }
 .acct.linked { color: var(--text-1); }
 .yt-grid .yt-msg { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 24px; color: var(--text-2); font-size: var(--fs-sm); }
+/* Linked accounts pane: one place for every outside account (owner 2026-12-16) */
+.set-pane.acct-pane.active { display: block; overflow-y: auto; }
+.acct-group { margin: 24px 0 12px; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); }
+.acct-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.acct-row { display: flex; align-items: center; gap: 12px; min-height: 72px; padding: 12px 16px; border-radius: 14px; background: var(--bg-surface); border: 1px solid var(--line); }
+.acct-row .mark { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; color: #FFF; flex: none; }
+.acct-row .mark img { width: 26px; height: 26px; display: block; }
+.acct-row .mark.full { overflow: hidden; }
+.acct-row .mark.full img { width: 100%; height: 100%; }
+.acct-txt { flex: 1; min-width: 0; }
+.acct-row .n { display: block; font-size: var(--fs-sm); font-weight: 600; }
+.acct-row .s { display: block; font-size: var(--fs-xs); color: var(--text-3); line-height: 1.5; }
+.acct-row .btn { flex: none; }
+.acct-row.linked .s { color: var(--text-2); }
+.acct-row.off .mark { filter: grayscale(1); opacity: .55; }
+.acct-row.off .n { color: var(--text-2); }
+html[data-fit-w="narrow"] .acct-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

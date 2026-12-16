@@ -1,4 +1,4 @@
-// "บัญชี YouTube" card in the profile page, the account chip and the "ถูกใจ" tab on the YouTube page.
+// YouTube row in the linked-accounts pane, its summary on the profile page, the account chip and the "ถูกใจ" tab.
 import { getMyChannel, getMyLikedVideos } from './search-client.js';
 import { loadServerConfig, resolveGoogleClientId } from '../os/server-config.js';
 import {
@@ -19,6 +19,9 @@ export function createYoutubeLink(os, { onLikedChanged }) {
     $('yt-acct')?.classList.toggle('linked', Boolean(account));
     const likedTab = document.querySelector('#yt-tabs [data-yttab="liked"]');
     if (likedTab) likedTab.hidden = !account;
+    const summary = $('acct-sum');
+    if (summary) summary.textContent = `${account ? `YouTube เชื่อมกับ ${account.title} แล้ว` : 'YouTube ยังไม่ได้เชื่อม'} · แอปเพลงเชื่อมได้ในระยะถัดไป`;
+    $('acct-yt')?.classList.toggle('linked', Boolean(account));
 
     const btn = $('btn-yt-link');
     const hint = $('yt-link-hint');
@@ -75,7 +78,7 @@ export function createYoutubeLink(os, { onLikedChanged }) {
   }
 
   $('btn-yt-link')?.addEventListener('click', () => (getLinkedAccount() ? unlink() : link()));
-  $('yt-acct')?.addEventListener('click', () => os.openView('settings', { pane: 'profile' }));
+  $('yt-acct')?.addEventListener('click', () => os.openView('settings', { pane: 'accounts' }));
 
   loadServerConfig().then(() => {
     clientId = resolveGoogleClientId(os.state.settings);
