@@ -10,7 +10,7 @@ export default function handler(_req, res) {
   res.setHeader('Cache-Control', 'public, max-age=60');
   res.status(200).json({
     appName: 'BlipPlay',
-    version: '2.1.0-phase1',
+    version: '2.2.0-phase1',
     phase: APP_PHASE,
     phoneEnabled: PHONE_ENABLED,
     termsVersion: '1.0',
