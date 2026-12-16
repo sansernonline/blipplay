@@ -3,7 +3,7 @@
   "version": "2.2.0-phase1",
   "type": "module",
   "private": true,
-  "description": "BlipPlay (Blip OS) — In-car web app hub, YouTube theater & live TV player for EV Chromium browsers",
+  "description": "BlipPlay (Stax OS) — In-car web app hub, YouTube theater & live TV player for EV Chromium browsers",
   "engines": {
     "node": ">=20.12"
   },

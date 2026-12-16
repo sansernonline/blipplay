@@ -1,4 +1,4 @@
-// Blip OS lightweight Event Bus — decouples Web Apps, HUD Player, and OS Core.
+// Stax OS lightweight Event Bus — decouples Web Apps, HUD Player, and OS Core.
 export function createEventBus() {
   const listeners = new Map();
 
@@ -19,7 +19,7 @@ export function createEventBus() {
       try {
         fn(payload);
       } catch (err) {
-        console.error(`[BlipOS.bus] listener error on "${event}":`, err);
+        console.error(`[StaxOS.bus] listener error on "${event}":`, err);
       }
     }
   }
