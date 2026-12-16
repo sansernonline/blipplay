@@ -297,7 +297,12 @@ export const EN_DICT = {
   'ภาพปกเพลง: "Highway interchange at night" โดย aotaro (CC BY 2.0) · "Wireless Road at Night" โดย Mark Fischer (CC BY-SA 2.0) · โลโก้ช่องและแอปเป็นของเจ้าของแต่ละราย': 'Music cover photos: "Highway interchange at night" by aotaro (CC BY 2.0) · "Wireless Road at Night" by Mark Fischer (CC BY-SA 2.0) · Channel and app logos belong to their owners',
   'พิมพ์': 'Type',
   'เพื่อยืนยัน': 'to confirm',
-  'ขณะขับ ให้ผู้โดยสารเป็นคนเลือกคลิป': 'While driving, let a passenger pick clips'
+  'ขณะขับ ให้ผู้โดยสารเป็นคนเลือกคลิป': 'While driving, let a passenger pick clips',
+  'YouTube เพลงและวิทยุออนไลน์ และฟรีทีวีไทย 15 ช่อง บนจอรถ': 'YouTube, online music and radio, and 15 free Thai TV channels on your car screen',
+  'อัปเดต 16 ธ.ค. 2569': 'Updated 16 Dec 2026',
+  'ใช้อย่างปลอดภัย': 'Use it safely',
+  'นโยบายและข้อกำหนด': 'Policy and terms',
+  'เครดิต': 'Credits'
 };
 
 let currentLang = 'th';

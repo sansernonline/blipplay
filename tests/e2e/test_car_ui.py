@@ -173,6 +173,23 @@ def test_english(b, base):
     pg.close()
 
 
+def test_about_and_legal(b, base):
+    # owner 2026-12-16: About shows the version big and clear; the policy link lives in the PDPA pane
+    pg = page(b, base + "#view=settings")
+    pg.click("[data-pane=about]")
+    num = pg.inner_text("#pane-about .about-num").strip()
+    size = pg.evaluate("parseFloat(getComputedStyle(document.querySelector('#pane-about .about-num')).fontSize)")
+    check("About shows version 2.2.0 at 28px or more", num == "2.2.0" and size >= 28, f"{num} {size}")
+    check("About has no /legal link of its own", pg.locator("#pane-about a[href='/legal']").count() == 0)
+    pg.click("#pane-about [data-goto-pane=privacy]")
+    check("policy button opens the PDPA pane with the /legal link", pg.is_visible("#pane-privacy a[href='/legal']")
+          and pg.get_attribute("#set-nav [data-pane=privacy]", "aria-selected") == "true")
+    pg.goto(base + "legal" if base.endswith("/") else base + "/legal")
+    font = pg.evaluate("getComputedStyle(document.body).fontFamily")
+    check("/legal uses the app font, not the browser default", font.startswith("Inter"), font)
+    pg.close()
+
+
 # Elements that must sit where the mockup puts them (±2 px), per screen: (mockup screen, app view, selectors)
 PARITY = [
     ("home", "home", [".home-search", ".now-hero", ".apps-row", ".pin-row", ".dock"]),
@@ -566,7 +583,7 @@ def main():
         with sync_playwright() as p:
             b = p.chromium.launch(channel="chrome")
             for t in (test_consent_gate, test_logos_and_covers, test_no_scroll, test_player_controls,
-                      test_clear_data, test_english, test_mockup_parity, test_tap_hides_controls, test_top_bar, test_report_and_music,
+                      test_clear_data, test_english, test_about_and_legal, test_mockup_parity, test_tap_hides_controls, test_top_bar, test_report_and_music,
                       test_background_and_queue, test_scoped_search, test_responsive, test_polish, test_youtube_link):
                 t(b, base)
             b.close()
