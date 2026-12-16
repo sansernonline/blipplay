@@ -37,6 +37,7 @@
     <symbol id="i-fwd10" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.4-5.7"/><path d="M20 4v4h-4"/><text x="12" y="15.5" font-size="7" font-family="Inter,sans-serif" font-weight="700" fill="currentColor" stroke="none" text-anchor="middle">10</text></symbol>
     <symbol id="i-vol" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></symbol>
     <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 6 6M22 9l-6 6"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></symbol>
     <symbol id="i-ext" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
     <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
     <symbol id="i-car" viewBox="0 0 24 24"><path d="M5 17h14M3 13l2-5.5A2 2 0 0 1 6.9 6h10.2a2 2 0 0 1 1.9 1.5L21 13v4H3z"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></symbol>
@@ -275,7 +276,7 @@
             <button class="seg-tab" role="tab" aria-selected="false" data-yttab="queue">ดูภายหลัง</button>
             <button class="seg-tab" role="tab" aria-selected="false" data-yttab="liked" hidden>ถูกใจ</button>
           </div>
-          <button class="acct" id="yt-acct" type="button" title="เชื่อมหรือยกเลิกบัญชี YouTube ได้ที่หน้าโปรไฟล์"><svg class="ic sm"><use href="#i-user"/></svg><span>ไม่ผูกบัญชี YouTube · ดูแบบสาธารณะ</span></button>
+          <button class="acct" id="yt-acct" type="button" title="เชื่อมหรือยกเลิกบัญชี YouTube ได้ที่หน้าบัญชีที่เชื่อมต่อ"><svg class="ic sm"><use href="#i-user"/></svg><span>ไม่ผูกบัญชี YouTube · ดูแบบสาธารณะ</span></button>
           <label class="head-search">
             <svg class="ic sm" style="color:var(--text-3)"><use href="#i-search"/></svg>
             <input id="yt-head-search" type="text" placeholder="ค้นหาใน YouTube" autocomplete="off">
@@ -505,6 +506,7 @@
         <div class="settings">
           <nav class="set-nav" id="set-nav" aria-label="หมวดตั้งค่า">
             <button class="set-link" type="button" data-pane="profile" aria-selected="false"><svg class="ic sm"><use href="#i-user"/></svg>โปรไฟล์</button>
+            <button class="set-link" type="button" data-pane="accounts" aria-selected="false"><svg class="ic sm"><use href="#i-link"/></svg>บัญชีที่เชื่อมต่อ</button>
             <button class="set-link" type="button" data-pane="display" aria-selected="true"><svg class="ic sm"><use href="#i-display"/></svg>หน้าจอและเสียง</button>
             <button class="set-link" type="button" data-pane="privacy" aria-selected="false"><svg class="ic sm"><use href="#i-shield"/></svg>ข้อมูลส่วนตัว (PDPA)</button>
             <button class="set-link" type="button" data-pane="report" aria-selected="false"><svg class="ic sm"><use href="#i-flag"/></svg>แจ้งปัญหา</button>
@@ -518,10 +520,10 @@
             <div class="prof-row">
               <button class="prof-t on" id="prof-me" type="button"><span class="prof-av"><img src="/img/avatars/driver.svg?v=4" alt=""></span><span class="prof-n" id="prof-me-name">คนขับ</span><span class="prof-s"><span class="use-pill"><i></i>ใช้อยู่</span></span></button>
             </div>
-            <div class="card p1-note yt-link-card">
-              <h3>บัญชี YouTube</h3>
-              <p class="hint" id="yt-link-hint">เชื่อมบัญชีเพื่อดูคลิปที่คุณกดถูกใจบนจอรถ BlipPlay ขอสิทธิ์อ่านอย่างเดียว ไม่โพสต์หรือกดอะไรแทนคุณ</p>
-              <div class="row-actions"><button class="btn" id="btn-yt-link" type="button">เชื่อมบัญชี YouTube</button></div>
+            <div class="card p1-note acct-card">
+              <h3>บัญชีที่เชื่อมต่อ</h3>
+              <p class="hint" id="acct-sum">YouTube ยังไม่ได้เชื่อม · แอปเพลงเชื่อมได้ในระยะถัดไป</p>
+              <div class="row-actions"><button class="btn" id="btn-accounts" type="button">จัดการบัญชี</button></div>
             </div>
             <div class="card p1-note plan-card">
               <h3>แพ็กเกจ</h3>
@@ -534,6 +536,15 @@
               <div class="row-actions"><button class="btn" id="btn-prof-data" type="button">จัดการข้อมูลในเครื่อง</button></div>
             </div>
             </div>
+          </div>
+
+          <!-- Pane: linked accounts · owner 2026-12-16 wants every outside account managed in one place -->
+          <div class="set-pane acct-pane" id="pane-accounts">
+            <div class="prof-head"><div><h1>บัญชีที่เชื่อมต่อ</h1><p class="hint">เชื่อมหรือยกเลิกบัญชีของแอปอื่นได้ที่หน้านี้ที่เดียว BlipPlay ไม่เห็นรหัสผ่านของคุณ</p></div></div>
+            <h3 class="acct-group">วิดีโอ</h3>
+            <div class="acct-row" id="acct-yt"><span class="mark" style="background:#FF0033"><svg class="ic"><use href="#i-yt"/></svg></span><span class="acct-txt"><span class="n">YouTube</span><span class="s" id="yt-link-hint">เชื่อมบัญชีเพื่อดูคลิปที่คุณกดถูกใจบนจอรถ BlipPlay ขอสิทธิ์อ่านอย่างเดียว ไม่โพสต์หรือกดอะไรแทนคุณ</span></span><button class="btn" id="btn-yt-link" type="button">เชื่อมบัญชี YouTube</button></div>
+            <h3 class="acct-group">แอปเพลง · เชื่อมได้ในระยะถัดไป</h3>
+            <div class="acct-grid"><div class="acct-row off"><span class="mark" style="background:#1DB954"><img src="/img/logos/apps/spotify.svg" alt=""></span><span class="acct-txt"><span class="n">Spotify</span><span class="s">ยังเชื่อมไม่ได้ในระยะนี้</span></span></div><div class="acct-row off"><span class="mark" style="background:#FF0033"><img src="/img/logos/apps/youtubemusic.svg" alt=""></span><span class="acct-txt"><span class="n">YouTube Music</span><span class="s">ยังเชื่อมไม่ได้ในระยะนี้</span></span></div><div class="acct-row off"><span class="mark" style="background:#FA2D48"><img src="/img/logos/apps/applemusic.svg" alt=""></span><span class="acct-txt"><span class="n">Apple Music</span><span class="s">ยังเชื่อมไม่ได้ในระยะนี้</span></span></div><div class="acct-row off"><span class="mark full" style="background:#2DD36F"><img src="/img/logos/apps/joox.png" alt=""></span><span class="acct-txt"><span class="n">JOOX</span><span class="s">ยังเชื่อมไม่ได้ในระยะนี้</span></span></div><div class="acct-row off"><span class="mark" style="background:#FF5500"><img src="/img/logos/apps/soundcloud.svg" alt=""></span><span class="acct-txt"><span class="n">SoundCloud</span><span class="s">ยังเชื่อมไม่ได้ในระยะนี้</span></span></div><div class="acct-row off"><span class="mark" style="background:#A238FF"><img src="/img/logos/apps/deezer.svg" alt=""></span><span class="acct-txt"><span class="n">Deezer</span><span class="s">ยังเชื่อมไม่ได้ในระยะนี้</span></span></div></div>
           </div>
 
           <!-- Pane 1: Display & Connection -->

@@ -438,6 +438,7 @@ export function createBlipOS() {
   function openView(viewId, opts = {}) {
     // owner 2026-12-15: the profile page now lives in settings; old links to #view=profiles still land there
     if (viewId === 'profiles') return openView('settings', { ...opts, pane: 'profile' });
+    if (viewId === 'accounts') return openView('settings', { ...opts, pane: 'accounts' });
     const hasConsent = Boolean(loadConsent());
     const target = (!hasConsent && viewId !== 'consent') ? 'consent' : viewId;
 
@@ -478,6 +479,7 @@ export function createBlipOS() {
     $('btn-plan')?.addEventListener('click', () => openView('plans'));
     $('btn-me')?.addEventListener('click', () => openView('settings', { pane: 'profile' }));
     $('btn-prof-data')?.addEventListener('click', () => openView('settings', { pane: 'privacy' }));
+    $('btn-accounts')?.addEventListener('click', () => openView('settings', { pane: 'accounts' }));
     $('prof-me')?.addEventListener('click', openProfileSheet);
     document.querySelectorAll('#avatar-grid button').forEach((btn) => btn.addEventListener('click', () => pickSheetAvatar(btn.dataset.av)));
     $('pe-save')?.addEventListener('click', saveProfileSheet);
