@@ -15,7 +15,6 @@ export const EN_DICT = {
   'หน้าหลัก': 'Home',
   'เพลง': 'Music',
   'ทีวีสด': 'Live TV',
-  'โรงหนัง': 'Cinema',
   'BlipPlay หน้าหลัก': 'BlipPlay Home',
   'ปิด / เปิดเสียง': 'Mute / Unmute',
   'ระดับเสียง': 'Volume',
@@ -37,9 +36,6 @@ export const EN_DICT = {
   'หาคลิปอื่นใน YouTube': 'Find other clips on YouTube',
   'ค้นหาใน YouTube': 'Search on YouTube',
   'เพลงและวิทยุ': 'Music and Radio',
-  'ค้นหาและดูคลิปบนจอรถ': 'Watch clips on the car screen',
-  'โรงหนังและเว็บ': 'Cinema and Web',
-  'หนังและเว็บแอป': 'Movies and web apps',
   'ปักหมุดของฉัน': 'My pins',
   'กดค้างเพื่อแก้ไข': 'Press and hold to edit',
   'ลากเพื่อสลับ แตะ × เพื่อเอาออก · แตะที่อื่นเพื่อเสร็จ': 'Drag to reorder, tap × to remove · Tap elsewhere when done',
@@ -139,12 +135,6 @@ export const EN_DICT = {
   'แจ้งช่องเสีย': 'Report broken channel',
   'ลองเซิร์ฟเวอร์สำรอง': 'Try backup server',
 
-  // Theater Coming Soon
-  'เร็ว ๆ นี้': 'Coming soon',
-  'โรงหนังและเว็บแอป': 'Cinema and Web Apps',
-  'เรากำลังเตรียมทางเปิดบริการดูหนังและเว็บที่ใช้บ่อยจากจอนี้ ระหว่างนี้ดูคลิปจาก YouTube ทีวีสด และฟังเพลงได้ตามปกติ': 'We are preparing movie streaming and favorite web apps for this screen. Meanwhile enjoy YouTube, live TV, and music as usual',
-  'แจ้งเตือนเมื่อเปิดใช้': 'Notify me when ready',
-  'จะแจ้งเตือนเมื่อพร้อม': "We'll notify you when ready",
   'ไปที่ YouTube': 'Go to YouTube',
 
   // Consent & PDPA

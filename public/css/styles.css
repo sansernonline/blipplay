@@ -261,29 +261,6 @@ img.ph { width: 100%; height: 100%; object-fit: cover; display: block; }
 .up-next .t { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .up-next .d { font-variant-numeric: tabular-nums; flex-shrink: 0; }
 
-.apps-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
-.app-tile {
-  display: flex; align-items: center; gap: 16px; padding: 12px 16px; height: 72px;
-  text-align: left; background: var(--bg-surface); border: 1px solid var(--line);
-  border-radius: 16px; box-shadow: var(--shadow-1);
-  transition: background var(--ease), border-color var(--ease);
-}
-.app-tile:hover { background: var(--bg-raised); border-color: var(--line-strong); }
-.app-logo {
-  width: 48px; height: 48px; border-radius: 12px; background: var(--bg-raised);
-  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-}
-.app-logo.stack { gap: 0; background: transparent; width: auto; }
-.app-logo.stack > * {
-  width: 28px; height: 28px; border-radius: 8px; margin-left: -6px;
-  box-shadow: 0 0 0 2px var(--bg-surface); background: #0E0F11;
-  display: flex; align-items: center; justify-content: center; padding: 4px;
-}
-.app-logo.stack > *:first-child { margin-left: 0; }
-.app-name { font-size: var(--fs-md); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.app-sub { font-size: var(--fs-xs); color: var(--text-2); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.app-sub .dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--live); margin-right: 5px; vertical-align: middle; }
-
 .pin-row { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 12px; }
 .pin {
   position: relative; display: flex; align-items: center; gap: 12px;
@@ -737,23 +714,6 @@ img.ph { width: 100%; height: 100%; object-fit: cover; display: block; }
 }
 .zap-group { display: flex; gap: 8px; align-items: center; }
 
-/* ===== THEATER COMING SOON (#v-theater) ===== */
-.theater { padding: 24px 32px; gap: 16px; align-items: center; justify-content: center; }
-.soon-card { width: 760px; padding: 40px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; }
-.soon-tag {
-  height: 40px; padding: 0 20px; border-radius: 999px; font-size: var(--fs-lg); font-weight: 700;
-  color: #FF5A5A; background: rgba(229, 34, 34, 0.12); border: 1px solid rgba(229, 34, 34, 0.45);
-  display: inline-flex; align-items: center; gap: 4px;
-}
-.soon-t { font-size: var(--fs-xl); font-weight: 700; }
-.soon-d { font-size: var(--fs-md); color: var(--text-2); line-height: 1.6; max-width: 560px; }
-.soon-logos { display: flex; gap: 12px; margin: 8px 0; }
-.soon-logo {
-  width: 56px; height: 56px; border-radius: 14px; background: var(--bg-raised);
-  border: 1px solid var(--line); display: flex; align-items: center; justify-content: center;
-  filter: grayscale(1) brightness(1.8) contrast(.9);
-}
-.soon-logo svg, .soon-logo .logo-img { width: 32px; height: 32px; border-radius: 8px; }
 
 /* ===== CONSENT GATE (#v-consent) ===== */
 .cs {
@@ -1036,7 +996,6 @@ html[data-fit-w="mid"] .settings { grid-template-columns: 220px 1fr; }
 html[data-fit-w="mid"] .set-pane.active,
 html[data-fit-w="mid"] .set-pane.report-pane.active { grid-template-columns: 1fr; }
 html[data-fit-w="mid"] .cs { grid-template-columns: 1fr 340px; }
-.soon-card { max-width: 100%; }
 
 /* Stacked (portrait, or narrower than 900): panels go top to bottom, the video keeps 16:9 */
 html[data-fit-stack="yes"] .player,
@@ -1070,13 +1029,10 @@ html[data-fit-w="narrow"] .dock-item { min-width: 0; flex: 1; padding: 0 4px; }
 html[data-fit-w="narrow"] .home,
 html[data-fit-w="narrow"] .music { padding: 16px; }
 html[data-fit-w="narrow"] .now-hero { grid-template-columns: 1fr; gap: 16px; }
-html[data-fit-w="narrow"] .apps-row,
 html[data-fit-w="narrow"] .pin-row,
 html[data-fit-w="narrow"] .yt-grid,
 html[data-fit-w="narrow"] .rs-row,
 html[data-fit-w="narrow"] .cs-docs { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-html[data-fit-w="narrow"] .soon-card { padding: 24px; }
-html[data-fit-w="narrow"] .soon-logos { flex-wrap: wrap; justify-content: center; }
 .stage-col, .tv-stage-col { min-width: 0; }
 
 /* Mid width and narrow: the hero picture follows its column instead of a fixed 512px */

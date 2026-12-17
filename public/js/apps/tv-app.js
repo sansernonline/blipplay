@@ -67,9 +67,6 @@ export function createTvApp(os) {
 
     if ($('tv-now-ch')) $('tv-now-ch').textContent = `${ch.num} · ${ch.name}`;
     if ($('tv-now-prog')) $('tv-now-prog').textContent = ch.program;
-    if ($('tile-tv-sub')) {
-      $('tile-tv-sub').innerHTML = `<span class="dot"></span>${ch.name} · ${ch.program}`;
-    }
   }
 
   function stopStream() {

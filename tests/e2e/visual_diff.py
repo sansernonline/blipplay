@@ -36,7 +36,6 @@ SCREENS = [
     ("player", "player", "player", None, True),
     ("music", "music", "music", None, True),  # owner 2026-12-15: the music page opens on the music apps tab
     ("tv", "tv", "tv", None, True),
-    ("theater", "theater", "theater", None, True),
     ("privacy", "privacy", "settings", PRIVACY, True),
     ("report", "report", "settings", REPORT, True),
     # owner 2026-12-14: the mockup shows the full profiles and plans; the app is checked against the phase 1 variants

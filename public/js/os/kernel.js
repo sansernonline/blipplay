@@ -253,7 +253,6 @@ export function createStaxOS() {
         : trk.subtitle;
     }
     $('mini-play-ic')?.setAttribute('href', state.musicPlaying ? '#i-pause' : '#i-play');
-    if ($('tile-music-sub')) $('tile-music-sub').textContent = trk.name;
   }
 
   function playMusicTrack(trackOrIndex, { autoPlay = true } = {}) {
@@ -441,6 +440,8 @@ export function createStaxOS() {
     if (viewId === 'accounts') return openView('settings', { ...opts, pane: 'accounts' });
     // owner 2026-12-16: the package page moved into the settings menu; old links to #view=plans land there
     if (viewId === 'plans') return openView('settings', { ...opts, pane: 'plan' });
+    // owner 2026-12-17: the cinema page is gone; old links to #view=theater land on home
+    if (viewId === 'theater') return openView('home', opts);
     const hasConsent = Boolean(loadConsent());
     const target = (!hasConsent && viewId !== 'consent') ? 'consent' : viewId;
 
