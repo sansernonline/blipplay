@@ -13,6 +13,7 @@ import { STARTER_VIDEOS, makeThumbFallback } from '../apps/phase1-data.js';
 import { $, showToast } from '../os/ui.js';
 import { logoFor } from '../apps/logos.js';
 import { reportClientError, trackUsage } from '../os/telemetry.js';
+import { AdaptiveVideoRenderer } from './video-renderer.js';
 
 const YT_IFRAME_API = 'https://www.youtube.com/iframe_api';
 let ytApiPromise = null;
@@ -51,6 +52,29 @@ export function createHudController(os) {
   const stageEl = $('player-stage');
   const ytHost = $('yt-host');
   const videoEl = $('player-video');
+  const canvasEl = $('player-canvas');
+  let videoRenderer = null;
+
+  function ensureVideoRenderer() {
+    if (!canvasEl || !videoEl) return null;
+    const mode = os.state.settings?.renderMode || 'auto';
+    if (!videoRenderer) {
+      videoRenderer = new AdaptiveVideoRenderer(videoEl, canvasEl, {
+        mode,
+        onTierChange: (tier) => {
+          if (tier === 'fallback-native') {
+            canvasEl.classList.add('hidden');
+            videoEl.classList.remove('hidden');
+            videoEl.style.position = '';
+            videoEl.style.left = '';
+          }
+        }
+      });
+    } else if (videoRenderer.preferredMode !== mode) {
+      videoRenderer.initContext(mode);
+    }
+    return videoRenderer;
+  }
   const posterEl = $('player-poster');
   const stateEl = $('player-state');
   const qEl = $('queue');
@@ -77,12 +101,12 @@ export function createHudController(os) {
     },
     play: () => {
       if (activeMode === 'youtube' && ytReady) ytPlayer?.playVideo?.();
-      else if (activeMode === 'video' && videoEl) videoEl.play().catch(() => {});
+      else if (activeMode === 'video' && videoEl) { videoEl.play().catch(() => {}); ensureVideoRenderer()?.start(); }
       isPlaying = true;
     },
     pause: () => {
       if (activeMode === 'youtube' && ytReady) ytPlayer?.pauseVideo?.();
-      else if (activeMode === 'video' && videoEl) videoEl.pause();
+      else if (activeMode === 'video' && videoEl) { videoEl.pause(); videoRenderer?.stop(); }
       isPlaying = false;
     },
     time: () => {
@@ -276,6 +300,8 @@ export function createHudController(os) {
     trackUsage('play_video', 'player', { id: video.id, channel: video.channelTitle });
 
     const token = ++ytToken;
+    videoRenderer?.stop();
+    canvasEl?.classList.add('hidden');
     videoEl?.classList.add('hidden');
     ytHost?.classList.remove('hidden');
 
@@ -628,6 +654,11 @@ export function createHudController(os) {
 
   os.bus.on('queue:changed', renderQueue);
   os.bus.on('pins:changed', paintPinButton);
+  os.bus.on('settings:changed', () => {
+    if (videoRenderer && os.state.settings?.renderMode) {
+      videoRenderer.initContext(os.state.settings.renderMode);
+    }
+  });
   os.bus.on('lang:changed', () => {
     paintVideoInfo(currentVideo);
     renderQueue();
@@ -658,6 +689,6 @@ export function createHudController(os) {
     qEdit,
     enterQueueEdit: () => qEdit.enter(),
     hideHudForPreview: () => { clearTimeout(hudTimer); stageEl?.classList.add('hud-off'); },
-    destroy: stopTimeTicker
+    destroy: () => { stopTimeTicker(); videoRenderer?.destroy(); }
   };
 }

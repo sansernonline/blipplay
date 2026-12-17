@@ -1,3 +1,4 @@
+import { AdaptiveVideoRenderer } from '../hud/video-renderer.js';
 // Live TV App (#v-tv) — Phase 1 exact match.
 // Left 360px guide (9 rows fitting 690px with zero scroll, shows amber 'สัญญาณไม่ดี' before clicking when degraded),
 // Right HLS stage with lower-third + zapper (< ช่องก่อนหน้า, ช่องถัดไป >, แจ้งช่องเสีย, เต็มจอ).
@@ -8,6 +9,27 @@ import { reportClientError, trackUsage } from '../os/telemetry.js';
 
 export function createTvApp(os) {
   const videoEl = $('tv-video');
+  const tvCanvasEl = $('tv-canvas');
+  let tvRenderer = null;
+
+  function ensureTvRenderer() {
+    if (!tvCanvasEl || !videoEl) return null;
+    const mode = os.state.settings?.renderMode || 'auto';
+    if (!tvRenderer) {
+      tvRenderer = new AdaptiveVideoRenderer(videoEl, tvCanvasEl, {
+        mode,
+        onTierChange: (tier) => {
+          if (tier === 'fallback-native') {
+            tvCanvasEl.classList.add('hidden');
+            videoEl.classList.remove('hidden');
+          }
+        }
+      });
+    } else if (tvRenderer.preferredMode !== mode) {
+      tvRenderer.initContext(mode);
+    }
+    return tvRenderer;
+  }
   const stageEl = $('tv-stage');
   const stateEl = $('tv-state');
 
@@ -70,6 +92,7 @@ export function createTvApp(os) {
   }
 
   function stopStream() {
+    if (tvRenderer) { tvRenderer.stop(); }
     if (hls) {
       hls.destroy();
       hls = null;
@@ -187,8 +210,18 @@ export function createTvApp(os) {
   os.bus.on('media:toggle', (source) => {
     if (source === 'tv') videoEl.paused ? videoEl.play().catch(() => {}) : videoEl.pause();
   });
-  videoEl?.addEventListener('play', () => os.bus.emit('media:state', { source: 'tv', playing: true }));
-  videoEl?.addEventListener('pause', () => os.bus.emit('media:state', { source: 'tv', playing: false }));
+  videoEl?.addEventListener('play', () => {
+      const mode = os.state.settings?.renderMode || 'auto';
+      if (tvCanvasEl && mode !== 'auto') {
+        tvCanvasEl.classList.remove('hidden');
+        ensureTvRenderer()?.start();
+      } else if (tvCanvasEl) {
+        tvCanvasEl.classList.add('hidden');
+        tvRenderer?.stop();
+      }
+      os.bus.emit('media:state', { source: 'tv', playing: true });
+    });
+  videoEl?.addEventListener('pause', () => { tvRenderer?.stop(); os.bus.emit('media:state', { source: 'tv', playing: false }); });
   // owner 2026-12-15: the channel keeps playing when you leave this page; coming back must not restart it
   os.bus.on('view:changed', ({ view }) => {
     if (view !== 'tv') return;

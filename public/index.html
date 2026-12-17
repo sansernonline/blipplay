@@ -285,6 +285,7 @@
             <div class="pcard">
               <div class="stage yt" id="player-stage">
                 <img class="stage-poster" id="player-poster" src="" alt="">
+                <canvas id="player-canvas" class="hidden" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;"></canvas>
                 <video id="player-video" class="hidden" playsinline preload="auto" disablepictureinpicture disableremoteplayback controlslist="nodownload noremoteplayback"></video>
                 <div id="yt-host" class="hidden"></div>
                 <div class="stage-state hidden" id="player-state">
@@ -425,6 +426,7 @@
           </aside>
           <div class="tv-stage-col">
             <div class="stage" id="tv-stage">
+              <canvas id="tv-canvas" class="hidden" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;"></canvas>
               <video id="tv-video" playsinline autoplay disablepictureinpicture disableremoteplayback controlslist="nodownload noremoteplayback"></video>
               <div class="stage-state hidden" id="tv-state">
                 <h3 id="tv-state-title">ช่องนี้ยังไม่ส่งสัญญาณมา</h3>
@@ -551,6 +553,21 @@
                   <div class="d">ใช้ Wake Lock ของเบราว์เซอร์</div>
                 </div>
                 <button class="switch" id="sw-wakelock" type="button" role="switch" aria-checked="true" aria-label="กันจอดับขณะเล่น"></button>
+              </div>
+              <div class="set-row" style="border:1px solid rgba(229,34,34,.55);background:rgba(229,34,34,.08);border-radius:12px;padding:12px 14px;margin-top:8px">
+                <div>
+                  <div class="l" style="color:#ff5a5f;display:flex;align-items:center;gap:6px">
+                    <span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#E52222"></span>
+                    โหมดเรนเดอร์วิดีโอ (โซนอันตราย)
+                  </div>
+                  <div class="d" style="color:#ffb3b6">WebGL / BitmapRenderer / 2D · มีความเสี่ยงหากเปิดดูขณะขับขี่</div>
+                </div>
+                <span class="seg-sm" id="render-seg">
+                  <button type="button" data-render-mode="auto" aria-pressed="true">อัตโนมัติ</button>
+                  <button type="button" data-render-mode="webgl" aria-pressed="false">WebGL</button>
+                  <button type="button" data-render-mode="bitmaprenderer" aria-pressed="false">Bitmap</button>
+                  <button type="button" data-render-mode="2d-rvfc" aria-pressed="false">2D</button>
+                </span>
               </div>
             </div>
 
@@ -767,5 +784,19 @@
   </div>
 
   <script type="module" src="/js/main.js"></script>
+
+  <div id="render-warn-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.78);align-items:center;justify-content:center;padding:24px">
+    <div style="max-width:460px;width:100%;background:#1a1113;border:1.5px solid #E52222;border-radius:16px;padding:22px;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,.6)">
+      <div style="font-size:18px;font-weight:700;color:#ff5a5f;margin-bottom:8px">คำเตือนด้านความปลอดภัย (โหมดเรนเดอร์วิดีโอ)</div>
+      <p style="font-size:14px;line-height:1.55;color:#f3d2d4;margin:0 0 18px">
+        การเปิดใช้งานโหมดเรนเดอร์วิดีโอ (WebGL / BitmapRenderer / 2D) สำหรับสตรีม Live TV หรือวิดีโอที่ไม่มี DRM อาจทำให้แสดงภาพวิดีโอต่อเนื่องและเพิ่มความเสี่ยงต่อการเกิดอุบัติเหตุหากคนขับละสายตาจากถนน<br><br>
+        เมื่อกดยืนยัน ระบบจะจำการยอมรับนี้ไว้บนอุปกรณ์นี้และไม่ถามซ้ำอีก
+      </p>
+      <div style="display:flex;gap:10px;justify-content:flex-end">
+        <button type="button" class="btn ghost" id="btn-render-warn-cancel">ยกเลิก</button>
+        <button type="button" class="btn" id="btn-render-warn-confirm" style="background:#E52222;color:#fff;border:none">ฉันเข้าใจและยืนยัน</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>

@@ -375,6 +375,7 @@ export const DEFAULT_ITEMS = [
 ];
 
 export const DEFAULT_SETTINGS = {
+  renderMode: 'auto',
   theme: 'dark',
   accent: 'red',
   fontSize: 'normal',

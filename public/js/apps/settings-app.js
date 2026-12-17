@@ -60,6 +60,9 @@ export function createSettingsApp(os) {
       b.setAttribute('aria-pressed', String(b.dataset.font === (s.fontSize === 'large' ? 'large' : 'normal')));
     });
     $('sw-wakelock')?.setAttribute('aria-checked', String(s.keepScreenAwake !== false));
+    document.querySelectorAll('#render-seg button').forEach((b) => {
+      b.setAttribute('aria-pressed', String(b.dataset.renderMode === (s.renderMode || 'auto')));
+    });
     $('sw-proxy')?.setAttribute('aria-checked', String(Boolean(s.useCorsProxy)));
     if ($('set-yt-key')) $('set-yt-key').value = s.ytApiKey || '';
 
@@ -84,6 +87,46 @@ export function createSettingsApp(os) {
       os.applySettings({ fontSize: b.dataset.font });
       paintDisplayControls();
     });
+  });
+
+  // ==================== VIDEO RENDER MODE (DANGER ZONE) ====================
+  const RENDER_ACK_KEY = 'blipplay_render_warn_ack_v1';
+  let pendingRenderMode = null;
+
+  function applyRenderMode(mode) {
+    os.applySettings({ renderMode: mode });
+    os.bus.emit('settings:changed');
+    paintDisplayControls();
+    showToast(os.t(`เปลี่ยนโหมดเรนเดอร์เป็น ${mode}`, `Render mode set to ${mode}`));
+  }
+
+  document.querySelectorAll('#render-seg button').forEach((b) => {
+    b.addEventListener('click', () => {
+      const mode = b.dataset.renderMode || 'auto';
+      let ack = false;
+      try { ack = localStorage.getItem(RENDER_ACK_KEY) === '1'; } catch { /* ignore */ }
+      if (mode !== 'auto' && !ack) {
+        pendingRenderMode = mode;
+        const m = $('render-warn-modal');
+        if (m) m.style.display = 'flex';
+        return;
+      }
+      applyRenderMode(mode);
+    });
+  });
+
+  $('btn-render-warn-confirm')?.addEventListener('click', () => {
+    try { localStorage.setItem(RENDER_ACK_KEY, '1'); } catch { /* ignore */ }
+    const m = $('render-warn-modal');
+    if (m) m.style.display = 'none';
+    if (pendingRenderMode) applyRenderMode(pendingRenderMode);
+    pendingRenderMode = null;
+  });
+
+  $('btn-render-warn-cancel')?.addEventListener('click', () => {
+    const m = $('render-warn-modal');
+    if (m) m.style.display = 'none';
+    pendingRenderMode = null;
   });
 
   $('sw-wakelock')?.addEventListener('click', (e) => {

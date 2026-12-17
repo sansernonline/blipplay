@@ -5,6 +5,16 @@ const LANG_KEY = 'blipplay_lang';
 const ATTRS = ['title', 'placeholder', 'aria-label'];
 
 export const EN_DICT = {
+  // Video Render Mode (Danger Zone)
+  'โหมดเรนเดอร์วิดีโอ (โซนอันตราย)': 'Video Render Mode (Danger Zone)',
+  'WebGL / BitmapRenderer / 2D · มีความเสี่ยงหากเปิดดูขณะขับขี่': 'WebGL / BitmapRenderer / 2D · Safety risk if watched while driving',
+  'อัตโนมัติ': 'Auto',
+  'คำเตือนด้านความปลอดภัย (โหมดเรนเดอร์วิดีโอ)': 'Safety Warning (Video Render Mode)',
+  'การเปิดใช้งานโหมดเรนเดอร์วิดีโอ (WebGL / BitmapRenderer / 2D) สำหรับสตรีม Live TV หรือวิดีโอที่ไม่มี DRM อาจทำให้แสดงภาพวิดีโอต่อเนื่องและเพิ่มความเสี่ยงต่อการเกิดอุบัติเหตุหากคนขับละสายตาจากถนน': 'Enabling Video Render Mode (WebGL / BitmapRenderer / 2D) for Live TV or non-DRM streams may keep video visible and increase accident risk if the driver looks away from the road.',
+  'เมื่อกดยืนยัน ระบบจะจำการยอมรับนี้ไว้บนอุปกรณ์นี้และไม่ถามซ้ำอีก': 'Once confirmed, this acknowledgment is saved on this device and will not be asked again.',
+  'ยกเลิก': 'Cancel',
+  'ฉันเข้าใจและยืนยัน': 'I Understand & Confirm',
+
   // Topbar & Dock
   'ออนไลน์ · พร้อมรับชม': 'Online · Ready to watch',
   'ออฟไลน์ · ใช้ข้อมูลในเครื่อง': 'Offline · Using local data',
