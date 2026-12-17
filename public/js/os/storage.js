@@ -12,8 +12,7 @@ const KEYS = {
   pins: 'blipplay_pins_v1',
   queue: 'blipplay_queue_v1',
   nowHero: 'blipplay_now_hero_v1',
-  tvHealth: 'blipplay_tv_health_v1',
-  theaterNotify: 'blipplay_theater_notify_v1'
+  tvHealth: 'blipplay_tv_health_v1'
 };
 
 // owner 2026-12-15: each app keeps its own queue
@@ -201,13 +200,7 @@ export function saveTvHealth(health) {
   return writeJson(KEYS.tvHealth, health || {});
 }
 
-export function loadTheaterNotify() {
-  try { return localStorage.getItem(KEYS.theaterNotify) === '1'; } catch { return false; }
-}
 
-export function saveTheaterNotify(val) {
-  try { localStorage.setItem(KEYS.theaterNotify, val ? '1' : '0'); } catch { /* ignore */ }
-}
 
 export function resetAllData() {
   [...Object.values(KEYS), ...Object.values(APP_QUEUE_KEYS)].forEach((k) => {

@@ -90,6 +90,11 @@ def test_consent_gate(b, base):
     pg.reload()
     pg.wait_for_timeout(1000)
     check("reload does not ask again", pg.evaluate("document.querySelector('#v-home').classList.contains('active')"))
+    # owner 2026-12-17: home has no app-tile row and there is no cinema menu
+    check("home has no app-tile row", pg.locator("#v-home .apps-row, #v-home .app-tile").count() == 0)
+    check("no cinema menu or page", pg.locator(".dock-item[data-app=theater], #v-theater").count() == 0)
+    pg.evaluate("StaxOS.openView('theater')")
+    check("old cinema link lands on home", pg.evaluate("document.querySelector('#v-home').classList.contains('active')"))
     check("consent: no page errors", not pg.errors, "; ".join(pg.errors))
     pg.close()
 
@@ -119,7 +124,7 @@ def test_logos_and_covers(b, base):
 
 
 def test_no_scroll(b, base):
-    for view in ["home", "search", "youtube", "player", "music", "tv", "theater", "settings"]:
+    for view in ["home", "search", "youtube", "player", "music", "tv", "settings"]:
         p2 = page(b, base + f"#view={view}")
         over = p2.evaluate("""() => [...document.querySelectorAll('.view.active, .view.active *')]
           .filter(e => !['tracks', 'channels', 'yt-grid'].includes(e.id)) // owner 2026-12-15: the 20-item suggestion lists scroll inside; the page itself does not
@@ -192,12 +197,11 @@ def test_about_and_legal(b, base):
 
 # Elements that must sit where the mockup puts them (±2 px), per screen: (mockup screen, app view, selectors)
 PARITY = [
-    ("home", "home", [".home-search", ".now-hero", ".apps-row", ".pin-row", ".dock"]),
+    ("home", "home", [".home-search", ".now-hero", ".pin-row", ".dock"]),
     ("youtube", "youtube", [".app-head", ".chips", ".yt-grid"]),
     ("music", "music", [".music-now", ".m-right", ".m-head .head-search", ".m-controls"]),
     # the channel list fills the guide in the app (more channels), so check its first row instead of the list box
     ("tv", "tv", [".guide-head", ".ch", ".tv-stage-col", ".stage", ".zapper", ".lower-third"]),
-    ("theater", "theater", [".soon-card", ".soon-logos"]),
     ("player", "player", [".stage", ".pinfo", ".rail-head", ".progress", ".p-row"]),
 ]
 
@@ -321,7 +325,7 @@ def test_report_and_music(b, base):
     pg.click("[data-pane=report]")
     pg.wait_for_timeout(200)
     opts = pg.locator("#rp-page option").count()
-    check("report: page dropdown lists every page and starts at the page you came from", opts >= 9 and pg.input_value("#rp-page") == "tv",
+    check("report: page dropdown lists every page and starts at the page you came from", opts >= 8 and pg.input_value("#rp-page") == "tv",
           f"{opts} options, value {pg.input_value('#rp-page')}")
     check("report: contact takes any text up to 120 characters", pg.get_attribute("#rp-contact", "type") == "text"
           and pg.get_attribute("#rp-contact", "maxlength") == "120")
