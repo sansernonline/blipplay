@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/css/tokens.css">
-  <link rel="stylesheet" href="/css/styles.css">
+  <link rel="stylesheet" href="/css/styles.css?v=2.2.11">
   <link rel="stylesheet" href="/css/motion.css">
   <script src="/js/screen-fit.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/hls.js@1.5.15/dist/hls.min.js"></script>
@@ -56,6 +56,8 @@
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
     <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r=".9"/><circle cx="15" cy="6" r=".9"/><circle cx="9" cy="12" r=".9"/><circle cx="15" cy="12" r=".9"/><circle cx="9" cy="18" r=".9"/><circle cx="15" cy="18" r=".9"/></symbol>
     <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M17 2l4 4-4 4"/><path d="M3 11v-1a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v1a4 4 0 0 1-4 4H3"/><text x="12" y="14.5" font-size="7.5" font-family="Inter,sans-serif" font-weight="700" fill="currentColor" stroke="none" text-anchor="middle">1</text></symbol>
+    <symbol id="i-autoplay" viewBox="0 0 24 24"><rect x="2.5" y="6.5" width="19" height="11" rx="5.5"/><path d="M10.2 9.5l4.6 2.5-4.6 2.5z" fill="currentColor" stroke="none"/></symbol>
   </svg>
 
   <!-- Hidden background audio engine for Music & Online Radio -->
@@ -205,16 +207,18 @@
       <section class="view" id="v-search" data-scope="all">
         <div class="app-head">
           <button class="btn ghost" id="search-back-btn" type="button" style="padding:0 12px" title="กลับ" aria-label="กลับ"><svg class="ic"><use href="#i-back"/></svg></button>
-          <label class="head-search" style="margin-left:0;width:420px">
-            <svg class="ic sm" style="color:var(--text-3)"><use href="#i-search"/></svg>
-            <input id="search-input" type="text" placeholder="พิมพ์คำค้นหา เช่น ข่าว เพลง หรือชื่อช่อง" autocomplete="off">
-          </label>
           <div class="seg-tabs" role="tablist" id="scope-tabs">
             <button class="seg-tab" role="tab" aria-selected="true" data-scope="all">ทั้งหมด</button>
             <button class="seg-tab" role="tab" aria-selected="false" data-scope="yt">YouTube</button>
             <button class="seg-tab" role="tab" aria-selected="false" data-scope="music">เพลงและวิทยุ</button>
             <button class="seg-tab" role="tab" aria-selected="false" data-scope="tv">ข่าวและทีวี</button>
           </div>
+          <label class="head-search">
+            <svg class="ic sm" style="color:var(--text-3)"><use href="#i-search"/></svg>
+            <input id="search-input" type="text" placeholder="พิมพ์คำค้นหา เช่น ข่าว เพลง หรือชื่อช่อง" autocomplete="off">
+            <button class="hs-btn" id="search-submit-btn" type="button" title="ค้นหา" aria-label="ค้นหา"><svg class="ic sm"><use href="#i-search"/></svg></button>
+          </label>
+          <button class="round q-btn" id="search-queue-btn" type="button" data-queue-app="youtube" title="คิว" aria-label="คิว"><svg class="ic"><use href="#i-list"/></svg></button>
         </div>
         <div class="rs">
           <div class="search-banner hidden" id="search-banner"></div>
@@ -316,7 +320,9 @@
                     <div class="p-row">
                       <span class="p-time" id="pv-time">0:00 / 0:00</span>
                       <div class="p-ctl">
-                        <button class="hud-chip" id="pv-mute" type="button" title="ปิด / เปิดเสียง" aria-label="ปิด / เปิดเสียง"><svg class="ic sm"><use href="#i-vol"/></svg></button>
+                        <button class="hud-chip icon-only" id="pv-repeat" type="button" aria-pressed="false" title="เล่นวนซ้ำคลิปนี้" aria-label="เล่นวนซ้ำคลิปนี้"><svg class="ic sm"><use href="#i-repeat"/></svg></button>
+                        <button class="hud-chip" id="sw-autoplay" type="button" role="switch" aria-checked="true" title="เล่นต่ออัตโนมัติ" aria-label="เล่นต่ออัตโนมัติ"><svg class="ic sm"><use href="#i-autoplay"/></svg><span id="sw-autoplay-lbl">อัตโนมัติ</span></button>
+                        <button class="hud-chip icon-only" id="pv-mute" type="button" title="ปิด / เปิดเสียง" aria-label="ปิด / เปิดเสียง"><svg class="ic sm"><use href="#i-vol"/></svg></button>
                         <div class="speed-wrap">
                           <button class="hud-chip" id="pv-quality" type="button" aria-haspopup="true">ความชัด <b id="pv-quality-val">อัตโนมัติ</b></button>
                           <div class="speed-menu" id="quality-menu" hidden></div>
@@ -362,10 +368,6 @@
             <div class="rail-list">
               <div class="rail-label" id="q-label">ถัดไป</div>
               <div class="q-list" id="queue"></div>
-            </div>
-            <div class="rail-foot">
-              <span>เล่นต่ออัตโนมัติ</span>
-              <button class="switch" id="sw-autoplay" type="button" role="switch" aria-checked="true" aria-label="เล่นต่ออัตโนมัติ"></button>
             </div>
           </aside>
         </div>
@@ -785,7 +787,7 @@
     <div id="toasts" aria-live="polite"></div>
   </div>
 
-  <script type="module" src="/js/main.js?v=2.2.9"></script>
+  <script type="module" src="/js/main.js?v=2.2.13"></script>
 
   <div id="render-warn-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.78);align-items:center;justify-content:center;padding:24px">
     <div style="max-width:460px;width:100%;background:#1a1113;border:1.5px solid #E52222;border-radius:16px;padding:22px;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,.6)">

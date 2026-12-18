@@ -170,6 +170,8 @@ export function createHomeApp(os) {
     currentScope = ['all', 'yt', 'music', 'tv'].includes(scope) ? scope : 'all';
     const view = $('v-search');
     if (view) view.dataset.scope = currentScope;
+    const qBtn = $('search-queue-btn');
+    if (qBtn) qBtn.dataset.queueApp = currentScope === 'music' ? 'music' : (currentScope === 'tv' ? 'tv' : 'youtube');
     document.querySelectorAll('#scope-tabs .seg-tab').forEach((tab) => {
       tab.setAttribute('aria-selected', String(tab.dataset.scope === currentScope));
     });
@@ -403,6 +405,7 @@ export function createHomeApp(os) {
   }
 
   $('search-back-btn')?.addEventListener('click', () => os.openView('home'));
+  $('search-submit-btn')?.addEventListener('click', () => executeSearch($('search-input')?.value || ''));
   $('search-input')?.addEventListener('keydown', (e) => {
     if (e.key === 'Enter') executeSearch(e.currentTarget.value);
   });
@@ -450,7 +453,7 @@ export function createHomeApp(os) {
       if (!likedVideos) return;
       grid.innerHTML = '';
       const shownLiked = likedVideos.slice(0, SUGGESTION_COUNT);
-      for (const v of shownLiked) grid.appendChild(buildVideoCard(v, { showQueueBtn: false }));
+      for (const v of shownLiked) grid.appendChild(buildVideoCard(v, { showQueueBtn: true }));
       loadChannelLogos(shownLiked);
       return;
     }
@@ -480,7 +483,7 @@ export function createHomeApp(os) {
     grid.innerHTML = '';
     const shown = source.slice(0, SUGGESTION_COUNT);
     for (const v of shown) {
-      grid.appendChild(buildVideoCard(v, { showQueueBtn: false }));
+      grid.appendChild(buildVideoCard(v, { showQueueBtn: true }));
     }
     loadChannelLogos(shown);
   }

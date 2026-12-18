@@ -1,5 +1,5 @@
 import { AdaptiveVideoRenderer } from '../hud/video-renderer.js';
-import { JsmpegStreamSession } from '../hud/jsmpeg-client.js?v=2.2.9';
+import { JsmpegStreamSession } from '../hud/jsmpeg-client.js?v=2.2.13';
 // Live TV App (#v-tv) — Phase 1 exact match.
 // Left 360px guide (9 rows fitting 690px with zero scroll, shows amber 'สัญญาณไม่ดี' before clicking when degraded),
 // Right HLS stage with lower-third + zapper (< ช่องก่อนหน้า, ช่องถัดไป >, แจ้งช่องเสีย, เต็มจอ).

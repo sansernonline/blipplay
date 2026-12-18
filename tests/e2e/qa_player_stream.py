@@ -179,6 +179,27 @@ def qa_core_navigation_and_layout(browser, base):
         doc_overflow = pg.evaluate("document.documentElement.scrollHeight > document.documentElement.clientHeight + 1")
         check(f"UI smoke [{view}]: active & zero page vertical scroll", active == f"v-{view}" and not doc_overflow, f"active={active} overflow={doc_overflow}")
 
+    # Verify YouTube browse cards have "+ Queue" button and Search button stays at exact same position when entering Search
+    pg.evaluate("StaxOS.openView('youtube')")
+    pg.wait_for_timeout(250)
+    yt_q_count = pg.locator("#yt-grid .q-add").count()
+    check("YouTube browse: video cards have '+ Queue' button", yt_q_count >= 1, f"count={yt_q_count}")
+    yt_btn_box = pg.locator("#yt-head-search-btn").bounding_box()
+    pg.fill("#yt-head-search", "EV")
+    pg.click("#yt-head-search-btn")
+    pg.wait_for_timeout(300)
+    sr_btn_box = pg.locator("#search-submit-btn").bounding_box()
+    same_pos = (
+        yt_btn_box and sr_btn_box
+        and abs(yt_btn_box["x"] - sr_btn_box["x"]) <= 2
+        and abs(yt_btn_box["y"] - sr_btn_box["y"]) <= 2
+    )
+    check(
+        "Search transition: search button stays in exact same position from YouTube -> Search",
+        bool(same_pos),
+        f"yt={yt_btn_box} search={sr_btn_box}",
+    )
+
     check("UI smoke: zero uncaught page errors", len(page_errors) == 0, "; ".join(page_errors))
     pg.close()
 
@@ -289,7 +310,46 @@ def qa_jsmpeg_seek_and_1005(browser, base):
         f"errVisible={err_visible} loaderVisible={loader_visible}",
     )
 
-    # 4. Verify WS close code 1000 ('Stream ended') auto-advances to next clip in queue
+    # 4a. Verify Repeat 1 (#pv-repeat) & Auto-play (#sw-autoplay) live in HUD and work in Widescreen
+    pg.click("#btn-player-wide")
+    pg.wait_for_timeout(150)
+    pg.evaluate("document.getElementById('player-stage')?.classList.remove('hud-off')")
+    check(
+        "Player HUD: Repeat & Auto-play buttons stay accessible in Widescreen mode",
+        pg.is_visible("#player-hud #pv-repeat") and pg.is_visible("#player-hud #sw-autoplay"),
+    )
+    pg.click("#btn-player-wide")
+    pg.wait_for_timeout(150)
+
+    # 4b. Verify Repeat 1 replays the SAME video from start=0 on EOF (code 1000) instead of advancing queue
+    pg.evaluate("""() => {
+      StaxOS.setQueue([{
+        id: 'nextAutoClip1',
+        title: 'Next Auto Clip',
+        channelTitle: 'Spin9',
+        duration: '10:00',
+        durationSec: 600
+      }]);
+      document.getElementById('player-stage')?.classList.remove('hud-off');
+    }""")
+    pg.click("#pv-repeat")
+    pg.wait_for_timeout(150)
+    pg.evaluate("window.__qaNextWsMode = 'close-1000-immediate'")
+    seek_to_ratio(0.98)
+    pg.wait_for_timeout(450)
+    last_after_repeat = pg.evaluate("window.__qaWsLog[window.__qaWsLog.length - 1]")
+    title_after_repeat = pg.inner_text("#pv-title").strip()
+    check(
+        "JSMpeg Repeat 1: EOF (code 1000) replays same clip from 0:00 instead of skipping",
+        title_after_repeat != "Next Auto Clip" and last_after_repeat["start"] == 0,
+        f"title='{title_after_repeat}' lastWs={last_after_repeat}",
+    )
+    # Turn Repeat 1 off before testing Auto-play next
+    pg.evaluate("document.getElementById('player-stage')?.classList.remove('hud-off')")
+    pg.click("#pv-repeat")
+    pg.wait_for_timeout(150)
+
+    # 4c. Verify WS close code 1000 ('Stream ended') auto-advances to next clip in queue when Repeat is off
     pg.evaluate("""() => {
       StaxOS.setQueue([{
         id: 'nextAutoClip1',

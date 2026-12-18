@@ -245,7 +245,8 @@ export class JsmpegStreamSession {
       const session = this;
       // Pace video frame decoding to the WebAudio PTS clock instead of JSMpeg's default
       // streaming loop (which decodes bursts at 60Hz and then freezes ~250ms between chunks).
-      // When minimized to Mini-player / hidden tab, skip video decode + WebGL rendering to save 50-70% browser CPU.
+      // When minimized to Mini-player, WebGL rendering is paused (renderer.enabled = false) to save GPU,
+      // while video PTS stays locked to audioNow so returning to the player is instant with zero catch-up stutter.
       player.updateForStreaming = function () {
         if (this.audio) {
           let didDecode = false;
@@ -258,17 +259,12 @@ export class JsmpegStreamSession {
           } while (didDecode);
           this.audioOut.enabled = true;
         }
-        if (!this.video || !session.videoVisible) return;
+        if (!this.video) return;
         if (this.audio && this.audio.canPlay && this.video.startTime >= 0) {
           const audioNow = this.audio.currentTime;
           if (this.video.currentTime <= audioNow) {
             this.video.decode();
-            // Catch up cleanly if returning from Mini-player or if video lagged behind audio
-            let guard = 0;
-            while (this.video.currentTime + 0.08 < audioNow && guard < 3) {
-              if (!this.video.decode()) break;
-              guard += 1;
-            }
+            if (this.video.currentTime + 0.08 < audioNow) this.video.decode();
           }
         } else {
           this.video.decode();

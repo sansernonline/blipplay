@@ -14,7 +14,7 @@ import { $, showToast } from '../os/ui.js';
 import { logoFor } from '../apps/logos.js';
 import { reportClientError, trackUsage } from '../os/telemetry.js';
 import { AdaptiveVideoRenderer } from './video-renderer.js';
-import { JsmpegStreamSession } from './jsmpeg-client.js?v=2.2.9';
+import { JsmpegStreamSession } from './jsmpeg-client.js?v=2.2.13';
 
 const YT_IFRAME_API = 'https://www.youtube.com/iframe_api';
 let ytApiPromise = null;
@@ -224,7 +224,56 @@ export function createHudController(os) {
 
   os.registerEngine({ setVolume: E.setVolume, setMuted: E.setMuted, pause: E.pause });
 
-  // ---------- HUD Auto-Hide (3s while playing) ----------
+  function isRepeatOn() {
+    return $('pv-repeat')?.getAttribute('aria-pressed') === 'true';
+  }
+  function isAutoplayOn() {
+    return $('sw-autoplay')?.getAttribute('aria-checked') === 'true';
+  }
+  function paintPlaybackToggles() {
+    const rep = Boolean(os.state.settings?.playerRepeat);
+    const auto = os.state.settings?.playerAutoplay !== false;
+    const repBtn = $('pv-repeat');
+    if (repBtn) {
+      repBtn.setAttribute('aria-pressed', String(rep));
+      repBtn.title = rep
+        ? os.t('กำลังเล่นวนซ้ำคลิปนี้ (แตะเพื่อปิด)', 'Repeating this clip (tap to turn off)')
+        : os.t('เล่นวนซ้ำคลิปนี้', 'Repeat this clip');
+    }
+    const autoBtn = $('sw-autoplay');
+    if (autoBtn) {
+      autoBtn.setAttribute('aria-checked', String(auto));
+      autoBtn.title = auto
+        ? os.t('เล่นต่ออัตโนมัติ: เปิด', 'Auto-play next: On')
+        : os.t('เล่นต่ออัตโนมัติ: ปิด', 'Auto-play next: Off');
+    }
+    const lbl = $('sw-autoplay-lbl');
+    if (lbl) lbl.textContent = os.t('อัตโนมัติ', 'Auto');
+  }
+  function handleClipEnded() {
+    if (isRepeatOn()) {
+      if (activeMode === 'jsmpeg' && jsmpegSession) {
+        jsmpegSession.endedSignaled = false;
+        jsmpegSession.paused = false;
+        jsmpegSession.startOffset = 0;
+        jsmpegSession.start({ freezeCurrent: false });
+        return;
+      }
+      if (activeMode === 'youtube' && ytReady && ytPlayer) {
+        ytPlayer.seekTo?.(0, true);
+        ytPlayer.playVideo?.();
+        return;
+      }
+      if (activeMode === 'video' && videoEl) {
+        videoEl.currentTime = 0;
+        videoEl.play().catch(() => {});
+        return;
+      }
+    }
+    if (isAutoplayOn() && os.state.queue.length) nextClip();
+  }
+
+  videoEl?.addEventListener('ended', handleClipEnded);
   function closePopovers() {
     $('speed-menu').hidden = true;
     $('quality-menu').hidden = true;
@@ -463,8 +512,7 @@ export function createHudController(os) {
           isPlaying = false;
           os.bus.emit('media:state', { source: 'player', playing: false });
           paintTime();
-          const autoNext = $('sw-autoplay')?.getAttribute('aria-checked') === 'true';
-          if (autoNext && os.state.queue.length) nextClip();
+          handleClipEnded();
         },
         onStateChange: (playing) => {
           isPlaying = Boolean(playing);
@@ -562,8 +610,7 @@ export function createHudController(os) {
                 stageEl?.classList.remove('hud-off');
               } else if (e.data === 0) {
                 isPlaying = false;
-                const autoNext = $('sw-autoplay')?.getAttribute('aria-checked') === 'true';
-                if (autoNext) nextClip();
+                handleClipEnded();
               }
               os.bus.emit('media:state', { source: 'player', playing: e.data === 1 || e.data === 3 }); // 3 = buffering: keep the pause icon steady
               paintTime();
@@ -876,9 +923,20 @@ export function createHudController(os) {
     qEdit.bump();
   });
   $('btn-q-done')?.addEventListener('click', () => qEdit.exit());
-  $('sw-autoplay')?.addEventListener('click', (e) => {
-    const b = e.currentTarget;
-    b.setAttribute('aria-checked', String(b.getAttribute('aria-checked') !== 'true'));
+  paintPlaybackToggles();
+  $('pv-repeat')?.addEventListener('click', () => {
+    const next = !isRepeatOn();
+    os.applySettings({ playerRepeat: next });
+    paintPlaybackToggles();
+    showToast(next ? os.t('เปิดเล่นวนซ้ำคลิปนี้', 'Repeat clip: On') : os.t('ปิดเล่นวนซ้ำคลิปนี้', 'Repeat clip: Off'));
+    hudShow();
+  });
+  $('sw-autoplay')?.addEventListener('click', () => {
+    const next = !isAutoplayOn();
+    os.applySettings({ playerAutoplay: next });
+    paintPlaybackToggles();
+    showToast(next ? os.t('เปิดเล่นต่ออัตโนมัติ', 'Auto-play next: On') : os.t('ปิดเล่นต่ออัตโนมัติ', 'Auto-play next: Off'));
+    hudShow();
   });
 
   // ---------- OS Bus Hooks ----------
@@ -971,6 +1029,7 @@ export function createHudController(os) {
   });
   os.bus.on('lang:changed', () => {
     paintVideoInfo(currentVideo);
+    paintPlaybackToggles();
     renderQueue();
   });
 
