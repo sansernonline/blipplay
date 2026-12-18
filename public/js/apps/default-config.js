@@ -383,6 +383,7 @@ export const DEFAULT_SETTINGS = {
   useCorsProxy: false,
   proxyTemplate: '/api/proxy?url={url}',
   autoplay: true,
+  playerWide: false,
   keepScreenAwake: true,
   ytApiKey: '',
   ytEndpoint: '/api/youtube',

@@ -2,7 +2,10 @@
    Motion uses only opacity and the `translate` property, so layout, video and iframes are not touched. */
 
 html { scrollbar-color: var(--scroll-thumb) var(--scroll-track); }
-.view, .view * { overscroll-behavior: contain; }
+/* A list that reaches its end does not pull the page or reload it. Only the page box, never `.view *`:
+   every overflow:hidden title or thumbnail is a scroll box too, and "contain" there caught the finger
+   before the list around it could scroll (owner 2026-12-18: "touchscreen ลากไม่ไป"). */
+html, body, .view { overscroll-behavior: contain; }
 
 /* Older Chromium without scrollbar-color: 12px round thumb a finger can grab */
 @supports not (scrollbar-color: auto) {
