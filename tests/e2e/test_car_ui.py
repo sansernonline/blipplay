@@ -240,6 +240,15 @@ def test_tap_hides_controls(b, base):
     pg.wait_for_timeout(300)
     check("tap on empty video hides the controls", first is False and hidden is True, f"before={first} after={hidden}")
     check("second tap shows them again", pg.evaluate(off) is False)
+    # owner 2026-12-18: a tap low on the YouTube video showed YouTube's own controls; every empty spot must reach the tap layer
+    pg.evaluate("document.querySelector('#v-player .stage').classList.add('hud-off')")
+    spots = pg.evaluate("""() => { const r = document.querySelector('#v-player .stage').getBoundingClientRect();
+      return [[0.5, 0.95], [0.1, 0.95], [0.97, 0.95], [0.97, 0.85], [0.8, 0.9]].map(([fx, fy]) => {
+        const e = document.elementFromPoint(r.x + r.width * fx, r.y + r.height * fy); return e ? (e.id || e.tagName) : null; }); }""")
+    check("hidden controls: a tap anywhere low on the video lands on the app, never on YouTube",
+          all(s == "tap-layer" for s in spots), str(spots))
+    pg.click("#tap-layer", position={"x": 20, "y": 20})
+    pg.wait_for_timeout(300)
     check("videos block picture-in-picture", pg.evaluate("[...document.querySelectorAll('video')].every(v => v.disablePictureInPicture)"))
     pg.close()
 

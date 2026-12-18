@@ -472,10 +472,8 @@ img.ph { width: 100%; height: 100%; object-fit: cover; display: block; }
 .stage-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
 .tap-layer { position: absolute; inset: 0; z-index: 2; }
-/* YouTube mode: reserve bottom-right 248x136 corner for YouTube Skip Ad button */
-.stage.yt .tap-layer {
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 136px), calc(100% - 248px) calc(100% - 136px), calc(100% - 248px) 100%, 0 100%);
-}
+/* The tap layer covers the whole video, YouTube included. The old 248x136 hole bottom-right for YouTube's
+   Skip Ad button let a tap there open YouTube's own controls instead of ours (owner 2026-12-18) */
 .hud {
   position: absolute; inset: 0; z-index: 3;
   display: flex; flex-direction: column; justify-content: space-between;
