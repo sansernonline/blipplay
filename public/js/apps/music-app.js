@@ -119,7 +119,7 @@ export function createMusicApp(os) {
     showToast(os.t('แอปเพลงยังใช้ไม่ได้ในระยะนี้ ระหว่างนี้ฟังวิทยุ FM ได้', 'Music apps are not available yet. Try FM radio for now.'));
   }));
   os.bus.on('music:source', setSource);
-  setSource('apps'); // owner 2026-12-15: music apps come first
+  setSource('radio'); // owner 2026-12-18: FM radio is default
 
   os.bus.on('view:changed', ({ view }) => {
     if (view === 'music') {

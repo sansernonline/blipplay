@@ -3,7 +3,7 @@
 // Zero external dependencies; uses Node AsyncLocalStorage for per-request Correlation ID.
 import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
-import { appendFileSync, mkdirSync } from 'node:fs';
+import { appendFileSync, mkdirSync, readdirSync, unlinkSync } from 'node:fs';
 import { join } from 'node:path';
 
 const LEVELS = { TRACE: 10, DEBUG: 20, INFO: 30, WARN: 40, ERROR: 50, FATAL: 60 };
@@ -76,12 +76,41 @@ export function formatLogLine({ level, cid, source, message, ctx, err, date = ne
   return line;
 }
 
+let lastPrunedDay = '';
+
+export function resolveLogDir() {
+  const raw = (process.env.LOG_DIR || '').trim();
+  if (/^(off|none|false|0)$/i.test(raw)) return '';
+  if (raw) return raw;
+  // Default to ./logs on local dev; Render/production uses stdout/stderr unless LOG_DIR is explicitly set
+  if (process.env.NODE_ENV !== 'production' && !process.env.RENDER && process.env.LOG_SILENT !== '1') {
+    return join(process.cwd(), 'logs');
+  }
+  return '';
+}
+
+function pruneOldLogs(dir, todayStr) {
+  if (lastPrunedDay === todayStr) return;
+  lastPrunedDay = todayStr;
+  const keepDays = Math.max(1, Number(process.env.LOG_RETENTION_DAYS) || 14);
+  const cutoffMs = Date.now() - keepDays * 24 * 60 * 60 * 1000;
+  try {
+    for (const name of readdirSync(dir)) {
+      const m = name.match(/^(?:app|error)-(\d{4})(\d{2})(\d{2})\.log$/);
+      if (!m) continue;
+      const fileMs = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+      if (fileMs < cutoffMs) unlinkSync(join(dir, name));
+    }
+  } catch { /* ignore */ }
+}
+
 function writeLogFile(level, line) {
-  const dir = process.env.LOG_DIR;
+  const dir = resolveLogDir();
   if (!dir) return;
   try {
     mkdirSync(dir, { recursive: true });
     const day = formatTimestamp().slice(0, 10).replace(/-/g, '');
+    pruneOldLogs(dir, day);
     appendFileSync(join(dir, `app-${day}.log`), `${line}\n`, 'utf8');
     if (level === 'ERROR' || level === 'FATAL') {
       appendFileSync(join(dir, `error-${day}.log`), `${line}\n`, 'utf8');

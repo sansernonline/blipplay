@@ -14,7 +14,7 @@ process.env.GOOGLE_CLIENT_ID = '12345-test.apps.googleusercontent.com';
 // These checks cover the phone system (QR pairing, sessions, sync), which is off in phase 1 and kept for phase 2
 process.env.BLIPPLAY_PHASE = '2';
 
-const { formatLogLine, redactObject, sanitizeValue } = await import('../src/lib/logger.js');
+const { createLogger, formatLogLine, redactObject, resolveLogDir, sanitizeValue } = await import('../src/lib/logger.js');
 const { parseB2Region, signS3Request } = await import('../src/lib/b2-s3.js');
 const {
   createTicket,
@@ -52,6 +52,25 @@ const { createAppServer } = await import('../server.js');
   });
   assert.match(line, /^2026-04-19 10:00:00\.123 \+07:00 {2}WARN {3}\[req12345\] api\.test {2}Check line injection {2}token=\*\*\* status=429$/);
   assert.equal(line.includes('should-hide'), false);
+
+  // Daily log file writing (app-YYYYMMDD.log + error-YYYYMMDD.log)
+  const testLogDir = join(tempDataDir, 'dev-logs');
+  const prevLogDir = process.env.LOG_DIR;
+  process.env.LOG_DIR = testLogDir;
+  assert.equal(resolveLogDir(), testLogDir);
+  const fileLog = createLogger('test-file-log');
+  fileLog.info('hello file log', { apiKey: 'hidden-123' });
+  fileLog.error('boom error log', { code: 500 });
+  const fsSync = await import('node:fs');
+  const files = fsSync.readdirSync(testLogDir);
+  const appLogName = files.find((f) => /^app-\d{8}\.log$/.test(f));
+  const errLogName = files.find((f) => /^error-\d{8}\.log$/.test(f));
+  assert.ok(appLogName, 'app daily log file created');
+  assert.ok(errLogName, 'error daily log file created');
+  const appBody = fsSync.readFileSync(join(testLogDir, appLogName), 'utf8');
+  assert.ok(appBody.includes('hello file log') && !appBody.includes('hidden-123'));
+  if (prevLogDir === undefined) delete process.env.LOG_DIR;
+  else process.env.LOG_DIR = prevLogDir;
 }
 
 // 2. Start HTTP server on ephemeral port for full integration tests

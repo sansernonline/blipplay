@@ -14,6 +14,7 @@ import { $, showToast } from '../os/ui.js';
 import { logoFor } from '../apps/logos.js';
 import { reportClientError, trackUsage } from '../os/telemetry.js';
 import { AdaptiveVideoRenderer } from './video-renderer.js';
+import { JsmpegStreamSession } from './jsmpeg-client.js?v=2.2.9';
 
 const YT_IFRAME_API = 'https://www.youtube.com/iframe_api';
 let ytApiPromise = null;
@@ -48,12 +49,23 @@ function fmtTime(sec) {
   return h ? `${h}:${String(m).padStart(2, '0')}:${r}` : `${m}:${r}`;
 }
 
+function parseDurationSec(str) {
+  if (typeof str === 'number' && Number.isFinite(str)) return str;
+  if (typeof str !== 'string' || !str.includes(':')) return 0;
+  const parts = str.trim().split(':').map((n) => Number(n));
+  if (parts.some((n) => !Number.isFinite(n))) return 0;
+  if (parts.length === 3) return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  if (parts.length === 2) return parts[0] * 60 + parts[1];
+  return 0;
+}
+
 export function createHudController(os) {
   const stageEl = $('player-stage');
   const ytHost = $('yt-host');
   const videoEl = $('player-video');
-  const canvasEl = $('player-canvas');
+  let canvasEl = $('player-canvas');
   let videoRenderer = null;
+  let jsmpegSession = null;
 
   function ensureVideoRenderer() {
     if (!canvasEl || !videoEl) return null;
@@ -77,6 +89,38 @@ export function createHudController(os) {
   }
   const posterEl = $('player-poster');
   const stateEl = $('player-state');
+  let playerLoaderEl = null;
+  let freezeEl = null;
+  function showFreezeFrame(dataUrl) {
+    if (!stageEl || !dataUrl) return;
+    if (!freezeEl) {
+      freezeEl = document.createElement('img');
+      freezeEl.className = 'stage-freeze hidden';
+      freezeEl.alt = '';
+      stageEl.appendChild(freezeEl);
+    }
+    freezeEl.src = dataUrl;
+    freezeEl.classList.remove('hidden');
+  }
+  function clearFreezeFrame() {
+    if (freezeEl) {
+      freezeEl.classList.add('hidden');
+      freezeEl.removeAttribute('src');
+    }
+  }
+  function setPlayerLoading(show, text = os.t('กำลังโหลดวิดีโอ...', 'Loading video...')) {
+    if (!stageEl) return;
+    if (!playerLoaderEl) {
+      playerLoaderEl = document.createElement('div');
+      playerLoaderEl.className = 'bp-loader hidden';
+      playerLoaderEl.innerHTML = '<div class="bp-spinner"></div><span class="bp-loader-txt"></span>';
+      stageEl.appendChild(playerLoaderEl);
+    }
+    const txt = playerLoaderEl.querySelector('.bp-loader-txt');
+    if (txt) txt.textContent = text;
+    playerLoaderEl.classList.toggle('hidden', !show);
+    stageEl.classList.toggle('is-loading', Boolean(show));
+  }
   const qEl = $('queue');
   const qRail = $('queue-rail');
 
@@ -87,6 +131,25 @@ export function createHudController(os) {
   let ytToken = 0;
   let isPlaying = false;
   let playbackRate = 1;
+  let jsmpegQuality = Number(os.state.settings?.jsmpegQuality) || 480;
+  let jsmpegActualQuality = 0;
+  let jsmpegSourceRes = '';
+  let jsmpegAvailableQualities = [360, 480, 720, 1080];
+  let lastPrewarmKey = '';
+
+  function prewarmNextInQueue() {
+    if (os.state.settings?.renderMode !== 'jsmpeg') return;
+    const next = os.state.queue?.[0];
+    if (!next?.id) return;
+    const key = `${next.id}:${jsmpegQuality}`;
+    if (lastPrewarmKey === key) return;
+    lastPrewarmKey = key;
+    fetch('/api/stream/prewarm', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: next.id, q: jsmpegQuality })
+    }).catch(() => {});
+  }
   let hudTimer = null;
   let tickTimer = null;
   let activeMode = 'youtube'; // 'youtube' | 'video'
@@ -94,48 +157,66 @@ export function createHudController(os) {
   // ---------- Unified Engine Facade ----------
   const E = {
     paused: () => {
+      if (activeMode === 'jsmpeg' && jsmpegSession) return jsmpegSession.isPaused();
       if (activeMode === 'youtube') {
         try { return !(ytReady && ytPlayer?.getPlayerState?.() === 1); } catch { return !isPlaying; }
       }
       return videoEl ? videoEl.paused : true;
     },
     play: () => {
-      if (activeMode === 'youtube' && ytReady) ytPlayer?.playVideo?.();
+      if (activeMode === 'jsmpeg' && jsmpegSession) jsmpegSession.play();
+      else if (activeMode === 'youtube' && ytReady) ytPlayer?.playVideo?.();
       else if (activeMode === 'video' && videoEl) { videoEl.play().catch(() => {}); ensureVideoRenderer()?.start(); }
       isPlaying = true;
     },
     pause: () => {
-      if (activeMode === 'youtube' && ytReady) ytPlayer?.pauseVideo?.();
+      const curSec = Math.floor(E.time());
+      if (activeMode === 'jsmpeg' && jsmpegSession) jsmpegSession.pause();
+      else if (activeMode === 'youtube' && ytReady) ytPlayer?.pauseVideo?.();
       else if (activeMode === 'video' && videoEl) { videoEl.pause(); videoRenderer?.stop(); }
       isPlaying = false;
+      if (currentVideo && curSec > 0) {
+        lastSavedHeroSec = curSec;
+        os.setNowHero({ ...os.state.nowHero, positionSec: curSec });
+      }
     },
     time: () => {
+      if (activeMode === 'jsmpeg' && jsmpegSession) return jsmpegSession.getTime();
       if (activeMode === 'youtube' && ytReady) {
         try { return Number(ytPlayer?.getCurrentTime?.() || 0); } catch { return 0; }
       }
       return Number(videoEl?.currentTime || 0);
     },
     dur: () => {
+      const fallbackDur = Number(currentVideo?.durationSec) || parseDurationSec(currentVideo?.duration) || 0;
       if (activeMode === 'youtube' && ytReady) {
-        try { return Number(ytPlayer?.getDuration?.() || currentVideo?.durationSec || 0); } catch { return currentVideo?.durationSec || 0; }
+        try { return Number(ytPlayer?.getDuration?.() || fallbackDur); } catch { return fallbackDur; }
       }
-      return Number(videoEl?.duration || currentVideo?.durationSec || 0);
+      if (activeMode === 'jsmpeg') {
+        return fallbackDur;
+      }
+      const vDur = Number(videoEl?.duration);
+      return Number.isFinite(vDur) && vDur > 0 ? vDur : fallbackDur;
     },
     seek: (t) => {
       const clamped = Math.max(0, Math.min(t, E.dur() || t));
+      if (activeMode === 'jsmpeg' && jsmpegSession) { jsmpegSession.seek(clamped); return; }
       if (activeMode === 'youtube' && ytReady) ytPlayer?.seekTo?.(clamped, true);
       else if (activeMode === 'video' && videoEl) videoEl.currentTime = clamped;
     },
     setRate: (r) => {
       playbackRate = r;
+      if (jsmpegSession) { jsmpegSession.setRate(r); return; }
       if (activeMode === 'youtube' && ytReady) ytPlayer?.setPlaybackRate?.(r);
       else if (activeMode === 'video' && videoEl) videoEl.playbackRate = r;
     },
     setVolume: (v) => {
+      if (jsmpegSession) { jsmpegSession.setVolume(v / 100); return; }
       if (activeMode === 'youtube' && ytReady) ytPlayer?.setVolume?.(v);
       else if (activeMode === 'video' && videoEl) videoEl.volume = v / 100;
     },
     setMuted: (m) => {
+      if (jsmpegSession) { jsmpegSession.setMuted(m); return; }
       if (activeMode === 'youtube' && ytReady) m ? ytPlayer?.mute?.() : ytPlayer?.unMute?.();
       else if (activeMode === 'video' && videoEl) videoEl.muted = m;
     }
@@ -172,6 +253,8 @@ export function createHudController(os) {
   const playIconUse = document.querySelector('#hud-play use');
   let paintedTime = { pct: -1, text: '', icon: '' };
 
+  let lastSavedHeroSec = -1;
+
   function paintTime() {
     const cur = E.time();
     const dur = E.dur();
@@ -190,8 +273,15 @@ export function createHudController(os) {
 
     if (dur > 0 && currentVideo) {
       const rem = Math.max(0, dur - cur);
+      const sec = Math.floor(cur);
       os.state.nowHero.progressPct = Math.round(pct);
       os.state.nowHero.remainingText = fmtTime(rem);
+      os.state.nowHero.positionSec = sec;
+      // Persist resume position every ~5s so Home "Resume" continues where left off even after reload
+      if (Math.abs(sec - lastSavedHeroSec) >= 5) {
+        lastSavedHeroSec = sec;
+        os.setNowHero({ ...os.state.nowHero });
+      }
     }
   }
 
@@ -283,8 +373,9 @@ export function createHudController(os) {
   }
 
   // ---------- Load Video into YouTube IFrame API ----------
-  function loadVideo(video, { autoplay = true, takeOver = true } = {}) {
+  function loadVideo(video, { autoplay = true, takeOver = true, startSec = 0 } = {}) {
     if (!video || !video.id) return;
+    const initialSec = Math.max(0, Math.floor(Number(startSec) || 0));
     if (takeOver) { // owner 2026-12-15: only a new play stops the other media; just opening the page must not
       os.pauseMusic();
       os.bus.emit('media:stopTv');
@@ -295,21 +386,128 @@ export function createHudController(os) {
     stageEl?.classList.add('yt');
     hideStageState();
     paintVideoInfo(video);
-    os.setNowHero({ app: 'player', video, progressPct: 0, remainingText: video.duration || '' });
+    lastSavedHeroSec = initialSec;
+    os.setNowHero({ app: 'player', video, progressPct: initialSec > 0 ? (os.state.nowHero?.progressPct || 0) : 0, remainingText: video.duration || '', positionSec: initialSec });
     if ($('pv-src')) $('pv-src').textContent = 'YouTube';
     trackUsage('play_video', 'player', { id: video.id, channel: video.channelTitle });
 
     const token = ++ytToken;
+    if (jsmpegSession) { jsmpegSession.destroy(); jsmpegSession = null; }
     videoRenderer?.stop();
+
+    if (os.state.settings?.renderMode === 'jsmpeg' && canvasEl) {
+      activeMode = 'jsmpeg';
+      ytHost?.classList.add('hidden');
+      videoEl?.classList.add('hidden');
+      posterEl?.classList.remove('hidden');
+      canvasEl.classList.remove('hidden');
+      clearFreezeFrame();
+      jsmpegActualQuality = 0;
+      jsmpegSourceRes = '';
+      jsmpegAvailableQualities = [360, 480, 720, 1080];
+      if ($('pv-quality-val')) $('pv-quality-val').textContent = `${jsmpegQuality}p`;
+      canvasEl = $('player-canvas') || canvasEl;
+      jsmpegSession = new JsmpegStreamSession(canvasEl, {
+        type: 'yt',
+        target: video.id,
+        startSec: initialSec,
+        durationSec: E.dur(),
+        onCanvasReplaced: (fresh) => { canvasEl = fresh; },
+        quality: jsmpegQuality,
+        rate: playbackRate,
+        volume: os.state.volume / 100,
+        muted: os.state.muted,
+        onFreeze: (dataUrl) => {
+          showFreezeFrame(dataUrl);
+        },
+        onLoading: ({ isFreeze } = {}) => {
+          if (isFreeze) {
+            posterEl?.classList.add('hidden');
+          } else {
+            clearFreezeFrame();
+            posterEl?.classList.remove('hidden');
+          }
+          setPlayerLoading(true, isFreeze ? os.t('กำลังปรับสตรีม...', 'Updating stream...') : os.t('กำลังโหลดวิดีโอ...', 'Loading video...'));
+        },
+        onMeta: ({ durationSec, actualQuality, sourceWidth, sourceHeight, availableQualities } = {}) => {
+          if (durationSec > 0 && currentVideo && currentVideo.durationSec !== durationSec) {
+            currentVideo.durationSec = durationSec;
+            currentVideo.duration = fmtTime(durationSec);
+            paintTime();
+          }
+          if (actualQuality > 0) {
+            jsmpegActualQuality = actualQuality;
+            jsmpegSourceRes = sourceWidth && sourceHeight ? `${sourceWidth}×${sourceHeight}` : '';
+            if ($('pv-quality-val')) {
+              $('pv-quality-val').textContent = actualQuality < jsmpegQuality
+                ? `${jsmpegQuality}p (${actualQuality}p)`
+                : `${actualQuality}p`;
+            }
+          }
+          if (Array.isArray(availableQualities) && availableQualities.length) {
+            jsmpegAvailableQualities = availableQualities;
+          }
+        },
+        onReady: () => {
+          clearFreezeFrame();
+          posterEl?.classList.add('hidden');
+          setPlayerLoading(false);
+          isPlaying = true;
+          paintTime();
+          hudShow();
+          prewarmNextInQueue();
+        },
+        onEnded: () => {
+          clearFreezeFrame();
+          setPlayerLoading(false);
+          isPlaying = false;
+          os.bus.emit('media:state', { source: 'player', playing: false });
+          paintTime();
+          const autoNext = $('sw-autoplay')?.getAttribute('aria-checked') === 'true';
+          if (autoNext && os.state.queue.length) nextClip();
+        },
+        onStateChange: (playing) => {
+          isPlaying = Boolean(playing);
+          if (!isPlaying && !jsmpegSession?.pendingSeek) {
+            setPlayerLoading(false);
+          }
+          os.bus.emit('media:state', { source: 'player', playing: isPlaying });
+          paintTime();
+        },
+        onError: (err) => {
+          clearFreezeFrame();
+          setPlayerLoading(false);
+          isPlaying = false;
+          os.bus.emit('media:state', { source: 'player', playing: false });
+          const reason = err?.message
+            ? `${err.message}`
+            : os.t('ตรวจสอบว่าเซิร์ฟเวอร์มี ffmpeg และติดตั้ง youtubei.js แล้ว หรือสลับกลับไปโหมดอัตโนมัติ', 'Check that ffmpeg & youtubei.js are installed on the server, or switch back to Auto mode');
+          showStageState(
+            os.t('ไม่สามารถเปิดสตรีม JSMpeg ได้', 'Could not start JSMpeg stream'),
+            reason,
+            `https://www.youtube.com/watch?v=${video.id}`
+          );
+        }
+      });
+      jsmpegSession.setVideoVisible(os.state.activeView === 'player' && !document.hidden);
+      jsmpegSession.start();
+      paintTime();
+      return;
+    }
+
+    clearFreezeFrame();
+    if ($('pv-quality-val')) $('pv-quality-val').textContent = os.t('อัตโนมัติ', 'Auto');
     canvasEl?.classList.add('hidden');
     videoEl?.classList.add('hidden');
+    posterEl?.classList.remove('hidden');
     ytHost?.classList.remove('hidden');
+    if (autoplay) setPlayerLoading(true, os.t('กำลังโหลดวิดีโอ...', 'Loading video...'));
 
     // If existing YouTube player is ready, reuse loadVideoById seamlessly!
     if (ytReady && ytPlayer && typeof ytPlayer.loadVideoById === 'function') {
       try {
-        if (autoplay) ytPlayer.loadVideoById(video.id);
-        else ytPlayer.cueVideoById(video.id);
+        if (autoplay) ytPlayer.loadVideoById({ videoId: video.id, startSeconds: initialSec });
+        else ytPlayer.cueVideoById({ videoId: video.id, startSeconds: initialSec });
         hudShow();
         return;
       } catch {
@@ -331,10 +529,10 @@ export function createHudController(os) {
             controls: 0,
             rel: 0,
             playsinline: 1,
-            enablejsapi: 1,
             iv_load_policy: 3,
             modestbranding: 1,
             autoplay: autoplay ? 1 : 0,
+            ...(initialSec > 0 ? { start: initialSec } : {}),
             origin: window.location.origin
           },
           events: {
@@ -352,10 +550,14 @@ export function createHudController(os) {
             onStateChange: (e) => {
               if (token !== ytToken) return;
               if (e.data === 1) {
+                setPlayerLoading(false);
                 isPlaying = true;
                 posterEl?.classList.add('hidden');
                 hudShow();
+              } else if (e.data === 3) {
+                setPlayerLoading(true, os.t('กำลังบัฟเฟอร์...', 'Buffering...'));
               } else if (e.data === 2) {
+                setPlayerLoading(false);
                 isPlaying = false;
                 stageEl?.classList.remove('hud-off');
               } else if (e.data === 0) {
@@ -368,6 +570,7 @@ export function createHudController(os) {
             },
             onError: (e) => {
               if (token !== ytToken) return;
+              setPlayerLoading(false);
               reportClientError(`yt_error_${e.data}`, 'player', { videoId: video.id, code: e.data });
               if (e.data === 101 || e.data === 150) {
                 showStageState(
@@ -491,6 +694,44 @@ export function createHudController(os) {
   function paintQualityMenu() {
     const menu = $('quality-menu');
     if (!menu) return;
+    if (activeMode === 'jsmpeg' || os.state.settings?.renderMode === 'jsmpeg') {
+      const options = [
+        { q: 360,  label: os.t('360p · ประหยัดเน็ต', '360p · Data saver') },
+        { q: 480,  label: os.t('480p · แนะนำ', '480p · Recommended') },
+        { q: 720,  label: os.t('720p · คมชัด (HD)', '720p · HD') },
+        { q: 1080, label: os.t('1080p · คมชัดสูง (Full HD)', '1080p · Full HD') }
+      ];
+      let resNote;
+      if (jsmpegSourceRes && jsmpegActualQuality > 0 && jsmpegActualQuality < jsmpegQuality) {
+        resNote = os.t(
+          `ต้นทางจริง: ${jsmpegActualQuality}p (${jsmpegSourceRes}) · YouTube จำกัดสตรีม HD เมื่อไม่ใส่ YT_COOKIE (ขยายภาพเป็น ${jsmpegQuality}p)`,
+          `Actual source: ${jsmpegActualQuality}p (${jsmpegSourceRes}) · YouTube limits HD DASH without YT_COOKIE (upscaled to ${jsmpegQuality}p)`
+        );
+      } else if (jsmpegSourceRes) {
+        resNote = os.t(
+          `ต้นทางจริง: ${jsmpegActualQuality || jsmpegQuality}p (${jsmpegSourceRes}) · โหมด JSMpeg`,
+          `Actual source: ${jsmpegActualQuality || jsmpegQuality}p (${jsmpegSourceRes}) · JSMpeg`
+        );
+      } else {
+        resNote = os.t('โหมด JSMpeg ดึงภาพ DASH จริงตามความชัดที่เลือก', 'JSMpeg mode fetches real DASH video at your selected quality');
+      }
+      menu.innerHTML = options.map((o) =>
+        `<button type="button" data-q="${o.q}" aria-pressed="${o.q === jsmpegQuality}">${o.label}</button>`
+      ).join('') + `<div class="menu-note">${resNote}</div>`;
+      menu.querySelectorAll('button').forEach((btn) => {
+        btn.onclick = () => {
+          const nextQ = Number(btn.dataset.q) || 480;
+          jsmpegQuality = nextQ;
+          os.applySettings({ jsmpegQuality: nextQ });
+          if ($('pv-quality-val')) $('pv-quality-val').textContent = `${nextQ}p`;
+          jsmpegSession?.setQuality(nextQ);
+          prewarmNextInQueue();
+          closePopovers();
+          hudShow();
+        };
+      });
+      return;
+    }
     const now = ytReady && ytPlayer?.getPlaybackQuality ? ytPlayer.getPlaybackQuality() : '';
     const map = { hd2160: '2160p', hd1440: '1440p', hd1080: '1080p', hd720: '720p', large: '480p', medium: '360p', small: '240p', tiny: '144p' };
     const lbl = map[now] ? ` · ${map[now]}` : '';
@@ -641,14 +882,46 @@ export function createHudController(os) {
   });
 
   // ---------- OS Bus Hooks ----------
+  let openingViaAction = false;
+
   os.bus.on('player:playFromQueue', (videoId) => {
+    openingViaAction = true;
     os.openView('player');
+    openingViaAction = false;
     playFromQueue(videoId);
   });
 
   os.bus.on('player:playVideo', (video) => {
+    openingViaAction = true;
     os.openView('player');
+    openingViaAction = false;
     loadVideo(video, { autoplay: true });
+  });
+
+  // Home "Now Hero" / "Resume" (owner 2026-12-18): behave like the bottom-right mini-player —
+  // if the same clip is already active, open the player and keep/resume playback without reloading from 0:00.
+  os.bus.on('player:resumeVideo', (video) => {
+    const target = video || currentVideo;
+    const sameLoaded = Boolean(target?.id && currentVideo?.id === target.id && (jsmpegSession || ytReady));
+    if (sameLoaded) {
+      openingViaAction = true;
+      os.openView('player');
+      openingViaAction = false;
+      os.pauseMusic();
+      os.bus.emit('media:stopTv');
+      os.state.activeMediaSource = 'player';
+      if (E.paused()) E.play();
+      paintTime();
+      hudShow();
+      return;
+    }
+    const savedSec = (os.state.nowHero?.video?.id === target?.id && Number(os.state.nowHero?.positionSec) > 5)
+      ? Math.floor(Number(os.state.nowHero.positionSec))
+      : 0;
+    openingViaAction = true;
+    os.openView('player');
+    openingViaAction = false;
+    loadVideo(target, { autoplay: true, startSec: savedSec });
   });
 
   os.bus.on('media:stopVideo', () => {
@@ -663,7 +936,7 @@ export function createHudController(os) {
       paintVideoInfo(currentVideo);
       renderQueue();
       hudShow();
-      if (!ytPlayer && currentVideo) loadVideo(currentVideo, { autoplay: false, takeOver: false });
+      if (!openingViaAction && !ytPlayer && !jsmpegSession && currentVideo) loadVideo(currentVideo, { autoplay: true, takeOver: false });
     } else {
       closePopovers();
       qEdit.exit();
@@ -671,15 +944,25 @@ export function createHudController(os) {
     }
   });
 
-  os.bus.on('queue:changed', renderQueue);
+  os.bus.on('queue:changed', () => {
+    renderQueue();
+    if (activeMode === 'jsmpeg' && isPlaying) prewarmNextInQueue();
+  });
   os.bus.on('pins:changed', paintPinButton);
   os.bus.on('settings:changed', () => {
-    if (activeMode === 'youtube') {
-      // YouTube renders inside a cross-origin iframe and cannot be drawn onto canvas
-      videoRenderer?.stop();
-      canvasEl?.classList.add('hidden');
-      videoEl?.classList.add('hidden');
-      ytHost?.classList.remove('hidden');
+    const mode = os.state.settings?.renderMode || 'auto';
+    if (mode === 'jsmpeg' && activeMode !== 'jsmpeg' && currentVideo && os.state.activeView === 'player') {
+      loadVideo(currentVideo, { autoplay: true, takeOver: false });
+      return;
+    }
+    if (mode !== 'jsmpeg' && activeMode === 'jsmpeg') {
+      if (jsmpegSession) { jsmpegSession.destroy(); jsmpegSession = null; }
+      clearFreezeFrame();
+      setPlayerLoading(false);
+      os.bus.emit('media:state', { source: 'player', playing: false });
+      if (currentVideo && os.state.activeView === 'player') {
+        loadVideo(currentVideo, { autoplay: true, takeOver: false });
+      }
       return;
     }
     if (videoRenderer && os.state.settings?.renderMode) {
@@ -700,8 +983,10 @@ export function createHudController(os) {
     tickTimer = null;
   }
   function syncTimeTicker() {
-    if (os.state.activeView === 'player' && !document.hidden) startTimeTicker();
+    const visibleOnPlayer = os.state.activeView === 'player' && !document.hidden;
+    if (visibleOnPlayer) startTimeTicker();
     else stopTimeTicker();
+    jsmpegSession?.setVideoVisible(visibleOnPlayer);
   }
   os.bus.on('view:changed', syncTimeTicker);
   document.addEventListener('visibilitychange', syncTimeTicker);
@@ -716,6 +1001,6 @@ export function createHudController(os) {
     qEdit,
     enterQueueEdit: () => qEdit.enter(),
     hideHudForPreview: () => { clearTimeout(hudTimer); stageEl?.classList.add('hud-off'); },
-    destroy: () => { stopTimeTicker(); videoRenderer?.destroy(); }
+    destroy: () => { stopTimeTicker(); jsmpegSession?.destroy(); videoRenderer?.destroy(); }
   };
 }

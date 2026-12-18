@@ -392,7 +392,7 @@
           <div class="m-right">
             <div class="m-head">
               <h2 class="sec-title" style="font-size:var(--fs-lg)">เพลงและวิทยุ</h2>
-              <div class="seg-tabs" id="music-src" role="tablist" aria-label="ฟังจาก"><button class="seg-tab" role="tab" type="button" data-src="apps" aria-selected="true">แอปเพลง</button><button class="seg-tab" role="tab" type="button" data-src="radio" aria-selected="false">วิทยุ FM</button></div>
+              <div class="seg-tabs" id="music-src" role="tablist" aria-label="ฟังจาก"><button class="seg-tab" role="tab" type="button" data-src="radio" aria-selected="true">วิทยุ FM</button><button class="seg-tab" role="tab" type="button" data-src="apps" aria-selected="false">แอปเพลง</button></div>
               <label class="head-search"><svg class="ic sm" style="color:var(--text-3)"><use href="#i-search"/></svg><input id="music-search-input" type="text" placeholder="ค้นหาเพลงหรือสถานีวิทยุ" autocomplete="off"><button class="hs-btn" id="music-search-btn" type="button" title="ค้นหา" aria-label="ค้นหา"><svg class="ic sm"><use href="#i-search"/></svg></button></label><button class="round q-btn" type="button" data-queue-app="music" title="คิว" aria-label="คิว"><svg class="ic"><use href="#i-list"/></svg></button>
             </div>
             <div class="chips radio-only" id="music-chips" style="padding:0">
@@ -493,7 +493,6 @@
               <h3>แพ็กเกจปัจจุบัน</h3>
               <div class="plan-now-row"><b class="plan-now">Free</b><span class="use-pill"><i></i>ใช้อยู่</span><span class="plan-price">0 บาท · ไม่มีวันหมดอายุ</span></div>
               <p class="hint">ใช้ได้ครบทุกอย่าง ค้นหาไม่จำกัด ไม่มีโฆษณาของ BlipPlay · แพ็กเกจแบบจ่ายเงินมาในระยะถัดไป</p>
-              <div class="row-actions"><button class="btn" id="btn-plan" type="button">ดูแพ็กเกจ</button></div>
             </div>
             </div>
             <div class="card p1-note">
@@ -569,6 +568,7 @@
                   <button type="button" data-render-mode="webgl" aria-pressed="false">WebGL</button>
                   <button type="button" data-render-mode="bitmaprenderer" aria-pressed="false">Bitmap</button>
                   <button type="button" data-render-mode="2d-rvfc" aria-pressed="false">2D</button>
+                  <button type="button" data-render-mode="jsmpeg" aria-pressed="false">JSMpeg</button>
                 </span>
               </div>
             </div>
@@ -785,7 +785,7 @@
     <div id="toasts" aria-live="polite"></div>
   </div>
 
-  <script type="module" src="/js/main.js"></script>
+  <script type="module" src="/js/main.js?v=2.2.9"></script>
 
   <div id="render-warn-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.78);align-items:center;justify-content:center;padding:24px">
     <div style="max-width:460px;width:100%;background:#1a1113;border:1.5px solid #E52222;border-radius:16px;padding:22px;color:#fff;box-shadow:0 20px 50px rgba(0,0,0,.6)">

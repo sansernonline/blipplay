@@ -1,49 +1,30 @@
-# Render Blueprint for BlipPlay phase 1 (owner asked 2026-12-16).
-# How to use: Render Dashboard > New > Blueprint > pick this GitHub repo. Render reads this file,
-# asks once for every `sync: false` value, then builds and starts the service.
-# Secrets are never written here: type them in the Dashboard (Environment page).
-# Plan stays `free` until the owner sets a monthly budget. Free sleeps after 15 minutes idle
-# (about 1 minute to wake) and its disk is wiped on every deploy or restart, so saved data
-# (error tickets, admin settings) needs the B2 bucket below to survive.
+# Render Blueprint for BlipPlay (Docker runtime with ffmpeg + youtubei.js for JSMpeg driving mode)
 services:
   - type: web
-    name: blipplay          # name and type cannot change after the service exists
-    runtime: node           # Node version comes from "engines" in package.json (>=20.12)
-    plan: free
-    region: singapore       # closest Render region to Thailand
-    branch: main            # only merged work goes live
+    name: blipplay
+    runtime: docker
+    plan: free           # Upgrade to starter+ for smoother ffmpeg transcoding without cold starts
+    region: singapore
+    branch: main
     autoDeployTrigger: commit
-    buildCommand: npm install --omit=dev
-    startCommand: npm start
-    healthCheckPath: /api/health   # answers 200 with version and live commit
-    buildFilter:
-      ignoredPaths:          # these files do not change the running app, so no redeploy
-        - tests/**
-        - scripts/**
-        - "**/*.md"
+    healthCheckPath: /api/health
     envVars:
-      # Phase 1: no accounts, no phone pairing. Set 2 to turn the phone system back on.
       - key: BLIPPLAY_PHASE
         value: "1"
       - key: LOG_LEVEL
         value: INFO
-      # Search quota per user is a phase 2 feature; leave off in phase 1.
       - key: ENFORCE_SEARCH_QUOTA
         value: "0"
-      # YouTube Data API v3 key. Without it, search falls back to Brave if that key is set.
       - key: YOUTUBE_API_KEY
         sync: false
       - key: BRAVE_SEARCH_API_KEY
         sync: false
-      # Google OAuth Client ID (not a secret). Add the onrender.com URL to its JavaScript origins.
       - key: GOOGLE_CLIENT_ID
         sync: false
-      # Password for /admin. Required on the public internet.
       - key: ADMIN_TOKEN
         generateValue: true
       - key: ALERT_WEBHOOK_URL
         sync: false
-      # Backblaze B2: a private bucket and a key limited to that bucket and the prefix below.
       - key: B2_ENDPOINT
         sync: false
       - key: B2_BUCKET
@@ -54,3 +35,17 @@ services:
         sync: false
       - key: B2_KEY_PREFIX
         value: blipplay/
+      # Optional YouTube cookie header string if cloud IP encounters YouTube bot verification
+      - key: YT_COOKIE
+        sync: false
+      # Resource guardrails for Render Free (512 MB RAM / shared CPU)
+      - key: STREAM_CACHE_MAX_MB
+        value: "60"
+      - key: STREAM_PREWARM
+        value: "0"
+      - key: MAX_CONCURRENT_STREAMS
+        value: "3"
+      - key: FFMPEG_THREADS
+        value: "2"
+      - key: B2_SYNC_DEBOUNCE_MS
+        value: "15000"

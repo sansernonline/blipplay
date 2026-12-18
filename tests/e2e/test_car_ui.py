@@ -344,8 +344,18 @@ def test_report_and_music(b, base):
           and pg.get_attribute("#rp-contact", "maxlength") == "120")
     pg.click(".dock-item[data-app=music]")
     pg.wait_for_timeout(300)
-    # owner 2026-12-15: music apps first, real logos, grey and disabled with a notice
-    check("music: opens on the music apps tab first",
+    # owner 2026-12-18: FM radio opens first by default; music apps tab has real logos, grey and disabled with a notice
+    pg.wait_for_timeout(1200)
+    check("music: opens on the FM radio tab first",
+          pg.get_attribute("#music-src [data-src=radio]", "aria-selected") == "true"
+          and pg.is_visible("#tracks") and not pg.is_visible("#music-apps"))
+    n = pg.locator("#tracks .trk").count()
+    check("music: about 20 suggestions in the list", 6 <= n <= 20, f"{n} rows")
+    check("music: compact search with a red button sits on the right of the header",
+          pg.is_visible(".m-head .head-search #music-search-input") and pg.is_visible("#music-search-btn"))
+    pg.click("#music-src [data-src=apps]")
+    pg.wait_for_timeout(300)
+    check("music: music apps tab shows 6 tiles and hides radio list",
           pg.get_attribute("#music-src [data-src=apps]", "aria-selected") == "true"
           and pg.locator("#music-apps .m-app:visible").count() == 6 and not pg.is_visible("#tracks"))
     check("music: every app tile has its logo, is disabled and says no account is linked",
@@ -358,13 +368,6 @@ def test_report_and_music(b, base):
     pg.wait_for_timeout(300)
     check("music: tapping a disabled app says why and opens no new tab",
           "ยังใช้ไม่ได้" in pg.locator(".toast").first.inner_text() and len(pg.context.pages) == 1)
-    check("music: compact search with a red button sits on the right of the header",
-          pg.is_visible(".m-head .head-search #music-search-input") and pg.is_visible("#music-search-btn"))
-    pg.click("#music-src [data-src=radio]")
-    pg.wait_for_timeout(1500)
-    check("music: radio tab shows the station list", pg.is_visible("#tracks") and not pg.is_visible("#music-apps"))
-    n = pg.locator("#tracks .trk").count()
-    check("music: about 20 suggestions in the list", 6 <= n <= 20, f"{n} rows")
     # owner 2026-12-15: the dock mini player opens the page of what is playing
     pg.click(".dock-item[data-app=tv]")
     pg.wait_for_timeout(1200)

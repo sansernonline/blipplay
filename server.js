@@ -24,9 +24,10 @@ import {
   handleQrPoll,
   handleQrStart
 } from './api/qr-pairing.js';
-import { createLogger, newCorrelationId, runWithCorrelation } from './src/lib/logger.js';
+import { createLogger, newCorrelationId, resolveLogDir, runWithCorrelation } from './src/lib/logger.js';
 import { flushStoreToRemote, getStorageStatus, initStore } from './src/lib/store.js';
 import { PHONE_ENABLED, isPhonePath } from './src/lib/phase.js';
+import { attachVideoWebSocket, cleanTempCacheDir, handleAudioStream, handleStreamPrepare, handleStreamPrewarm } from './src/lib/stream-bridge.js';
 
 const ENV_FILE = fileURLToPath(new URL('./.env', import.meta.url));
 if (existsSync(ENV_FILE)) process.loadEnvFile(ENV_FILE);
@@ -131,9 +132,10 @@ async function serveStatic(pathname, res) {
     const info = await stat(filePath);
     if (!info.isFile()) throw new Error('not a file');
     const body = await readFile(filePath);
+    const ext = extname(filePath);
     res.writeHead(200, {
-      'Content-Type': MIME_TYPES[extname(filePath)] || 'application/octet-stream',
-      'Cache-Control': extname(filePath) === '.html' ? 'no-cache' : 'public, max-age=3600'
+      'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+      'Cache-Control': (ext === '.html' || ext === '.js' || ext === '.css') ? 'no-store' : 'public, max-age=3600'
     });
     res.end(body);
   } catch {
@@ -153,6 +155,23 @@ export function createAppServer() {
       // Phase 1 has no phone system: its API routes and pages answer 404 as if they did not exist
       if (!PHONE_ENABLED && isPhonePath(url.pathname)) {
         res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }).end('Not found');
+        return;
+      }
+      if (url.pathname === '/api/stream/audio' && req.method === 'GET') {
+        await handleAudioStream(req, res, url);
+        return;
+      }
+      if (url.pathname === '/api/stream/prepare' && req.method === 'GET') {
+        await handleStreamPrepare(req, res, url);
+        return;
+      }
+      if (url.pathname === '/api/stream/prewarm' && req.method === 'POST') {
+        try {
+          req.body = await readJsonBody(req);
+          await handleStreamPrewarm(req, res);
+        } catch (err) {
+          if (!res.headersSent) res.writeHead(err.statusCode || 400, { 'Content-Type': 'application/json' }).end(JSON.stringify({ ok: false, error: err.message }));
+        }
         return;
       }
       const route = API_ROUTES[url.pathname];
@@ -188,13 +207,17 @@ export function createAppServer() {
 // Start listener only when executed directly (allows tests to import createAppServer cleanly)
 const isDirectRun = process.argv[1] && fileURLToPath(import.meta.url) === normalize(process.argv[1]);
 if (isDirectRun) {
+  await cleanTempCacheDir().catch(() => {});
   await initStore();
   const server = createAppServer();
+  attachVideoWebSocket(server);
   server.listen(PORT, () => {
+    const logDir = resolveLogDir();
     log.info('BlipPlay server started', {
       port: PORT,
       url: `http://localhost:${PORT}`,
-      storage: getStorageStatus().mode
+      storage: getStorageStatus().mode,
+      ...(logDir ? { logDir } : {})
     });
   });
 
@@ -205,6 +228,7 @@ if (isDirectRun) {
     shuttingDown = true;
     log.info('Graceful shutdown requested', { signal });
     server.close();
+    await cleanTempCacheDir().catch(() => {});
     await flushStoreToRemote().catch(() => {});
     process.exit(0);
   };

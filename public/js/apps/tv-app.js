@@ -1,4 +1,5 @@
 import { AdaptiveVideoRenderer } from '../hud/video-renderer.js';
+import { JsmpegStreamSession } from '../hud/jsmpeg-client.js?v=2.2.9';
 // Live TV App (#v-tv) — Phase 1 exact match.
 // Left 360px guide (9 rows fitting 690px with zero scroll, shows amber 'สัญญาณไม่ดี' before clicking when degraded),
 // Right HLS stage with lower-third + zapper (< ช่องก่อนหน้า, ช่องถัดไป >, แจ้งช่องเสีย, เต็มจอ).
@@ -9,7 +10,7 @@ import { reportClientError, trackUsage } from '../os/telemetry.js';
 
 export function createTvApp(os) {
   const videoEl = $('tv-video');
-  const tvCanvasEl = $('tv-canvas');
+  let tvCanvasEl = $('tv-canvas');
   let tvRenderer = null;
 
   function ensureTvRenderer() {
@@ -32,10 +33,25 @@ export function createTvApp(os) {
   }
   const stageEl = $('tv-stage');
   const stateEl = $('tv-state');
+  let tvLoaderEl = null;
+  function setTvLoading(show, text = os.t('กำลังโหลดสัญญาณ...', 'Loading stream...')) {
+    if (!stageEl) return;
+    if (!tvLoaderEl) {
+      tvLoaderEl = document.createElement('div');
+      tvLoaderEl.className = 'bp-loader hidden';
+      tvLoaderEl.innerHTML = '<div class="bp-spinner"></div><span class="bp-loader-txt"></span>';
+      stageEl.appendChild(tvLoaderEl);
+    }
+    const txt = tvLoaderEl.querySelector('.bp-loader-txt');
+    if (txt) txt.textContent = text;
+    tvLoaderEl.classList.toggle('hidden', !show);
+    stageEl.classList.toggle('is-loading', Boolean(show));
+  }
 
   let activeCat = 'all';
   let activeIdx = 0;
   let hls = null;
+  let jsmpegSession = null;
   let triedProxy = false;
 
   function filteredChannels() {
@@ -92,6 +108,12 @@ export function createTvApp(os) {
   }
 
   function stopStream() {
+    setTvLoading(false);
+    if (jsmpegSession) {
+      jsmpegSession.destroy();
+      jsmpegSession = null;
+      os.bus.emit('media:state', { source: 'tv', playing: false });
+    }
     if (tvRenderer) { tvRenderer.stop(); }
     if (hls) {
       hls.destroy();
@@ -128,14 +150,42 @@ export function createTvApp(os) {
     stateEl?.classList.add('hidden');
     stopStream();
 
+    const renderMode = os.state.settings?.renderMode || 'auto';
+    if (renderMode === 'jsmpeg' && tvCanvasEl) {
+      tvCanvasEl.classList.remove('hidden');
+      videoEl.classList.add('hidden');
+      const tvQ = Number(os.state.settings?.jsmpegQuality) || 480;
+      tvCanvasEl = $('tv-canvas') || tvCanvasEl;
+      jsmpegSession = new JsmpegStreamSession(tvCanvasEl, {
+        type: 'tv',
+        target: ch.url,
+        onCanvasReplaced: (fresh) => { tvCanvasEl = fresh; },
+        quality: tvQ,
+        volume: os.state.volume / 100,
+        muted: os.state.muted,
+        onLoading: () => setTvLoading(true, os.t('กำลังเชื่อมต่อภาพ...', 'Connecting video...')),
+        onReady: () => {
+          setTvLoading(false);
+          os.markTvChannelHealth(ch.id, 'ok');
+        },
+        onStateChange: (playing) => {
+          os.bus.emit('media:state', { source: 'tv', playing: Boolean(playing) });
+        },
+        onError: () => {
+          setTvLoading(false);
+          os.bus.emit('media:state', { source: 'tv', playing: false });
+          showNoSignal(ch);
+        }
+      });
+      jsmpegSession.start();
+      return;
+    }
+    tvCanvasEl?.classList.add('hidden');
+    videoEl.classList.remove('hidden');
+
     const shouldProxy = Boolean(useProxy || os.state.settings.useCorsProxy);
     if (shouldProxy) triedProxy = true;
     const streamUrl = shouldProxy ? `/api/proxy?url=${encodeURIComponent(ch.url)}` : ch.url;
-    if (shouldProxy) {
-      videoEl.setAttribute('crossorigin', 'anonymous');
-    } else {
-      videoEl.removeAttribute('crossorigin');
-    }
 
     videoEl.volume = os.state.volume / 100;
     videoEl.muted = os.state.muted;
@@ -213,22 +263,28 @@ export function createTvApp(os) {
   os.bus.on('media:stopVideo', stopStream);
   os.bus.on('media:stopTv', stopStream);
   os.bus.on('media:toggle', (source) => {
-    if (source === 'tv') videoEl.paused ? videoEl.play().catch(() => {}) : videoEl.pause();
-  });
-  function syncTvRenderMode() {
-    const mode = os.state.settings?.renderMode || 'auto';
-    if (tvCanvasEl && mode !== 'auto' && !videoEl?.paused) {
-      tvCanvasEl.classList.remove('hidden');
-      ensureTvRenderer()?.start();
-    } else if (tvCanvasEl) {
-      tvCanvasEl.classList.add('hidden');
-      videoEl?.classList.remove('hidden');
-      tvRenderer?.stop();
+    if (source !== 'tv') return;
+    if (jsmpegSession) {
+      jsmpegSession.isPaused() ? jsmpegSession.play() : jsmpegSession.pause();
+      return;
     }
-  }
-
+    videoEl.paused ? videoEl.play().catch(() => {}) : videoEl.pause();
+  });
+  os.bus.on('audio:volume', ({ volume, muted }) => {
+    if (jsmpegSession) {
+      jsmpegSession.setVolume(volume / 100);
+      jsmpegSession.setMuted(muted);
+    }
+  });
   videoEl?.addEventListener('play', () => {
-      syncTvRenderMode();
+      const mode = os.state.settings?.renderMode || 'auto';
+      if (tvCanvasEl && mode !== 'auto') {
+        tvCanvasEl.classList.remove('hidden');
+        ensureTvRenderer()?.start();
+      } else if (tvCanvasEl) {
+        tvCanvasEl.classList.add('hidden');
+        tvRenderer?.stop();
+      }
       os.bus.emit('media:state', { source: 'tv', playing: true });
     });
   videoEl?.addEventListener('pause', () => { tvRenderer?.stop(); os.bus.emit('media:state', { source: 'tv', playing: false }); });
@@ -236,10 +292,24 @@ export function createTvApp(os) {
   os.bus.on('view:changed', ({ view }) => {
     if (view !== 'tv') return;
     renderGuide();
-    const isOnAir = os.state.activeMediaSource === 'tv' && os.state.nowTv?.id === currentChannel().id && !videoEl.paused;
+    const jsmpegPlaying = Boolean(jsmpegSession && !jsmpegSession.isPaused());
+    const nativePlaying = Boolean(videoEl && !videoEl.paused);
+    const isOnAir = os.state.activeMediaSource === 'tv' && os.state.nowTv?.id === currentChannel().id && (jsmpegPlaying || nativePlaying);
     if (!isOnAir) playStream(currentChannel());
   });
-  os.bus.on('settings:changed', syncTvRenderMode);
+  os.bus.on('settings:changed', () => {
+    const mode = os.state.settings?.renderMode || 'auto';
+    if (os.state.activeView === 'tv') {
+      const usingJsmpeg = Boolean(jsmpegSession);
+      if ((mode === 'jsmpeg' && !usingJsmpeg) || (mode !== 'jsmpeg' && usingJsmpeg)) {
+        playStream(currentChannel());
+        return;
+      }
+      if (usingJsmpeg && os.state.settings?.jsmpegQuality) {
+        jsmpegSession.setQuality(os.state.settings.jsmpegQuality);
+      }
+    }
+  });
   os.bus.on('lang:changed', renderGuide);
 
   renderGuide();

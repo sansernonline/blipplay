@@ -4,14 +4,20 @@
   "type": "module",
   "private": true,
   "description": "BlipPlay (Stax OS) — In-car web app hub, YouTube theater & live TV player for EV Chromium browsers",
+  "dependencies": {
+    "ws": "^8.18.0",
+    "youtubei.js": "latest"
+  },
   "engines": {
     "node": ">=20.12"
   },
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "test": "node tests/url-parser.test.mjs && node tests/youtube-api.test.mjs && node tests/video-search-api.test.mjs && node tests/platform.test.mjs && node tests/phase1.test.mjs && node tests/ui-parity.test.mjs && node tests/youtube-account.test.mjs",
+    "test": "node tests/url-parser.test.mjs && node tests/youtube-api.test.mjs && node tests/video-search-api.test.mjs && node tests/platform.test.mjs && node tests/phase1.test.mjs && node tests/ui-parity.test.mjs && node tests/youtube-account.test.mjs && node tests/stream-bridge.test.mjs",
     "test:e2e": "python tests/e2e/test_car_ui.py",
+    "test:qa": "python tests/e2e/qa_player_stream.py",
+    "test:qa:live": "python tests/e2e/qa_player_stream.py --live",
     "check:streams": "node scripts/check-streams.mjs",
     "test:visual": "python tests/e2e/visual_diff.py"
   }

@@ -115,7 +115,7 @@ export function createHomeApp(os) {
 
   const resumeHero = () => {
     const vid = os.state.nowHero?.video || STARTER_VIDEOS[0];
-    os.bus.emit('player:playVideo', vid);
+    os.bus.emit('player:resumeVideo', vid);
   };
   $('now-hero-card')?.addEventListener('click', resumeHero);
   $('now-hero-card')?.addEventListener('keydown', (e) => {

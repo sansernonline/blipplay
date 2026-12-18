@@ -120,3 +120,23 @@ npm run dev
 - **YouTube Error 153**: เกิดเมื่อหน้าเว็บส่ง `Referrer-Policy: no-referrer` โปรเจกต์นี้ตั้ง `strict-origin-when-cross-origin` ไว้ทั้งใน `<meta>`, `server.js`, `vercel.json` และ `public/_headers`
 - **ลิงก์ `http://` บนหน้า `https://`**: เบราว์เซอร์บล็อก (Mixed Content) ให้ใช้ลิงก์ `https://` หรือเปิด CORS Proxy ในตั้งค่า
 - ใช้ภาพและเสียงที่ไม่รบกวนการขับ และทำตามกฎจราจรในพื้นที่
+
+
+## โหมดขับขี่ (JSMpeg Driving Mode บน Render Docker)
+
+เพื่อหลีกเลี่ยงการบล็อกแท็ก `<video>` ของเบราว์เซอร์ในรถยนต์ขณะรถวิ่ง ระบบรองรับโหมด **`jsmpeg`** ที่วาดภาพลง `<canvas>` โดยไม่ใช้ `<video>`:
+
+* **ตัวดึงสตรีม YouTube (`youtubei.js`):** ดึงลิงก์ DASH โดยตรงผ่าน Innertube API ใน Node.js (~0.3–1 วินาที) โดยบังคับเลือกโคเดก **H.264 (`avc1`)** + **AAC (`mp4a`)** เพื่อลดภาระ CPU (ไม่ใช้โปรแกรมภายนอกแยกต่างหาก)
+* **Progressive Temp File Buffer (`/tmp/blipplay-stream-cache`):** โหลดไฟล์ผ่าน Node `fetch()` ลงบัฟเฟอร์ชั่วคราวแล้วป้อนเข้า `ffmpeg` ไปพร้อมกัน ช่วยตัดปัญหา `HTTP 403` และทำให้การลาก Seeker, Pause/Resume หรือเปลี่ยนความเร็วทำได้ใน ~0.2–0.5 วินาที
+* **Queue Pre-warming (`/api/stream/prewarm`):** แอบเตรียมและแคชคลิปถัดไปในคิวไว้ล่วงหน้าหลังคลิปปัจจุบันเริ่มเล่น ช่วยให้กดข้ามคลิปถัดไปได้เร็วขึ้นมาก
+* **Prepare & Real Errors (`/api/stream/prepare`):** ตรวจสอบความพร้อม, คืนค่า `durationSec`, และส่งข้อความ error จริงจากเซิร์ฟเวอร์กลับไปแสดงบนหน้าจอทันที
+* **ภาพ (`/ws/video`) & เสียง (`/api/stream/audio`):** `ffmpeg` แปลงภาพเป็น `mpeg1video` (`mpegts`) คุมจังหวะด้วย `realtime=speed=1` และแยกเสียงเป็น MP3 โดยฝั่ง Client เริ่มเสียงตอนถอดรหัสภาพ 2 เฟรมแรกพร้อมแสดงปก/Freeze Frame ใต้ตัวหมุนโหลด (`.bp-loader`)
+
+### ปุ่มปรับความชัด (`360p / 480p / 720p`), ความเร็ว (`0.75x–2x`) และแถบ Seeker
+* **ความชัด:** กดปุ่ม **ความชัด** บนหน้าเล่นเพื่อเลือก `360p` (ประหยัดเน็ต), `480p` (แนะนำ), หรือ `720p` (คมชัด)
+* **ความเร็ว & Seeker:** รองรับ `0.75x`, `1x`, `1.25x`, `1.5x`, `2x` (`setpts`/`atempo`) และลากแถบเวลา (`-ss`) โดยค้างภาพเฟรมล่าสุด (Freeze Frame) ไว้ขณะสลับ
+* **Live TV:** เป็นการออกอากาศสด จึงคงความเร็วที่ `1x`
+
+### การ Deploy บน Render และการรันในเครื่อง
+* **บน Render:** ใช้ `Dockerfile` และ `render.yaml` (`runtime: docker`) ซึ่งติดตั้ง `ffmpeg` และแพ็กเกจ `youtubei.js` ให้อัตโนมัติ (ตั้งค่า `YT_COOKIE` เพิ่มเติมได้หาก IP คลาวด์ติด Bot check และปรับ `STREAM_CACHE_MAX_MB` ได้ตามขนาดดิสก์)
+* **บนเครื่อง Windows (localhost):** ติดตั้งเพียง **`ffmpeg`** (`winget install Gyan.FFmpeg`) แล้วรัน `npm install` และ `npm run dev`
