@@ -419,7 +419,7 @@ export function createHudController(os) {
 
   function renderQueue() {
     if (!qEl) return;
-    const list = os.state.queue.slice(0, 5); // Max 5 visible -> fits 690px with ZERO vertical scroll
+    const list = os.state.queue; // owner 2026-12-18: the whole queue shows and the rail scrolls by finger (was 5, no scroll)
     if (!list.length) {
       qEl.innerHTML = `<div class="q-empty">${os.t('คิวว่าง กด "ต่อคิว" จากหน้าค้นหาหรือหน้า YouTube', 'Queue is empty. Tap "Add to queue" from Search or YouTube')}</div>`;
       paintQueueLabel();
@@ -586,6 +586,24 @@ export function createHudController(os) {
       showToast(os.t(`ปักหมุดช่อง ${ch} แล้ว`, `Pinned channel ${ch}`));
     }
     paintPinButton();
+  });
+
+  // Widescreen (owner 2026-12-18): hide the queue rail so the video gets the full width; remembered per device
+  function paintWide() {
+    const isWide = Boolean(os.state.settings?.playerWide);
+    stageEl?.closest('.player')?.classList.toggle('wide', isWide);
+    const btn = $('btn-player-wide');
+    if (!btn) return;
+    btn.setAttribute('aria-pressed', String(isWide));
+    btn.title = isWide ? os.t('แสดงคิวด้านขวา', 'Show the queue on the right') : os.t('จอกว้าง ซ่อนคิวด้านขวา', 'Widescreen, hide the queue');
+    const span = btn.querySelector('span');
+    if (span) span.textContent = isWide ? os.t('แสดงคิว', 'Show queue') : os.t('จอกว้าง', 'Widescreen');
+  }
+  paintWide();
+  $('btn-player-wide')?.addEventListener('click', () => {
+    os.applySettings({ playerWide: !os.state.settings?.playerWide });
+    paintWide();
+    window.dispatchEvent(new Event('resize')); // the stage changed size, so the video renderer re-fits
   });
 
   $('btn-player-fs')?.addEventListener('click', () => {

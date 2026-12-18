@@ -128,6 +128,7 @@ def test_no_scroll(b, base):
         p2 = page(b, base + f"#view={view}")
         over = p2.evaluate("""() => [...document.querySelectorAll('.view.active, .view.active *')]
           .filter(e => !['tracks', 'channels', 'yt-grid'].includes(e.id)) // owner 2026-12-15: the 20-item suggestion lists scroll inside; the page itself does not
+          .filter(e => !e.classList.contains('rail-list')) // owner 2026-12-18: the player's queue rail scrolls inside too
           .filter(e => { const c = getComputedStyle(e); return /(auto|scroll)/.test(c.overflowY) && e.scrollHeight > e.clientHeight + 1; })
           .map(e => e.id || e.className).slice(0, 3)""")
         check(f"{view}: the page does not scroll at 1360x826 (suggestion lists may)", not over, str(over))
@@ -307,8 +308,11 @@ def test_top_bar(b, base):
     pg.wait_for_timeout(200)
     pg.click("#btn-plan")
     pg.wait_for_timeout(200)
-    check("package pane in the settings menu: menu selected, Free is the only plan",
-          pg.is_visible("#pane-plan") and pg.get_attribute("#set-nav [data-pane=plan]", "aria-selected") == "true"
+    # 386fa3d (2026-12-17) took the package link out of the settings menu, maybe by accident (รอยืนยัน · ผู้ใช้):
+    # the pane must open from the profile either way, and the link, when present, is the selected one
+    nav_plan = pg.locator("#set-nav [data-pane=plan]")
+    check("package pane opens from the profile, Free is the only plan",
+          pg.is_visible("#pane-plan") and (nav_plan.count() == 0 or nav_plan.get_attribute("aria-selected") == "true")
           and pg.locator("#pane-plan .pl").count() == 1 and pg.inner_text("#pane-plan .pl-name").startswith("Free"))
     pg.goto(base + "#view=plans")
     pg.reload()
@@ -550,6 +554,104 @@ LIKED_MOCK = {"items": [{"id": f"likedvid{i:03d}", "snippet": {"title": f"Liked 
 CHANNEL_MOCK = {"items": [{"snippet": {"title": "Somchai Drives", "thumbnails": {"default": {"url": ""}}}}]}
 
 
+def finger_drag(pg, x0, y0, x1, y1, steps=12):
+    """A real touch drag through Chrome's input pipeline (CDP), so native finger scrolling is exercised."""
+    cdp = pg.context.new_cdp_session(pg)
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchStart", "touchPoints": [{"x": x0, "y": y0}]})
+    for i in range(1, steps + 1):
+        cdp.send("Input.dispatchTouchEvent", {"type": "touchMove", "touchPoints": [
+            {"x": x0 + (x1 - x0) * i / steps, "y": y0 + (y1 - y0) * i / steps}]})
+        pg.wait_for_timeout(16)
+    pg.wait_for_timeout(120)
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchEnd", "touchPoints": []})
+    pg.wait_for_timeout(800)
+
+
+FILL_QUEUE = """() => { StaxOS.queues.clear('youtube'); for (let i = 0; i < 20; i++)
+  StaxOS.bus.emit('queue:add', { app: 'youtube', item: { id: 'yt' + i, title: 'Clip ' + i, sub: 'Chan' } }); }"""
+SCROLL_TOP = "(sel) => document.querySelector(sel).scrollTop"
+CENTER = "(sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }"
+
+
+# owner 2026-12-18: "touchscreen ลากไม่ไป" — a finger drag scrolls every list, natively or by the drag-scroll fallback
+def test_touch_scroll(b, base):
+    cases = (("player", "#queue-rail .rail-list"), ("youtube", "#yt-grid"), ("music", "#tracks"), ("tv", "#channels"))
+    for no_native in (False, True):
+        how = "fallback (browser never pans)" if no_native else "native"
+        for view, sel in cases:
+            pg = b.new_page(viewport=VIEW, has_touch=True)
+            pg.add_init_script(FRESH % CONSENT)
+            pg.goto(base)
+            pg.wait_for_timeout(1200)
+            pg.evaluate(FILL_QUEUE)
+            if view == "music":
+                pg.evaluate("StaxOS.openView('music')")
+                pg.click("#music-src [data-src=radio]")
+            else:
+                pg.evaluate(f"StaxOS.openView('{view}')")
+            pg.wait_for_timeout(600)
+            try:  # the radio list fills after its station data loads
+                pg.wait_for_function("(sel) => { const e = document.querySelector(sel); return e.scrollHeight - e.clientHeight >= 60; }",
+                                     arg=sel, timeout=4000)
+            except Exception:
+                pass
+            if no_native:  # like a car browser that sends touch but never scrolls by itself
+                pg.add_style_tag(content="* { touch-action: none !important; }")
+            room = pg.evaluate("(sel) => { const e = document.querySelector(sel); return e.scrollHeight - e.clientHeight; }", sel)
+            if room < 60:
+                check(f"touch {how}: {view} list has enough items to scroll", False, f"only {room}px of overflow")
+                pg.close()
+                continue
+            x, y = pg.evaluate(CENTER, sel)
+            finger_drag(pg, x, y + 120, x, y - 80)
+            moved = pg.evaluate(SCROLL_TOP, sel)
+            check(f"touch {how}: a finger drag scrolls the {view} list", moved > 60, f"scrollTop {moved}")
+            pg.close()
+    # a short tap after a drag still plays the tapped clip (the drag swallows only its own click)
+    pg = b.new_page(viewport=VIEW, has_touch=True)
+    pg.add_init_script(FRESH % CONSENT)
+    pg.goto(base + "#view=player")
+    pg.wait_for_timeout(1200)
+    pg.evaluate(FILL_QUEUE)
+    pg.wait_for_timeout(300)
+    x, y = pg.evaluate(CENTER, "#queue-rail .rail-list")
+    finger_drag(pg, x, y + 120, x, y - 80)
+    first = pg.locator("#queue .q-item").nth(6)
+    vid = first.get_attribute("data-vid")
+    first.tap()
+    pg.wait_for_timeout(500)
+    check("touch: tapping a clip after a drag still plays it", vid not in pg.evaluate("StaxOS.state.queue.map(v => v.id)"),
+          str(pg.evaluate("StaxOS.state.queue.map(v => v.id)")[:8]))
+    pg.close()
+
+
+# owner 2026-12-18: the YouTube player has a widescreen button that hides the queue and is remembered
+def test_widescreen(b, base):
+    pg = page(b, base + "#view=player")
+    stage_w = lambda: pg.evaluate("document.getElementById('player-stage').getBoundingClientRect().width")
+    narrow = stage_w()
+    btn = pg.locator("#btn-player-wide")
+    check("widescreen: the button sits next to Fullscreen", btn.is_visible() and btn.inner_text().strip() == "จอกว้าง", btn.inner_text())
+    btn.click()
+    pg.wait_for_timeout(400)
+    wide = stage_w()
+    check("widescreen: the queue rail hides and the video gets wider",
+          not pg.is_visible("#queue-rail") and wide > narrow + 300, f"{narrow} -> {wide}")
+    check("widescreen: the button reads Show queue and is pressed",
+          btn.inner_text().strip() == "แสดงคิว" and btn.get_attribute("aria-pressed") == "true", btn.inner_text())
+    check("widescreen: no horizontal page overflow",
+          pg.evaluate("document.querySelector('#v-player').scrollWidth <= document.querySelector('#v-player').clientWidth + 1"))
+    pg.reload()
+    pg.wait_for_timeout(1200)
+    check("widescreen: remembered after a reload", not pg.is_visible("#queue-rail")
+          and pg.locator("#btn-player-wide").get_attribute("aria-pressed") == "true")
+    pg.locator("#btn-player-wide").click()
+    pg.wait_for_timeout(300)
+    check("widescreen: pressing again brings the queue back", pg.is_visible("#queue-rail") and abs(stage_w() - narrow) < 2)
+    check("widescreen: no page errors", not pg.errors, "; ".join(pg.errors))
+    pg.close()
+
+
 def test_youtube_link(b, _base):
     """Link flow with Google's sign-in window and API mocked (owner 2026-12-16)."""
     proc, base, data = start_server({"GOOGLE_CLIENT_ID": "e2e-client.apps.googleusercontent.com"})
@@ -595,7 +697,8 @@ def main():
             b = p.chromium.launch(channel="chrome")
             for t in (test_consent_gate, test_logos_and_covers, test_no_scroll, test_player_controls,
                       test_clear_data, test_english, test_about_and_legal, test_mockup_parity, test_tap_hides_controls, test_top_bar, test_report_and_music,
-                      test_background_and_queue, test_scoped_search, test_responsive, test_polish, test_youtube_link):
+                      test_background_and_queue, test_scoped_search, test_responsive, test_polish, test_youtube_link,
+                      test_touch_scroll, test_widescreen):
                 t(b, base)
             b.close()
     finally:
