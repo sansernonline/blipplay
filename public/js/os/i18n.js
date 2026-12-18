@@ -129,6 +129,7 @@ export const EN_DICT = {
   'ยังไม่ได้เชื่อมบัญชี': 'No account linked',
   'ค้นหาเพลงหรือสถานีวิทยุ': 'Search music or radio stations',
   'ไม่ผูกบัญชี YouTube · ดูแบบสาธารณะ': 'No YouTube account linked · public viewing',
+  'ไม่ผูกบัญชี': 'Not linked',
   'แอปนี้ไม่มีการเข้าสู่ระบบ YouTube จึงมองไม่เห็นบัญชีที่คุณใช้ในเบราว์เซอร์ (คลิปที่ค้นและเล่นเป็นแบบสาธารณะ)': 'This app has no YouTube sign-in, so it cannot see the account you use in the browser (clips you search and play are public)',
   'เปิดเครื่องเล่น YouTube': 'Open the YouTube player',
   'เปิดทีวีสด': 'Open live TV',

@@ -7,6 +7,22 @@ import {
 import { $, showToast } from '../os/ui.js';
 
 const CHIP_PUBLIC = 'ไม่ผูกบัญชี YouTube · ดูแบบสาธารณะ';
+const CHIP_PUBLIC_SHORT = 'ไม่ผูกบัญชี';
+
+// Full chip text when it fits, else the short one (owner 2026-12-18: "ถ้าที่เหลือน้อยแสดงแค่ชื่อก็พอ")
+function fitChip() {
+  const chip = $('yt-acct');
+  const span = chip?.querySelector('span');
+  if (!span || !chip.dataset.full) return;
+  span.textContent = chip.dataset.full;
+  chip.classList.remove('short');
+  // measure next frame: the translator swaps the text to English first, and a hidden view has no width yet
+  requestAnimationFrame(() => {
+    if (!chip.offsetParent || span.scrollWidth <= span.clientWidth + 1) return;
+    span.textContent = chip.dataset.short;
+    chip.classList.add('short'); // the short text keeps its width; the tabs give way instead
+  });
+}
 
 export function createYoutubeLink(os, { onLikedChanged }) {
   let clientId = '';
@@ -14,8 +30,13 @@ export function createYoutubeLink(os, { onLikedChanged }) {
 
   function paint() {
     const account = getLinkedAccount();
-    const chipText = $('yt-acct')?.querySelector('span');
-    if (chipText) chipText.textContent = account ? `บัญชี ${account.title}` : CHIP_PUBLIC;
+    const chip = $('yt-acct');
+    if (chip) {
+      chip.dataset.full = account ? `บัญชี ${account.title}` : CHIP_PUBLIC;
+      chip.dataset.short = account ? account.title : CHIP_PUBLIC_SHORT;
+      chip.querySelector('span').textContent = chip.dataset.full;
+      fitChip();
+    }
     $('yt-acct')?.classList.toggle('linked', Boolean(account));
     const likedTab = document.querySelector('#yt-tabs [data-yttab="liked"]');
     if (likedTab) likedTab.hidden = !account;
@@ -80,6 +101,9 @@ export function createYoutubeLink(os, { onLikedChanged }) {
 
   $('btn-yt-link')?.addEventListener('click', () => (getLinkedAccount() ? unlink() : link()));
   $('yt-acct')?.addEventListener('click', () => os.openView('settings', { pane: 'accounts' }));
+  window.addEventListener('resize', fitChip);
+  os.bus.on('lang:changed', fitChip);
+  os.bus.on('view:changed', ({ view } = {}) => { if (view === 'youtube') fitChip(); });
 
   loadServerConfig().then(() => {
     clientId = resolveGoogleClientId(os.state.settings);

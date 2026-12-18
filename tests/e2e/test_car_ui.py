@@ -240,6 +240,15 @@ def test_tap_hides_controls(b, base):
     pg.wait_for_timeout(300)
     check("tap on empty video hides the controls", first is False and hidden is True, f"before={first} after={hidden}")
     check("second tap shows them again", pg.evaluate(off) is False)
+    # owner 2026-12-18: a tap low on the YouTube video showed YouTube's own controls; every empty spot must reach the tap layer
+    pg.evaluate("document.querySelector('#v-player .stage').classList.add('hud-off')")
+    spots = pg.evaluate("""() => { const r = document.querySelector('#v-player .stage').getBoundingClientRect();
+      return [[0.5, 0.95], [0.1, 0.95], [0.97, 0.95], [0.97, 0.85], [0.8, 0.9]].map(([fx, fy]) => {
+        const e = document.elementFromPoint(r.x + r.width * fx, r.y + r.height * fy); return e ? (e.id || e.tagName) : null; }); }""")
+    check("hidden controls: a tap anywhere low on the video lands on the app, never on YouTube",
+          all(s == "tap-layer" for s in spots), str(spots))
+    pg.click("#tap-layer", position={"x": 20, "y": 20})
+    pg.wait_for_timeout(300)
     check("videos block picture-in-picture", pg.evaluate("[...document.querySelectorAll('video')].every(v => v.disablePictureInPicture)"))
     pg.close()
 
@@ -652,6 +661,34 @@ def test_widescreen(b, base):
     pg.close()
 
 
+# owner 2026-12-18: the YouTube account chip was too long and squeezed the search box; when space is short it shows just the name
+HEAD_FIT = """() => { const w = (s) => document.querySelector(s).offsetWidth; // page px, not screen px (the UI is zoomed)
+  const head = document.querySelector('#v-youtube .app-head'), span = document.querySelector('#yt-acct span');
+  return { search: Math.round(w('#v-youtube .head-search')), overflow: head.scrollWidth - head.clientWidth,
+           text: span.textContent.trim(), clipped: span.scrollWidth > span.clientWidth + 1 }; }"""
+
+
+def test_account_chip(b, base):
+    long_name = "ช่องรีวิวรถยนต์ไฟฟ้าและการเดินทางทั่วไทย Somchai Drives Official"
+    for linked in (False, True):
+        for w, h in [(1360, 826)] + SIZES:
+            pg = b.new_page(viewport={"width": w, "height": h})
+            seed = f"localStorage.setItem('blipplay.ytAccount', JSON.stringify({{title: '{long_name}', thumb: ''}}));" if linked else ""
+            pg.add_init_script(FRESH % (CONSENT + ";" + seed))
+            pg.goto(base + "#view=youtube")
+            pg.wait_for_timeout(900)
+            r = pg.evaluate(HEAD_FIT)
+            state = "linked" if linked else "not linked"
+            narrow = pg.evaluate("document.documentElement.dataset.fitW") == "narrow"
+            check(f"{w}x{h} {state}: the search box keeps at least 300px and the header does not spill",
+                  (narrow or r["search"] >= 300) and r["overflow"] <= 1, str(r))
+            short = long_name if linked else "ไม่ผูกบัญชี"
+            full = f"บัญชี {long_name}" if linked else "ไม่ผูกบัญชี YouTube · ดูแบบสาธารณะ"
+            check(f"{w}x{h} {state}: the chip shows its full text, or only the name when short of room",
+                  r["text"] == full and not r["clipped"] or r["text"] == short, str(r))
+            pg.close()
+
+
 def test_youtube_link(b, _base):
     """Link flow with Google's sign-in window and API mocked (owner 2026-12-16)."""
     proc, base, data = start_server({"GOOGLE_CLIENT_ID": "e2e-client.apps.googleusercontent.com"})
@@ -698,7 +735,7 @@ def main():
             for t in (test_consent_gate, test_logos_and_covers, test_no_scroll, test_player_controls,
                       test_clear_data, test_english, test_about_and_legal, test_mockup_parity, test_tap_hides_controls, test_top_bar, test_report_and_music,
                       test_background_and_queue, test_scoped_search, test_responsive, test_polish, test_youtube_link,
-                      test_touch_scroll, test_widescreen):
+                      test_touch_scroll, test_widescreen, test_account_chip):
                 t(b, base)
             b.close()
     finally:

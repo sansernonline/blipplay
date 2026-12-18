@@ -327,6 +327,14 @@ img.ph { width: 100%; height: 100%; object-fit: cover; display: block; }
 /* which streaming account is in use */
 .acct { margin-left: auto; display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 12px; border-radius: 999px; background: var(--bg-surface); border: 1px solid var(--line); color: var(--text-2); font-size: var(--fs-xs); white-space: nowrap; }
 .acct + .head-search { margin-left: 12px; }
+/* owner 2026-12-18: the chip gives way before the search box does (shrink weight 100 vs 1); when its
+   full text does not fit, youtube-link.js swaps in the short one (just the channel name) */
+.acct { flex: 0 100 auto; min-width: 44px; overflow: hidden; }
+.acct.short { flex-shrink: 0; max-width: 200px; }
+.acct > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* still short of room (mid-size screens): the search keeps 300px and the tabs row scrolls sideways */
+#v-youtube .head-search { min-width: 300px; }
+#yt-tabs { min-width: 0; overflow-x: auto; scrollbar-width: none; }
 
 /* ===== UNIFIED SEARCH (#v-search) ===== */
 .rs {
@@ -472,10 +480,8 @@ img.ph { width: 100%; height: 100%; object-fit: cover; display: block; }
 .stage-poster { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 
 .tap-layer { position: absolute; inset: 0; z-index: 2; }
-/* YouTube mode: reserve bottom-right 248x136 corner for YouTube Skip Ad button */
-.stage.yt .tap-layer {
-  clip-path: polygon(0 0, 100% 0, 100% calc(100% - 136px), calc(100% - 248px) calc(100% - 136px), calc(100% - 248px) 100%, 0 100%);
-}
+/* The tap layer covers the whole video, YouTube included. The old 248x136 hole bottom-right for YouTube's
+   Skip Ad button let a tap there open YouTube's own controls instead of ours (owner 2026-12-18) */
 .hud {
   position: absolute; inset: 0; z-index: 3;
   display: flex; flex-direction: column; justify-content: space-between;

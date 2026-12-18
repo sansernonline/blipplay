@@ -2,7 +2,7 @@
 // Implements Phase 1 tasks #3, #4, #5, #6:
 // - Real YouTube IFrame API (controls=0) + HTML5/HLS fallback
 // - 3-second HUD auto-hide while playing, center 40%x50% play/pause tap, outer edge HUD toggle
-// - 248x136 bottom-right cutout in YouTube mode for Skip Ad button
+// - Tap layer covers the whole YouTube video: taps never reach YouTube's own controls (owner 2026-12-18)
 // - Custom seek drag slider, Speed menu (0.75x-2x), Quality menu (HLS levels / YouTube auto note)
 // - Clickable underlined channel name -> YouTube search + real view count & published date + Pin Channel toggle
 // - Hold-to-edit (550ms) Queue Rail persisted to localStorage + auto-play next switch
