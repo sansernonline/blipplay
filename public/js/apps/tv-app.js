@@ -131,6 +131,11 @@ export function createTvApp(os) {
     const shouldProxy = Boolean(useProxy || os.state.settings.useCorsProxy);
     if (shouldProxy) triedProxy = true;
     const streamUrl = shouldProxy ? `/api/proxy?url=${encodeURIComponent(ch.url)}` : ch.url;
+    if (shouldProxy) {
+      videoEl.setAttribute('crossorigin', 'anonymous');
+    } else {
+      videoEl.removeAttribute('crossorigin');
+    }
 
     videoEl.volume = os.state.volume / 100;
     videoEl.muted = os.state.muted;
@@ -210,15 +215,20 @@ export function createTvApp(os) {
   os.bus.on('media:toggle', (source) => {
     if (source === 'tv') videoEl.paused ? videoEl.play().catch(() => {}) : videoEl.pause();
   });
+  function syncTvRenderMode() {
+    const mode = os.state.settings?.renderMode || 'auto';
+    if (tvCanvasEl && mode !== 'auto' && !videoEl?.paused) {
+      tvCanvasEl.classList.remove('hidden');
+      ensureTvRenderer()?.start();
+    } else if (tvCanvasEl) {
+      tvCanvasEl.classList.add('hidden');
+      videoEl?.classList.remove('hidden');
+      tvRenderer?.stop();
+    }
+  }
+
   videoEl?.addEventListener('play', () => {
-      const mode = os.state.settings?.renderMode || 'auto';
-      if (tvCanvasEl && mode !== 'auto') {
-        tvCanvasEl.classList.remove('hidden');
-        ensureTvRenderer()?.start();
-      } else if (tvCanvasEl) {
-        tvCanvasEl.classList.add('hidden');
-        tvRenderer?.stop();
-      }
+      syncTvRenderMode();
       os.bus.emit('media:state', { source: 'tv', playing: true });
     });
   videoEl?.addEventListener('pause', () => { tvRenderer?.stop(); os.bus.emit('media:state', { source: 'tv', playing: false }); });
@@ -229,6 +239,7 @@ export function createTvApp(os) {
     const isOnAir = os.state.activeMediaSource === 'tv' && os.state.nowTv?.id === currentChannel().id && !videoEl.paused;
     if (!isOnAir) playStream(currentChannel());
   });
+  os.bus.on('settings:changed', syncTvRenderMode);
   os.bus.on('lang:changed', renderGuide);
 
   renderGuide();

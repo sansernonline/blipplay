@@ -331,6 +331,7 @@ export function createHudController(os) {
             controls: 0,
             rel: 0,
             playsinline: 1,
+            enablejsapi: 1,
             iv_load_policy: 3,
             modestbranding: 1,
             autoplay: autoplay ? 1 : 0,
@@ -673,6 +674,14 @@ export function createHudController(os) {
   os.bus.on('queue:changed', renderQueue);
   os.bus.on('pins:changed', paintPinButton);
   os.bus.on('settings:changed', () => {
+    if (activeMode === 'youtube') {
+      // YouTube renders inside a cross-origin iframe and cannot be drawn onto canvas
+      videoRenderer?.stop();
+      canvasEl?.classList.add('hidden');
+      videoEl?.classList.add('hidden');
+      ytHost?.classList.remove('hidden');
+      return;
+    }
     if (videoRenderer && os.state.settings?.renderMode) {
       videoRenderer.initContext(os.state.settings.renderMode);
     }

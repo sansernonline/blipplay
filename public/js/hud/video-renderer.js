@@ -264,6 +264,11 @@ export class AdaptiveVideoRenderer {
     return true;
   }
 
+  _fallbackToNative() {
+    this.stop();
+    if (this.onTierChange) this.onTierChange('fallback-native');
+  }
+
   _onFrame = () => {
     if (!this.running || this.destroyed) return;
 
@@ -272,14 +277,15 @@ export class AdaptiveVideoRenderer {
         if (this.activeTier === 'webgl' && this.gl) {
           const gl = this.gl;
           gl.bindTexture(gl.TEXTURE_2D, this.glTexture);
-          if (!this.glTextureReady) {
-            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.video);
-            this.glTextureReady = true;
-          } else {
-            gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, gl.RGBA, gl.UNSIGNED_BYTE, this.video);
-          }
+          // Use texImage2D every frame for better compatibility on car head-unit GPUs
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, this.video);
+          this.glTextureReady = true;
           gl.uniform1f(this.glBrightnessLoc, this.brightness);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          const err = gl.getError();
+          if (err !== gl.NO_ERROR) {
+            throw new Error(`WebGL error ${err}`);
+          }
         } else if (this.activeTier === 'bitmaprenderer' && this.bitmapCtx && !this.bitmapBusy) {
           this.bitmapBusy = true;
           createImageBitmap(this.video)
@@ -289,7 +295,10 @@ export class AdaptiveVideoRenderer {
               }
               bitmap.close();
             })
-            .catch(() => {})
+            .catch(() => {
+              // CORS-tainted or unsupported video frame in ImageBitmap: fall back to native video
+              if (!this.destroyed) this._fallbackToNative();
+            })
             .finally(() => {
               this.bitmapBusy = false;
             });
@@ -297,9 +306,8 @@ export class AdaptiveVideoRenderer {
           this.ctx2d.drawImage(this.video, 0, 0, this.canvas.width, this.canvas.height);
         }
       } catch {
-        // Likely a CORS-tainted video frame: fall back gracefully without crashing UI
-        this.stop();
-        if (this.onTierChange) this.onTierChange('fallback-native');
+        // Likely a CORS-tainted video frame or GPU upload failure: fall back gracefully
+        this._fallbackToNative();
         return;
       }
     }
