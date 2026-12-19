@@ -1,0 +1,53 @@
+# BlipPlay self-hosted Docker Compose (Notebook / Home Mini-PC)
+# Default: BlipPlay + free Cloudflare Quick Tunnel (instant HTTPS URL, no domain/port-forwarding needed)
+#   docker compose up -d --build
+#   docker compose logs tunnel    # copy the https://xxxx.trycloudflare.com URL to open in your car
+#
+# Permanent domain (optional): set CLOUDFLARE_TUNNEL_TOKEN in .env, then run:
+#   docker compose --profile named up -d --build blipplay tunnel-named
+
+services:
+  blipplay:
+    build: .
+    container_name: blipplay
+    restart: unless-stopped
+    ports:
+      - "${PORT:-3000}:3000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      PORT: "3000"
+      DATA_DIR: /app/data
+      LOG_DIR: /app/logs
+      STREAM_CACHE_MAX_MB: "${STREAM_CACHE_MAX_MB:-150}"
+      MAX_CONCURRENT_STREAMS: "${MAX_CONCURRENT_STREAMS:-6}"
+      FFMPEG_THREADS: "${FFMPEG_THREADS:-0}"
+    volumes:
+      - ./data:/app/data
+      - ./logs:/app/logs
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    container_name: blipplay-tunnel
+    restart: unless-stopped
+    depends_on:
+      blipplay:
+        condition: service_healthy
+    command: tunnel --no-autoupdate --url http://blipplay:3000
+
+  tunnel-named:
+    image: cloudflare/cloudflared:latest
+    container_name: blipplay-tunnel-named
+    profiles: ["named"]
+    restart: unless-stopped
+    depends_on:
+      blipplay:
+        condition: service_healthy
+    command: tunnel --no-autoupdate run --token ${CLOUDFLARE_TUNNEL_TOKEN:-}
