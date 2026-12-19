@@ -175,10 +175,7 @@ export function createHudController(os) {
       else if (activeMode === 'youtube' && ytReady) ytPlayer?.pauseVideo?.();
       else if (activeMode === 'video' && videoEl) { videoEl.pause(); videoRenderer?.stop(); }
       isPlaying = false;
-      if (currentVideo && curSec > 0) {
-        lastSavedHeroSec = curSec;
-        os.setNowHero({ ...os.state.nowHero, positionSec: curSec });
-      }
+      if (currentVideo && curSec > 0) persistPlaybackPosition({ force: true, overrideSec: curSec });
     },
     time: () => {
       if (activeMode === 'jsmpeg' && jsmpegSession) return jsmpegSession.getTime();
@@ -304,6 +301,27 @@ export function createHudController(os) {
 
   let lastSavedHeroSec = -1;
 
+  function persistPlaybackPosition({ force = false, overrideSec = null } = {}) {
+    if (!currentVideo) return;
+    const dur = E.dur();
+    const cur = overrideSec !== null ? overrideSec : E.time();
+    if (!Number.isFinite(cur) || cur <= 0) return;
+    const sec = Math.floor(cur);
+    if (!force && Math.abs(sec - lastSavedHeroSec) < 5) return;
+    lastSavedHeroSec = sec;
+    const nextHero = {
+      ...(os.state.nowHero || {}),
+      app: 'player',
+      video: currentVideo,
+      positionSec: sec
+    };
+    if (dur > 0) {
+      nextHero.progressPct = Math.round(Math.min(100, (cur / dur) * 100));
+      nextHero.remainingText = fmtTime(Math.max(0, dur - cur));
+    }
+    os.setNowHero(nextHero);
+  }
+
   function paintTime() {
     const cur = E.time();
     const dur = E.dur();
@@ -322,25 +340,21 @@ export function createHudController(os) {
 
     if (dur > 0 && currentVideo) {
       const rem = Math.max(0, dur - cur);
-      const sec = Math.floor(cur);
       os.state.nowHero.progressPct = Math.round(pct);
       os.state.nowHero.remainingText = fmtTime(rem);
-      os.state.nowHero.positionSec = sec;
-      // Persist resume position every ~5s so Home "Resume" continues where left off even after reload
-      if (Math.abs(sec - lastSavedHeroSec) >= 5) {
-        lastSavedHeroSec = sec;
-        os.setNowHero({ ...os.state.nowHero });
-      }
+      os.state.nowHero.positionSec = Math.floor(cur);
+      persistPlaybackPosition();
     }
   }
 
-  function showStageState(title, detail, externalUrl) {
+  function showStageState(title, detail, externalUrl, { showAutoFallback = false } = {}) {
     if (!stateEl) return;
     stateEl.classList.remove('hidden');
     stateEl.querySelector('[data-state-title]').textContent = title;
     stateEl.querySelector('[data-state-desc]').textContent = detail;
     const openBtn = stateEl.querySelector('[data-state-open]');
     const retryBtn = stateEl.querySelector('[data-state-retry]');
+    const autoBtn = stateEl.querySelector('[data-state-auto]');
     if (openBtn) {
       openBtn.classList.toggle('hidden', !externalUrl);
       openBtn.onclick = () => window.open(externalUrl, '_blank', 'noopener');
@@ -348,6 +362,18 @@ export function createHudController(os) {
     if (retryBtn) {
       retryBtn.classList.remove('hidden');
       retryBtn.onclick = () => loadVideo(currentVideo, { autoplay: true });
+    }
+    if (autoBtn) {
+      const showAuto = Boolean(showAutoFallback && (os.state.settings?.renderMode || 'auto') === 'jsmpeg');
+      autoBtn.classList.toggle('hidden', !showAuto);
+      const autoLbl = autoBtn.querySelector('span');
+      if (autoLbl) autoLbl.textContent = os.t('สลับเป็นโหมดอัตโนมัติ', 'Switch to Auto mode');
+      autoBtn.onclick = () => {
+        hideStageState();
+        os.applySettings({ renderMode: 'auto' });
+        os.bus.emit('settings:changed');
+        showToast(os.t('สลับเป็นโหมดอัตโนมัติแล้ว', 'Switched to Auto mode'));
+      };
     }
   }
 
@@ -533,7 +559,8 @@ export function createHudController(os) {
           showStageState(
             os.t('ไม่สามารถเปิดสตรีม JSMpeg ได้', 'Could not start JSMpeg stream'),
             reason,
-            `https://www.youtube.com/watch?v=${video.id}`
+            `https://www.youtube.com/watch?v=${video.id}`,
+            { showAutoFallback: true }
           );
         }
       });
@@ -994,7 +1021,12 @@ export function createHudController(os) {
       paintVideoInfo(currentVideo);
       renderQueue();
       hudShow();
-      if (!openingViaAction && !ytPlayer && !jsmpegSession && currentVideo) loadVideo(currentVideo, { autoplay: true, takeOver: false });
+      if (!openingViaAction && !ytPlayer && !jsmpegSession && currentVideo) {
+        const savedSec = (os.state.nowHero?.video?.id === currentVideo?.id && Number(os.state.nowHero?.positionSec) > 5)
+          ? Math.floor(Number(os.state.nowHero.positionSec))
+          : 0;
+        loadVideo(currentVideo, { autoplay: true, takeOver: false, startSec: savedSec });
+      }
     } else {
       closePopovers();
       qEdit.exit();
@@ -1048,7 +1080,12 @@ export function createHudController(os) {
     jsmpegSession?.setVideoVisible(visibleOnPlayer);
   }
   os.bus.on('view:changed', syncTimeTicker);
-  document.addEventListener('visibilitychange', syncTimeTicker);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) persistPlaybackPosition({ force: true });
+    syncTimeTicker();
+  });
+  window.addEventListener('pagehide', () => persistPlaybackPosition({ force: true }));
+  window.addEventListener('beforeunload', () => persistPlaybackPosition({ force: true }));
   syncTimeTicker();
 
   // Initial paint

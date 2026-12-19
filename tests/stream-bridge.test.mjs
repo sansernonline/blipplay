@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { clampSeekStart, getFormatQuality, getStreamStats } from '../src/lib/stream-bridge.js';
+import { clampSeekStart, getFormatQuality, getStreamStats, getYtProxyUrl, redactProxyUrl } from '../src/lib/stream-bridge.js';
 
 // 1. Server-side seek clamping prevents ffmpeg -ss >= EOF (0 frames -> WS close/1005/timeout)
 {
@@ -55,6 +55,14 @@ import { clampSeekStart, getFormatQuality, getStreamStats } from '../src/lib/str
   const stats = getStreamStats();
   assert.equal(typeof stats.activeStreams, 'number');
   assert.ok(stats.maxConcurrentStreams >= 1);
+  assert.equal(typeof stats.proxyConfigured, 'boolean');
+  assert.equal(typeof stats.cookieConfigured, 'boolean');
+
+  // Proxy URL redaction hides credentials before logging
+  assert.equal(redactProxyUrl('http://alice:s3cr3t@proxy.example.com:8080/'), 'http://***@proxy.example.com:8080');
+  assert.equal(redactProxyUrl('http://127.0.0.1:8888'), 'http://127.0.0.1:8888');
+  assert.equal(redactProxyUrl(''), '');
+  assert.equal(typeof getYtProxyUrl(), 'string');
 }
 
 console.log('stream-bridge tests passed');

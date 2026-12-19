@@ -13,6 +13,7 @@ import { open, readdir, rm, unlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { WebSocketServer } from 'ws';
+import { ProxyAgent, fetch as undiciFetch } from 'undici';
 import { createLogger } from './logger.js';
 
 const log = createLogger('stream-bridge');
@@ -81,6 +82,44 @@ function setMetaCache(key, value) {
   }
 }
 
+export function getYtProxyUrl() {
+  return String(process.env.YT_PROXY_URL || '').trim();
+}
+
+export function redactProxyUrl(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  try {
+    const u = new URL(s);
+    if (u.username || u.password) {
+      u.username = '***';
+      u.password = '';
+    }
+    return u.toString().replace(/\/$/, '');
+  } catch {
+    return '***';
+  }
+}
+
+let cachedProxyUrl = '';
+let cachedProxyAgent = null;
+
+function getYtProxyAgent() {
+  const proxyUrl = getYtProxyUrl();
+  if (!proxyUrl) return null;
+  if (cachedProxyAgent && cachedProxyUrl === proxyUrl) return cachedProxyAgent;
+  cachedProxyUrl = proxyUrl;
+  cachedProxyAgent = new ProxyAgent({ uri: proxyUrl });
+  log.info('Configured YouTube outbound proxy', { proxy: redactProxyUrl(proxyUrl) });
+  return cachedProxyAgent;
+}
+
+async function ytFetch(input, init = {}) {
+  const dispatcher = getYtProxyAgent();
+  if (!dispatcher) return fetch(input, init);
+  return undiciFetch(input, { ...init, dispatcher });
+}
+
 export function getStreamStats() {
   let cacheBytes = 0;
   for (const e of tempFileCache.values()) cacheBytes += e.bytesWritten || 0;
@@ -88,6 +127,8 @@ export function getStreamStats() {
     activeStreams: activeStreams.size,
     maxConcurrentStreams: MAX_CONCURRENT_STREAMS,
     ffmpegThreads: FFMPEG_THREADS,
+    proxyConfigured: Boolean(getYtProxyUrl()),
+    cookieConfigured: Boolean(process.env.YT_COOKIE),
     metaCacheEntries: ytMetaCache.size,
     tempCacheEntries: tempFileCache.size,
     tempCacheMB: Number((cacheBytes / 1048576).toFixed(1))
@@ -242,10 +283,14 @@ async function getInnertube() {
       }
 
       const { Innertube } = yti;
+      const proxyAgent = getYtProxyAgent();
       return Innertube.create({
         retrieve_player: true,
         generate_session_locally: true,
-        ...(process.env.YT_COOKIE ? { cookie: process.env.YT_COOKIE } : {})
+        ...(proxyAgent ? { fetch: (input, init) => ytFetch(input, init) } : {}),
+        ...(process.env.YT_COOKIE ? { cookie: process.env.YT_COOKIE } : {}),
+        ...(process.env.YT_PO_TOKEN ? { po_token: process.env.YT_PO_TOKEN } : {}),
+        ...(process.env.YT_VISITOR_DATA ? { visitor_data: process.env.YT_VISITOR_DATA } : {})
       });
     })().catch((err) => {
       innertubePromise = null;
@@ -339,7 +384,7 @@ async function probeStreamUrl(url, userAgent) {
   const timer = setTimeout(() => ac.abort(), 6000);
   try {
     const headers = cleanFetchHeaders(userAgent);
-    const resp = await fetch(url, { headers, signal: ac.signal });
+    const resp = await ytFetch(url, { headers, signal: ac.signal });
     const status = resp.status;
     try { await resp.body?.cancel(); } catch { /* ignore */ }
     ac.abort();
@@ -565,7 +610,16 @@ async function resolveYtFormats(target, height, { forceRefresh = false } = {}) {
     }
 
     const detail = errors.slice(0, 4).join(' | ');
-    log.warn('All youtubei.js clients failed or returned 403', { videoId, errors });
+    const allIp403 = errors.length > 0 && errors.every((e) => /youtubei\/v1\/player.*403|status code 403/i.test(e));
+    log.warn('All youtubei.js clients failed or returned 403', {
+      videoId,
+      proxyConfigured: Boolean(getYtProxyUrl()),
+      cookieConfigured: Boolean(process.env.YT_COOKIE),
+      errors
+    });
+    if (allIp403) {
+      throw new Error('YouTube บล็อก IP เซิร์ฟเวอร์คลาวด์ (HTTP 403) — แตะ "สลับเป็นโหมดอัตโนมัติ" เพื่อดูต่อ หรือตั้งค่า YT_PROXY_URL / YT_COOKIE บนเซิร์ฟเวอร์');
+    }
     throw new Error(`ไม่สามารถดึงสตรีม YouTube ได้ (${detail || 'HTTP 403 ทุก client'})`);
   })().finally(() => {
     ytMetaInflight.delete(key);
@@ -617,7 +671,7 @@ async function ensureTempFile(fileKey, url, expectedBytes = 0, userAgent = FETCH
   const ac = new AbortController();
 
   // Verify HTTP response headers BEFORE creating the background pump
-  const resp = await fetch(url, { headers: cleanFetchHeaders(userAgent), signal: ac.signal });
+  const resp = await ytFetch(url, { headers: cleanFetchHeaders(userAgent), signal: ac.signal });
   if (!resp.ok || !resp.body) {
     ac.abort();
     throw new Error(`YouTube stream HTTP ${resp.status}`);
@@ -750,7 +804,7 @@ async function pipeProgressiveFileToStdin(entry, stdin, isAborted) {
 async function pipeFetchToStdin(url, stdin, isAborted, userAgent = FETCH_USER_AGENT) {
   const ac = new AbortController();
   try {
-    const resp = await fetch(url, { headers: cleanFetchHeaders(userAgent), signal: ac.signal });
+    const resp = await ytFetch(url, { headers: cleanFetchHeaders(userAgent), signal: ac.signal });
     if (!resp.ok || !resp.body) throw new Error(`HTTP ${resp.status}`);
     const reader = resp.body.getReader();
     while (!isAborted()) {
@@ -902,7 +956,14 @@ async function spawnFfmpegForTrack({ type, target, height, kind, startSec, rate 
     const vReady = videoEntry && videoEntry.status === 'ready' && existsSync(videoEntry.filePath);
     const aReady = audioEntry && audioEntry.status === 'ready' && existsSync(audioEntry.filePath);
     const seekArgs = effectiveStartSec > 0 ? ['-ss', String(effectiveStartSec)] : [];
-    const httpArgs = ['-reconnect', '1', '-reconnect_streamed', '1', '-reconnect_delay_max', '5', '-user_agent', resolved.userAgent || FETCH_USER_AGENT];
+    const ytProxyUrl = getYtProxyUrl();
+    const httpArgs = [
+      ...(ytProxyUrl ? ['-http_proxy', ytProxyUrl] : []),
+      '-reconnect', '1',
+      '-reconnect_streamed', '1',
+      '-reconnect_delay_max', '5',
+      '-user_agent', resolved.userAgent || FETCH_USER_AGENT
+    ];
     const qArgs = ['-thread_queue_size', '512'];
     const vInput = vReady ? [...qArgs, ...paceArgs, ...seekArgs, '-i', videoEntry.filePath] : [...qArgs, ...paceArgs, ...httpArgs, ...seekArgs, '-i', resolved.videoUrl];
     const aInput = aReady ? [...qArgs, ...seekArgs, '-i', audioEntry.filePath] : [...qArgs, ...httpArgs, ...seekArgs, '-i', resolved.audioUrl];
@@ -967,11 +1028,13 @@ async function spawnFfmpegForTrack({ type, target, height, kind, startSec, rate 
 
   // Case 3: Direct HTTP Range seek (clean headers without Accept-Encoding) or Live/Large stream
   if (effectiveStartSec > 0 || resolved.isLive || resolved.isHls) {
+    const ytProxyUrl = getYtProxyUrl();
     const ff = spawn('ffmpeg', [
       '-loglevel', 'warning',
       '-probesize', '262144',
       '-analyzeduration', '1000000',
       ...paceArgs,
+      ...(ytProxyUrl ? ['-http_proxy', ytProxyUrl] : []),
       '-reconnect', '1',
       '-reconnect_streamed', '1',
       '-reconnect_delay_max', '5',

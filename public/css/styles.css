@@ -583,11 +583,13 @@ img.ph { width: 100%; height: 100%; object-fit: cover; display: block; }
 .stage-state {
   position: absolute; inset: 0; z-index: 4;
   background: rgba(11, 13, 18, 0.92);
+  color: #FFFFFF;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   gap: 12px; padding: 32px; text-align: center;
 }
-.stage-state h3 { font-size: var(--fs-lg); font-weight: 600; }
-.stage-state p { font-size: var(--fs-sm); color: var(--text-2); max-width: 480px; line-height: 1.55; }
+.stage-state h3 { font-size: var(--fs-lg); font-weight: 600; color: #FFFFFF; }
+.stage-state p { font-size: var(--fs-sm); color: #D0D5DD; max-width: 520px; line-height: 1.55; }
+.stage-state .row-actions { flex-wrap: wrap; justify-content: center; }
 
 .pinfo {
   display: flex; align-items: center; gap: 16px; padding: 16px 20px;

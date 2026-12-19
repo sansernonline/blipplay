@@ -35,7 +35,9 @@ services:
         sync: false
       - key: B2_KEY_PREFIX
         value: blipplay/
-      # Optional YouTube cookie header string if cloud IP encounters YouTube bot verification
+      # Optional residential/HTTP proxy & cookie for YouTube JSMpeg mode if Render datacenter IP gets HTTP 403
+      - key: YT_PROXY_URL
+        sync: false
       - key: YT_COOKIE
         sync: false
       # Resource guardrails for Render Free (512 MB RAM / shared CPU)

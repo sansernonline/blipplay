@@ -5,6 +5,7 @@
   "private": true,
   "description": "BlipPlay (Stax OS) — In-car web app hub, YouTube theater & live TV player for EV Chromium browsers",
   "dependencies": {
+    "undici": "^6.29.2",
     "ws": "^8.18.0",
     "youtubei.js": "latest"
   },
